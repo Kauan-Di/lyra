@@ -132,7 +132,12 @@ export function TodayPage() {
           </Button>
         )}
       </PageHeader>
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      {isWide && visible && visible.data.day.meals.length > 0 && (
+        <div aria-busy={isLoading} className="transition-opacity aria-busy:opacity-60">
+          <DayPanel day={visible.data.day} />
+        </div>
+      )}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-5">
           {!isWide && <DateStrip date={date} statusOfDate={statusOfDate} onChange={setDate} />}
           {isLoading && visible === null && (
@@ -169,9 +174,8 @@ export function TodayPage() {
           )}
         </div>
         {isWide && (
-          <aside aria-busy={isLoading} className="sticky top-6 flex flex-col gap-4 transition-opacity aria-busy:opacity-60">
+          <aside className="sticky top-6">
             <DayCalendar date={date} statusOfDate={statusOfDate} onChange={setDate} />
-            {visible && visible.data.day.meals.length > 0 && <DayPanel day={visible.data.day} />}
           </aside>
         )}
       </div>
