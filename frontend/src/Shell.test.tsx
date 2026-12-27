@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import { jsonResponse } from './diary/testSupport.ts'
 import { calls, fetchMock, USER } from './session/testSupport.ts'
-import { setDesktop } from './mediaQueryTestSupport.ts'
+import { setDesktop, setWide } from './mediaQueryTestSupport.ts'
 import { subpageFromHash, tabFromHash } from './useHashTab.ts'
 
 beforeEach(() => {
@@ -237,5 +237,46 @@ describe('the account menu on a desktop', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Excluir para sempre' }))
 
     await waitFor(() => expect(calls('/api/me', 'DELETE')).toHaveLength(1))
+  })
+})
+
+describe('the menu on a desktop', () => {
+  afterEach(() => {
+    document.cookie = 'sidebar_state=; max-age=0'
+  })
+
+  async function openApp(wide: boolean) {
+    setDesktop(true)
+    setWide(wide)
+    render(<App />)
+    await screen.findByRole('navigation', { name: 'Principal' })
+    return document.querySelector('[data-slot="sidebar"][data-state]')!
+  }
+
+  it('opens the add panel over the current screen from any tab', async () => {
+    window.history.replaceState(null, '', '/#peso')
+    await openApp(true)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Registrar alimento' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Adicionar ao diário' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#hoje/adicionar')
+  })
+
+  it('starts open on a wide screen and collapsed on a narrow one', async () => {
+    expect(await openApp(true)).toHaveAttribute('data-state', 'expanded')
+    act(() => setWide(false))
+    expect(document.querySelector('[data-slot="sidebar"][data-state]')).toHaveAttribute('data-state', 'collapsed')
+  })
+
+  it('keeps the choice of the user when the width changes', async () => {
+    const sidebar = await openApp(false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher ou abrir o menu' }))
+    act(() => setWide(true))
+    act(() => setWide(false))
+
+    expect(sidebar).toHaveAttribute('data-state', 'expanded')
+    expect(document.cookie).toContain('sidebar_state=true')
   })
 })

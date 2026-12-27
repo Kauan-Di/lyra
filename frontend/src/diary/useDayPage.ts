@@ -21,11 +21,11 @@ export function useDayPage() {
     dayScroll.current = null
   }, [openPage])
 
-  function open(page: DayPage) {
-    dayScroll.current = document.documentElement.scrollTop
+  function open(page: DayPage, isOverlay = false) {
+    if (!isOverlay) dayScroll.current = document.documentElement.scrollTop
     window.location.hash = `${TODAY_HASH}/${page}`
     window.history.replaceState({ openedFromDay: true }, '')
-    document.documentElement.scrollTop = 0
+    if (!isOverlay) document.documentElement.scrollTop = 0
   }
 
   function close() {

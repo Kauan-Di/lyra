@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ErrorAlert } from '@/components/ErrorAlert'
+import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
@@ -33,7 +34,6 @@ export function TodayPage() {
   const [isEditing, setIsEditing] = useState(false)
   const [swap, setSwap] = useState<PickedSwap | null>(null)
   const [addingTo, setAddingTo] = useState('')
-  const [isAdding, setIsAdding] = useState(false)
   const { day, reload, fill } = useDiaryDay(date)
   const marking = useSubmit()
   const isWide = useIsWide()
@@ -69,16 +69,16 @@ export function TodayPage() {
 
   function add(mealName: string) {
     setAddingTo(mealName)
-    if (isDesktop) {
-      setIsAdding(true)
-      return
-    }
-    open('adicionar')
+    open('adicionar', isDesktop)
+  }
+
+  function closeAdd() {
+    setAddingTo('')
+    close()
   }
 
   function showAdded() {
-    setIsAdding(false)
-    if (openPage) close()
+    closeAdd()
     reload()
   }
 
@@ -97,8 +97,8 @@ export function TodayPage() {
       markAndReload(() => writeOrQueue({ kind: 'entry-eaten', date: entry.date, entryId: entry.id, eaten })),
   }
 
-  if (openPage === 'adicionar') {
-    return <AddPage date={date} mealName={addingTo} mealNames={mealNames} onBack={close} onAdded={showAdded} />
+  if (openPage === 'adicionar' && !isDesktop) {
+    return <AddPage date={date} mealName={addingTo} mealNames={mealNames} onBack={closeAdd} onAdded={showAdded} />
   }
 
   if (openPage === 'trocar' && isEditing && selected) {
@@ -116,32 +116,22 @@ export function TodayPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5 md:pb-6 lg:max-w-6xl">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{isToday ? 'Hoje' : 'Diário'}</h1>
-          <p className="text-sm text-muted-foreground first-letter:uppercase">{formatFullDate(date)}</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon" className="hidden lg:inline-flex" onClick={() => setDate(shiftDay(date, -1))}>
-            <ChevronLeft aria-hidden />
-            <span className="sr-only">Dia anterior</span>
+      <PageHeader title={isToday ? 'Hoje' : 'Diário'} subtitle={formatFullDate(date)}>
+        <Button variant="outline" size="icon" className="hidden lg:inline-flex" onClick={() => setDate(shiftDay(date, -1))}>
+          <ChevronLeft aria-hidden />
+          <span className="sr-only">Dia anterior</span>
+        </Button>
+        <Button variant="outline" size="icon" className="hidden lg:inline-flex" onClick={() => setDate(shiftDay(date, 1))}>
+          <ChevronRight aria-hidden />
+          <span className="sr-only">Próximo dia</span>
+        </Button>
+        {!isWide && <CalendarSheet date={date} statusOfDate={statusOfDate} onChange={setDate} />}
+        {!isToday && (
+          <Button variant="outline" onClick={() => setDate(todayIso())}>
+            Voltar para hoje
           </Button>
-          <Button variant="outline" size="icon" className="hidden lg:inline-flex" onClick={() => setDate(shiftDay(date, 1))}>
-            <ChevronRight aria-hidden />
-            <span className="sr-only">Próximo dia</span>
-          </Button>
-          {!isWide && <CalendarSheet date={date} statusOfDate={statusOfDate} onChange={setDate} />}
-          {!isToday && (
-            <Button variant="outline" onClick={() => setDate(todayIso())}>
-              Voltar para hoje
-            </Button>
-          )}
-          <Button className="hidden md:inline-flex" onClick={addNow}>
-            <Plus aria-hidden />
-            Adicionar
-          </Button>
-        </div>
-      </div>
+        )}
+      </PageHeader>
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-5">
           {!isWide && <DateStrip date={date} statusOfDate={statusOfDate} onChange={setDate} />}
@@ -197,9 +187,9 @@ export function TodayPage() {
       <AddSheet
         date={date}
         mealName={addingTo}
-        isOpen={isAdding}
+        isOpen={isDesktop && openPage === 'adicionar'}
         mealNames={mealNames}
-        onClose={() => setIsAdding(false)}
+        onClose={closeAdd}
         onAdded={showAdded}
       />
     </div>

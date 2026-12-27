@@ -190,11 +190,11 @@ describe('adding a food to a meal', () => {
     })
   })
 
-  it('suggests the meal of the hour from the add button', async () => {
+  it('suggests the meal of the hour when opened from the menu', async () => {
     serve()
     render(<TodayPage />)
     await screen.findByRole('heading', { name: 'Almoço' })
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    window.location.hash = '#hoje/adicionar'
 
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).getByRole('combobox', { name: 'Refeição' })).toHaveTextContent('Almoço')

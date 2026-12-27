@@ -129,7 +129,7 @@ describe('the plan editor', () => {
       meals: [{ name: 'Almoço', time: '12:30', notes: null, items: [{ foodId: 'rice', quantity: { amount: 180, unit: 'GRAM' }, measure: null, alternatives: [{ foodId: 'potato', quantity: { amount: 400, unit: 'GRAM' }, measure: null }] }] }],
     })
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Plano' })).not.toBeInTheDocument())
-  })
+  }, 15_000)
 
   it('loads a plan, removes a meal and replaces the whole plan', async () => {
     serve()

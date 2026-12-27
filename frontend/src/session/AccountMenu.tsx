@@ -1,7 +1,6 @@
 import type { ComponentProps } from 'react'
-import { Download, LogOut, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { ChevronsUpDown, Download, LogOut, Trash2 } from 'lucide-react'
+import { SidebarMenuButton } from '@/components/ui/sidebar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,12 +37,16 @@ export function AccountMenu(props: Props) {
   )
 }
 
-function AvatarButton({ user, className, ...props }: ComponentProps<typeof Button> & { user: User }) {
+function AccountButton({ user, ...props }: ComponentProps<typeof SidebarMenuButton> & { user: User }) {
   return (
-    <Button {...props} variant="ghost" size="icon-lg" className={cn('rounded-full p-0', className)}>
-      <UserAvatar user={user} className="size-full text-sm" />
-      <span className="sr-only">Conta</span>
-    </Button>
+    <SidebarMenuButton {...props} size="lg" aria-label="Conta">
+      <UserAvatar user={user} className="size-8 text-sm" />
+      <span className="flex min-w-0 flex-1 flex-col text-left group-data-[collapsible=icon]:hidden">
+        <span className="truncate text-sm font-medium">{user.name}</span>
+        <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+      </span>
+      <ChevronsUpDown className="text-muted-foreground group-data-[collapsible=icon]:hidden" aria-hidden />
+    </SidebarMenuButton>
   )
 }
 
@@ -51,7 +54,7 @@ function AccountDropdown({ user, theme, onThemeChange, actions }: Props & { acti
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <AvatarButton user={user} />
+        <AccountButton user={user} />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="glass w-64 bg-(--glass-surface) [--glass-tint:var(--glass-sheet)]">
         <DropdownMenuLabel className="flex flex-col">
