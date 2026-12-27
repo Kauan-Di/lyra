@@ -4,6 +4,7 @@ import { jsonResponse, rice } from '../diary/testSupport.ts'
 import { calls, fetchMock } from '../session/testSupport.ts'
 import type { PlanSummary } from './planApi.ts'
 import { PlansPage } from './PlansPage.tsx'
+import { setWide } from '../mediaQueryTestSupport.ts'
 import { bulking, cutting, summary } from './testSupport.ts'
 
 const potato = { ...rice, id: 'potato', name: 'Batata, inglesa, cozida' }
@@ -88,6 +89,41 @@ describe('the list of plans', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Criar meu plano' }))
 
     expect(await screen.findByRole('heading', { name: 'Novo plano' })).toBeInTheDocument()
+  })
+})
+
+describe('the plans on a wide screen', () => {
+  function serveBoth() {
+    fetchMock.mockImplementation(async (url) => {
+      const path = String(url)
+      if (path === '/api/plans') return jsonResponse([summary(bulking), summary(cutting)])
+      return jsonResponse(path === '/api/plans/plan-2' ? { ...bulking, meals: [{ ...bulking.meals[0], name: 'Ceia' }] } : cutting)
+    })
+  }
+
+  it('shows the meals of the active plan beside the list, with the substitutions', async () => {
+    setWide(true)
+    serveBoth()
+    render(<PlansPage />)
+
+    const details = await screen.findByRole('region', { name: 'Cutting' })
+    expect(await within(details).findByRole('heading', { name: 'Almoço' })).toBeInTheDocument()
+    expect(within(details).getByText('ou Batata, inglesa, cozida')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Cutting/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('2.000 kcal')).toBeInTheDocument()
+  })
+
+  it('shows another plan when it is picked and opens its editor', async () => {
+    setWide(true)
+    serveBoth()
+    render(<PlansPage />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Bulking/ }))
+
+    const details = screen.getByRole('region', { name: 'Bulking' })
+    expect(await within(details).findByRole('heading', { name: 'Ceia' })).toBeInTheDocument()
+    fireEvent.click(within(details).getByRole('button', { name: 'Editar' }))
+    expect(await screen.findByRole('form', { name: 'Plano' })).toBeInTheDocument()
   })
 })
 

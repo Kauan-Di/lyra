@@ -1,26 +1,18 @@
 import { useState } from 'react'
-import { Copy, Download, Plus, Upload } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { PageHeader } from '@/components/PageHeader'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 import { useAsyncResource } from '../useAsyncResource.ts'
+import { useIsWide } from '../useIsDesktop.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { ImportPlanSheet } from './ImportPlanSheet.tsx'
+import { PlanActions, type PlanActionsProps } from './PlanActions.tsx'
+import { PlanDetails } from './PlanDetails.tsx'
 import { activatePlan, deletePlan, downloadPlanFile, fetchPlans, type PlanSummary } from './planApi.ts'
 import type { PlanTarget } from './planDraft.ts'
 import { PlanEditor } from './PlanEditor.tsx'
@@ -32,6 +24,24 @@ export function PlansPage() {
   const [isImportOpen, setIsImportOpen] = useState(false)
   const action = useSubmit()
   const download = useSubmit()
+  const isWide = useIsWide()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [savedCount, setSavedCount] = useState(0)
+  const sorted = plans.status === 'success' ? [...plans.data].sort((a, b) => Number(b.active) - Number(a.active)) : []
+  const selected = sorted.find((plan) => plan.id === selectedId) ?? sorted.at(0)
+
+  function actionsOf(plan: PlanSummary): PlanActionsProps {
+    return {
+      plan,
+      isBusy: action.isRunning,
+      onEdit: () => edit({ kind: 'existing', planId: plan.id }),
+      onDuplicate: () => edit({ kind: 'copy', planId: plan.id }),
+      isDownloading: download.isRunning,
+      onExport: () => void download.run(() => downloadPlanFile(plan)),
+      onActivate: () => run(() => activatePlan(plan.id)),
+      onDelete: () => run(() => deletePlan(plan.id)),
+    }
+  }
 
   function run(change: () => Promise<unknown>) {
     void action.run(async () => {
@@ -47,6 +57,7 @@ export function PlansPage() {
 
   function showSaved() {
     setIsEditorOpen(false)
+    setSavedCount((count) => count + 1)
     reload()
   }
 
@@ -56,7 +67,7 @@ export function PlansPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex max-w-3xl flex-col gap-5 lg:max-w-6xl">
       <PageHeader title="Plano" subtitle="O plano ativo preenche o seu diário todo dia.">
         <Button variant="outline" onClick={() => setIsImportOpen(true)}>
           <Upload aria-hidden />
@@ -89,87 +100,29 @@ export function PlansPage() {
           </EmptyContent>
         </Empty>
       )}
-      {plans.status === 'success' &&
-        [...plans.data]
-          .sort((a, b) => Number(b.active) - Number(a.active))
-          .map((plan) => (
-            <PlanCard
-              key={plan.id}
-              plan={plan}
-              isBusy={action.isRunning}
-              onEdit={() => edit({ kind: 'existing', planId: plan.id })}
-              onDuplicate={() => edit({ kind: 'copy', planId: plan.id })}
-              isDownloading={download.isRunning}
-              onExport={() => void download.run(() => downloadPlanFile(plan))}
-              onActivate={() => run(() => activatePlan(plan.id))}
-              onDelete={() => run(() => deletePlan(plan.id))}
-            />
-          ))}
+      {!isWide && sorted.map((plan) => <PlanCard key={plan.id} {...actionsOf(plan)} />)}
+      {isWide && selected && (
+        <PlanDetails
+          key={`${selected.id}:${savedCount}`}
+          plans={sorted}
+          onSelect={setSelectedId}
+          actions={actionsOf(selected)}
+        />
+      )}
       <PlanEditor target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
       <ImportPlanSheet isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onImported={showImported} />
     </div>
   )
 }
 
-type PlanCardProps = {
-  plan: PlanSummary
-  isBusy: boolean
-  onEdit: () => void
-  onDuplicate: () => void
-  isDownloading: boolean
-  onExport: () => void
-  onActivate: () => void
-  onDelete: () => void
-}
-
-function PlanCard({ plan, isBusy, onEdit, onDuplicate, isDownloading, onExport, onActivate, onDelete }: PlanCardProps) {
+function PlanCard(props: PlanActionsProps) {
   return (
     <Card className="gap-4 px-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="truncate text-base font-semibold">{plan.name}</h2>
-        {plan.active && <Badge>Ativo</Badge>}
+        <h2 className="truncate text-base font-semibold">{props.plan.name}</h2>
+        {props.plan.active && <Badge>Ativo</Badge>}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={onEdit}>
-          Editar
-        </Button>
-        <Button variant="outline" aria-label={`Duplicar ${plan.name}`} onClick={onDuplicate}>
-          <Copy aria-hidden />
-          Duplicar
-        </Button>
-        <Button variant="outline" aria-label={`Exportar ${plan.name}`} disabled={isDownloading} onClick={onExport}>
-          <Download aria-hidden />
-          Exportar
-        </Button>
-        {!plan.active && (
-          <Button disabled={isBusy} onClick={onActivate}>
-            Ativar
-          </Button>
-        )}
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="ghost" className="ml-auto text-destructive" disabled={isBusy}>
-              Excluir
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Excluir {plan.name}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {plan.active
-                  ? 'Este é o plano ativo. Sem ele, os próximos dias não serão preenchidos e as metas somem de todos os dias até você ativar outro plano. Os dias já registrados não mudam.'
-                  : 'O plano sai da lista. Os dias já registrados não mudam.'}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={onDelete}>
-                Excluir
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
+      <PlanActions {...props} />
     </Card>
   )
 }
