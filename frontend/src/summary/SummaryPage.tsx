@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { PageHeader } from '@/components/PageHeader'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -39,7 +40,7 @@ export function SummaryPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Resumo</h1>
+      <PageHeader title="Resumo" subtitle={<span className="hidden md:inline">O que você comeu comparado com o plano.</span>} />
       <Tabs value={period.kind} onValueChange={changeKind}>
         <TabsList aria-label="Período" className="w-full">
           <TabsTrigger value="week">Semana</TabsTrigger>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { WeightCalendar } from './WeightCalendar.tsx'
+import { PageHeader } from '@/components/PageHeader'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
@@ -71,7 +72,7 @@ export function WeightPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Peso</h1>
+      <PageHeader title="Peso" subtitle={<span className="hidden md:inline">Seus registros ao longo do tempo.</span>} />
       {weights.status === 'success' && weights.data.length > 0 && <WeightCalendar weights={weights.data} />}
       <form onSubmit={submit} aria-label="Registrar peso" className="flex flex-col gap-4">
         {save.error && (

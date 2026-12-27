@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Copy, Download, Plus, Upload } from 'lucide-react'
 import { ErrorAlert } from '@/components/ErrorAlert'
+import { PageHeader } from '@/components/PageHeader'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,22 +57,16 @@ export function PlansPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex-1 basis-60">
-          <h1 className="text-2xl font-semibold tracking-tight">Plano</h1>
-          <p className="text-sm text-muted-foreground">O plano ativo preenche o seu diário todo dia.</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setIsImportOpen(true)}>
-            <Upload aria-hidden />
-            Importar
-          </Button>
-          <Button onClick={() => edit({ kind: 'new' })}>
-            <Plus aria-hidden />
-            Novo plano
-          </Button>
-        </div>
-      </div>
+      <PageHeader title="Plano" subtitle="O plano ativo preenche o seu diário todo dia.">
+        <Button variant="outline" onClick={() => setIsImportOpen(true)}>
+          <Upload aria-hidden />
+          Importar
+        </Button>
+        <Button onClick={() => edit({ kind: 'new' })}>
+          <Plus aria-hidden />
+          Novo plano
+        </Button>
+      </PageHeader>
       {action.error && <ErrorAlert title="Não foi possível mudar o plano">{action.error}</ErrorAlert>}
       {download.error && <ErrorAlert title="Não foi possível exportar o plano">{download.error}</ErrorAlert>}
       {plans.status === 'loading' && <Spinner className="mx-auto my-10 size-6 text-muted-foreground" aria-label="Carregando os planos" />}
