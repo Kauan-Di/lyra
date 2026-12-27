@@ -109,11 +109,9 @@ export function WeightPage() {
       </p>
     </form>
   )
-  const records = (
+  const removeError = remove.error && <ErrorAlert title="Não foi possível apagar o peso">{remove.error}</ErrorAlert>
+  const listState = (
     <>
-      {remove.error && (
-        <ErrorAlert title="Não foi possível apagar o peso">{remove.error}</ErrorAlert>
-      )}
       {weights.status === 'loading' && (
         <Spinner className="mx-auto size-6 text-muted-foreground" aria-label="Carregando os pesos" />
       )}
@@ -133,33 +131,32 @@ export function WeightPage() {
           </EmptyHeader>
         </Empty>
       )}
-      {weights.status === 'success' && weights.data.length > 0 && (
-        <WeightHistory weights={weights.data} removing={remove.isRunning} onRemove={removeWeight} alwaysOpen={isWide} />
-      )}
     </>
+  )
+  const historyList = weights.status === 'success' && weights.data.length > 0 && (
+    <WeightHistory weights={weights.data} removing={remove.isRunning} onRemove={removeWeight} />
   )
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 lg:max-w-6xl">
       <PageHeader title="Peso" subtitle={<span className="hidden md:inline">Seus registros ao longo do tempo.</span>} />
       {isWide ? (
-        <div className="grid grid-cols-2 items-start gap-6">
-          <Card className="sticky top-6 px-5">
+        <div className="grid grid-cols-2 gap-6">
+          <Card className="justify-center px-5">
             <h2 className="font-medium">Registrar peso</h2>
             {form}
           </Card>
-          <div className="flex flex-col gap-6">
-            {calendar}
-            {records}
-          </div>
+          {calendar || <div>{listState}</div>}
         </div>
       ) : (
         <>
           {calendar}
           {form}
-          {records}
         </>
       )}
+      {removeError}
+      {!isWide && listState}
+      {historyList}
     </div>
   )
 }

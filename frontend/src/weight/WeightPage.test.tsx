@@ -84,15 +84,14 @@ describe('WeightPage', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('keeps the month and the history open on a wide screen', async () => {
+  it('keeps the month open and the history closed on a wide screen', async () => {
     setWide(true)
     serveWeights([{ date: '2026-11-25', kilograms: 81.9 }])
     render(<WeightPage />)
 
     expect(await screen.findByRole('table', { name: 'Calendário do mês' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Apagar o peso de .*25 de nov/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Histórico/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ver o mês' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Histórico/ })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('shows the history a week at a time', async () => {

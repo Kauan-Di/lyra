@@ -12,39 +12,28 @@ type Props = {
   weights: Weight[]
   removing: boolean
   onRemove: (date: string) => void
-  alwaysOpen?: boolean
 }
 
-export function WeightHistory({ weights, removing, onRemove, alwaysOpen = false }: Props) {
-  const [expanded, setExpanded] = useState(false)
-  const open = alwaysOpen || expanded
+export function WeightHistory({ weights, removing, onRemove }: Props) {
+  const [open, setOpen] = useState(false)
   const [count, setCount] = useState(HISTORY_STEP)
 
   function changeOpen(next: boolean) {
     if (next) setCount(HISTORY_STEP)
-    setExpanded(next)
+    setOpen(next)
   }
-
-  const total = (
-    <span className="text-sm text-muted-foreground">{weights.length === 1 ? '1 registro' : `${weights.length} registros`}</span>
-  )
 
   return (
     <Collapsible className="rounded-lg border" open={open} onOpenChange={changeOpen}>
-      {alwaysOpen ? (
-        <div className="flex items-center gap-3 px-4 py-3">
-          <h2 className="flex-1 font-medium">Histórico</h2>
-          {total}
-        </div>
-      ) : (
-        <h2>
-          <CollapsibleTrigger className="group flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
-            <span className="flex-1 font-medium">Histórico</span>
-            {total}
-            <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-          </CollapsibleTrigger>
-        </h2>
-      )}
+      <h2>
+        <CollapsibleTrigger className="group flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+          <span className="flex-1 font-medium">Histórico</span>
+          <span className="text-sm text-muted-foreground">
+            {weights.length === 1 ? '1 registro' : `${weights.length} registros`}
+          </span>
+          <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        </CollapsibleTrigger>
+      </h2>
       <CollapsibleContent forceMount>
         <Reveal open={open}>
           <ul className="divide-y border-t">
