@@ -14,9 +14,10 @@ const DAYS = 'grid grid-cols-7 gap-0.5'
 const WEEKDAYS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
 const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long' })
 
-export function WeightCalendar({ weights }: { weights: Weight[] }) {
+export function WeightCalendar({ weights, alwaysOpen = false }: { weights: Weight[]; alwaysOpen?: boolean }) {
   const today = todayIso()
-  const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const open = alwaysOpen || expanded
   const [month, setMonth] = useState(() => toDate(today))
   const { first, last } = monthBounds(month)
   const lastDays = [-6, -5, -4, -3, -2, -1, 0].map((offset) => shiftDay(today, offset))
@@ -27,8 +28,8 @@ export function WeightCalendar({ weights }: { weights: Weight[] }) {
   const isCurrentMonth = last >= today
 
   function toggle() {
-    if (!open) setMonth(toDate(today))
-    setOpen(!open)
+    if (!expanded) setMonth(toDate(today))
+    setExpanded(!expanded)
   }
 
   function shiftMonth(months: number) {
@@ -93,10 +94,12 @@ export function WeightCalendar({ weights }: { weights: Weight[] }) {
           })}
         </div>
       </Reveal>
-      <Button variant="ghost" size="sm" aria-expanded={open} onClick={toggle}>
-        {open ? 'Ver só os últimos 7 dias' : 'Ver o mês'}
-        <ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />
-      </Button>
+      {!alwaysOpen && (
+        <Button variant="ghost" size="sm" aria-expanded={open} onClick={toggle}>
+          {open ? 'Ver só os últimos 7 dias' : 'Ver o mês'}
+          <ChevronDown aria-hidden className={cn('transition-transform', open && 'rotate-180')} />
+        </Button>
+      )}
     </Card>
   )
 }
