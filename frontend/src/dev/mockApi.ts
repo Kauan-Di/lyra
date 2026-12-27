@@ -195,7 +195,13 @@ export function installMockApi(): void {
     signedIn: true,
     foods: [...MOCK_FOODS],
     plans: [MOCK_PLAN],
-    entries: seedEntries(),
+    entries: demoEntries(todayIso()),
     weights: demoWeights(todayIso()),
   })
+}
+
+function demoEntries(today: string) {
+  return Array.from({ length: 30 }, (_, index) => index)
+    .filter((index) => index % 6 !== 4)
+    .flatMap((index) => seedEntries(shiftDay(today, -index)).filter((_, position) => (position + index * 3) % 11 !== 0))
 }
