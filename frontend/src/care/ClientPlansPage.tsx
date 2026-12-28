@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { PageHeader } from '@/components/PageHeader'
+import { ResourceGate } from '@/components/ResourceGate'
 import { Button } from '@/components/ui/button'
+import { shiftDay, todayIso } from '../diary/dates.ts'
 import { PlanDetails } from '../plans/PlanDetails.tsx'
 import { PlanEditor } from '../plans/PlanEditor.tsx'
 import { activatePlan, deletePlan, fetchPlans, plansPath } from '../plans/planApi.ts'
 import type { PlanTarget } from '../plans/planDraft.ts'
-import type { Period } from '../summary/periods.ts'
+import { periodOf, type Period } from '../summary/periods.ts'
 import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
 import { useHashDetail } from '../useHashTab.ts'
 import { useSubmit } from '../useSubmit.ts'
@@ -16,17 +18,22 @@ import { ClientPlanMenu } from './ClientPlanMenu.tsx'
 import { ClientWeek } from './ClientWeek.tsx'
 import { ClientWeights } from './ClientWeights.tsx'
 import { ConfirmButton } from './ConfirmButton.tsx'
-import { formatSince } from './formatSince.ts'
+import { formatSince, sinceDay } from './formatSince.ts'
 
 const OFFICE = '#consultorio'
 
 type Props = {
   clientId: string
-  week: Period
+  pickedWeek: Period | null
   onWeekChange: (week: Period) => void
 }
 
-export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
+function firstShownWeek(since: string): Period {
+  const yesterday = shiftDay(todayIso(), -1)
+  return periodOf('week', yesterday < since ? since : yesterday)
+}
+
+export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
   const path = plansPath(clientId)
   const clients = useAsyncResource('care-clients', fetchClients)
   const plans = useAsyncResource(`client-plans:${clientId}`, (signal) => fetchPlans(signal, path))
@@ -38,6 +45,7 @@ export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
   const opened = written.find((plan) => plan.id === openId)
   const client =
     clients.resource.status === 'success' ? clients.resource.data.find((client) => client.clientId === clientId) : undefined
+  const since = client && sinceDay(client.since)
 
   function edit(target: PlanTarget) {
     setEditing(target)
@@ -68,9 +76,6 @@ export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5 lg:max-w-6xl">
       {action.error && <ErrorAlert title="Não foi possível mudar o plano">{action.error}</ErrorAlert>}
-      {clients.resource.status === 'error' && (
-        <ErrorAlert title="Não foi possível carregar o nome do paciente">{clients.resource.message}</ErrorAlert>
-      )}
       {opened ? (
         <PlanDetails plan={opened} path={path} backHref={`${OFFICE}/${clientId}`} backLabel={client?.name ?? 'Paciente'}>
           {!opened.active && (
@@ -104,9 +109,22 @@ export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
               onEdit={edit}
             />
           </PageHeader>
-          <ClientWeek clientId={clientId} week={week} onWeekChange={onWeekChange}>
-            <ClientWeights clientId={clientId} />
-          </ClientWeek>
+          <ResourceGate
+            resource={clients.resource}
+            reload={clients.reload}
+            loadingLabel="Carregando o paciente"
+            errorTitle="Não foi possível carregar o paciente"
+          >
+            {() =>
+              since ? (
+                <ClientWeek clientId={clientId} since={since} week={pickedWeek ?? firstShownWeek(since)} onWeekChange={onWeekChange}>
+                  <ClientWeights clientId={clientId} />
+                </ClientWeek>
+              ) : (
+                <p className="rounded-xl border bg-card px-5 py-3 text-sm">Você não acompanha essa pessoa.</p>
+              )
+            }
+          </ResourceGate>
         </>
       )}
       <PlanEditor clientId={clientId} target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />

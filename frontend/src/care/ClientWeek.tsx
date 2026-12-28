@@ -20,6 +20,7 @@ const PART_CLASS = 'transition-opacity group-aria-busy/week:opacity-60'
 
 type Props = {
   clientId: string
+  since: string
   week: Period
   onWeekChange: (week: Period) => void
   children: ReactNode
@@ -31,7 +32,7 @@ function positionOf({ week }: LoadedWeek): string {
   return week.from
 }
 
-export function ClientWeek({ clientId, week, onWeekChange, children }: Props) {
+export function ClientWeek({ clientId, since, week, onWeekChange, children }: Props) {
   const { resource, reload } = useAsyncResource(`follow-up:${clientId}:${week.from}`, async (signal) => ({
     followUp: await fetchFollowUp(clientId, week.from, week.to, signal),
     week,
@@ -39,7 +40,7 @@ export function ClientWeek({ clientId, week, onWeekChange, children }: Props) {
   const visible = useShownResource(resource, positionOf)
   const isLoading = resource.status === 'loading'
   const isCurrent = week.to >= todayIso()
-  const isFirst = visible !== null && week.from <= visible.data.followUp.since
+  const isFirst = week.from <= since
   const slideClass = cn(PART_CLASS, visible?.direction && ENTER_CLASS[visible.direction])
   const followUp = visible?.data.followUp
   const hasRecords = followUp !== undefined && (followUp.summary.loggedDays > 0 || followUp.changes.length > 0)

@@ -9,8 +9,8 @@ import { restoreKeptInvite } from './pendingInvite.ts'
 const PAULA = { name: 'Paula Reis', crn: '123', crnRegion: 3 }
 const SINCE = '2026-12-08T12:00:00Z'
 
-function serve({ professional = false, accept = 204 } = {}) {
-  let clients = [{ linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: SINCE }]
+function serve({ professional = false, accept = 204, clientSince = '2026-12-01T12:00:00Z' } = {}) {
+  let clients = [{ linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: clientSince }]
   let nutritionist: unknown = { ...PAULA, linkId: 'link-2', since: SINCE }
   fetchMock.mockImplementation(async (url, init) => {
     const path = String(url)
@@ -441,6 +441,37 @@ describe('the follow-up of a client', () => {
 
     await act(async () => release())
     await waitFor(() => expect(screen.getByText('75%').closest('.enter-from-left')).not.toBeNull())
+  })
+
+  it('opens on the first week of a client linked on a Monday', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 14, 12))
+    serve({ professional: true, clientSince: '2026-12-14T12:00:00Z' })
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByRole('heading', { name: 'Semana de 14 a 20 de dez.' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Semana anterior' })).toBeDisabled()
+  })
+
+  it('does not go before the link even when a week does not load', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 3, 12))
+    serve({ professional: true })
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) =>
+      String(url).includes('/diary?from=') ? new Response(null, { status: 500 }) : answer(url, init),
+    )
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('Não foi possível carregar a semana')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Semana anterior' })).toBeDisabled()
+  })
+
+  it('says when the person is not a client', async () => {
+    serve({ professional: true })
+    openAt('#consultorio/someone-else')
+
+    expect(await screen.findByText('Você não acompanha essa pessoa.')).toBeInTheDocument()
   })
 
   it('opens on the week of yesterday, so a Monday is not empty', async () => {
