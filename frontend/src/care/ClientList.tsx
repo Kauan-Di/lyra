@@ -46,15 +46,7 @@ function FollowedClients({ clients }: { clients: Client[] }) {
         <Button variant="outline" onClick={reload}>
           Tentar de novo
         </Button>
-        <Card className="py-0">
-          <ul aria-label="Pacientes" className="divide-y">
-            {clients.map((client) => (
-              <li key={client.linkId}>
-                <ClientLink client={client} />
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <ClientCard label="Pacientes" rows={clients.map((client) => ({ client }))} />
       </>
     )
   }
@@ -83,20 +75,28 @@ function ClientGroup({ title, statuses }: { title: string; statuses: ClientStatu
   return (
     <section className="flex flex-col gap-2">
       <h2 className="px-4 text-sm font-semibold">{title}</h2>
-      <Card className="py-0">
-        <ul aria-label={title} className="divide-y">
-          {statuses.map((status) => (
-            <li key={status.client.linkId}>
-              <ClientLink client={status.client} status={status} />
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <ClientCard label={title} rows={statuses.map((status) => ({ client: status.client, status }))} />
     </section>
   )
 }
 
-function ClientLink({ client, status }: { client: Client; status?: ClientStatus }) {
+type ClientRow = { client: Client; status?: ClientStatus }
+
+function ClientCard({ label, rows }: { label: string; rows: ClientRow[] }) {
+  return (
+    <Card className="py-0">
+      <ul aria-label={label} className="divide-y">
+        {rows.map((row) => (
+          <li key={row.client.linkId}>
+            <ClientLink {...row} />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function ClientLink({ client, status }: ClientRow) {
   return (
     <a
       href={`#consultorio/${client.clientId}`}

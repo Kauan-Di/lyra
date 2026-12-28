@@ -13,11 +13,12 @@ import { periodOf, type Period } from '../summary/periods.ts'
 import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
 import { useHashDetail } from '../useHashTab.ts'
 import { useSubmit } from '../useSubmit.ts'
-import { endLink, fetchClients } from './careApi.ts'
+import { fetchClients } from './careApi.ts'
 import { ClientPlanMenu } from './ClientPlanMenu.tsx'
 import { ClientWeek } from './ClientWeek.tsx'
 import { ClientWeights } from './ClientWeights.tsx'
 import { ConfirmButton } from './ConfirmButton.tsx'
+import { EndLinkButton } from './EndLinkButton.tsx'
 import { formatSince, sinceDay } from './formatSince.ts'
 
 const OFFICE = '#consultorio'
@@ -40,7 +41,6 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
   const [editing, setEditing] = useState<PlanTarget>({ kind: 'new' })
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const action = useSubmit()
-  const end = useSubmit()
   const openId = useHashDetail()
   const written = plans.resource.status === 'success' ? plans.resource.data : []
   const opened = written.find((plan) => plan.id === openId)
@@ -69,12 +69,9 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
     })
   }
 
-  function endFollowing(linkId: string) {
-    void end.run(async () => {
-      await endLink(linkId)
-      forgetResource('care-clients')
-      window.location.replace(OFFICE)
-    })
+  function backToTheList() {
+    forgetResource('care-clients')
+    window.location.replace(OFFICE)
   }
 
   function showSaved() {
@@ -130,17 +127,12 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
                   <ClientWeek clientId={clientId} since={since} week={pickedWeek ?? firstShownWeek(since)} onWeekChange={onWeekChange}>
                     <ClientWeights clientId={clientId} />
                   </ClientWeek>
-                  {end.error && <ErrorAlert title="Não foi possível encerrar o vínculo">{end.error}</ErrorAlert>}
-                  <div className="flex justify-center">
-                    <ConfirmButton
-                      label="Encerrar vínculo"
-                      title={`Encerrar o vínculo com ${client.name}?`}
-                      description="Você deixa de acompanhar essa pessoa. Para voltar, será preciso um novo convite."
-                      confirmLabel="Encerrar"
-                      isRunning={end.isRunning}
-                      onConfirm={() => endFollowing(client.linkId)}
-                    />
-                  </div>
+                  <EndLinkButton
+                    linkId={client.linkId}
+                    name={client.name}
+                    description="Você deixa de acompanhar essa pessoa. Para voltar, será preciso um novo convite."
+                    onEnded={backToTheList}
+                  />
                 </>
               ) : (
                 <p className="rounded-xl border bg-card px-5 py-3 text-sm">Você não acompanha essa pessoa.</p>
