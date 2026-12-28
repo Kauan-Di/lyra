@@ -97,25 +97,13 @@ export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
             Pacientes
           </a>
           <PageHeader title={client?.name ?? 'Paciente'} subtitle={client && `Acompanhando desde ${formatSince(client.since)}`}>
-            {plans.resource.status === 'success' && (
-              <ClientPlanMenu plans={plans.resource.data} hrefOf={(planId) => `${OFFICE}/${clientId}/${planId}`} onEdit={edit} />
-            )}
+            <ClientPlanMenu
+              resource={plans.resource}
+              reload={plans.reload}
+              hrefOf={(planId) => `${OFFICE}/${clientId}/${planId}`}
+              onEdit={edit}
+            />
           </PageHeader>
-          {plans.resource.status === 'error' && (
-            <div className="flex flex-col gap-3">
-              <ErrorAlert title="Não foi possível carregar os planos">{plans.resource.message}</ErrorAlert>
-              <Button asChild variant="outline">
-                <a href={OFFICE}>Voltar para os pacientes</a>
-              </Button>
-            </div>
-          )}
-          {plans.resource.status === 'success' && !written.some((plan) => plan.active) && (
-            <p role="status" className="rounded-xl border bg-card px-5 py-3 text-sm">
-              {written.length === 0
-                ? 'Nenhum plano seu ainda. O primeiro que você criar já fica ativo para o paciente.'
-                : 'O paciente não está usando um plano seu agora.'}
-            </p>
-          )}
           <ClientWeek clientId={clientId} week={week} onWeekChange={onWeekChange}>
             <ClientWeights clientId={clientId} />
           </ClientWeek>

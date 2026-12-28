@@ -1,4 +1,5 @@
 import { ChevronDown, Plus } from 'lucide-react'
+import { ErrorAlert } from '@/components/ErrorAlert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,25 +10,44 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Spinner } from '@/components/ui/spinner'
 import type { PlanSummary } from '../plans/planApi.ts'
 import type { PlanTarget } from '../plans/planDraft.ts'
+import type { Resource } from '../useAsyncResource.ts'
 
 type Props = {
-  plans: PlanSummary[]
+  resource: Resource<PlanSummary[]>
+  reload: () => void
   hrefOf: (planId: string) => string
   onEdit: (target: PlanTarget) => void
 }
 
-export function ClientPlanMenu({ plans, hrefOf, onEdit }: Props) {
+export function ClientPlanMenu({ resource, reload, hrefOf, onEdit }: Props) {
+  if (resource.status === 'error') {
+    return (
+      <div className="flex flex-col gap-2">
+        <ErrorAlert title="Não foi possível carregar os planos">{resource.message}</ErrorAlert>
+        <Button variant="outline" onClick={reload}>
+          Tentar de novo
+        </Button>
+      </div>
+    )
+  }
+  if (resource.status !== 'success') return <Spinner className="size-5 text-muted-foreground" aria-label="Carregando os planos do paciente" />
+
+  const plans = resource.data
   const active = plans.find((plan) => plan.active)
   const activeFirst = [...plans].sort((a, b) => Number(b.active) - Number(a.active))
 
   if (plans.length === 0) {
     return (
-      <Button onClick={() => onEdit({ kind: 'new' })}>
-        <Plus aria-hidden />
-        Criar plano
-      </Button>
+      <div className="flex items-center gap-3">
+        <p className="text-sm text-muted-foreground">Nenhum plano seu ainda</p>
+        <Button onClick={() => onEdit({ kind: 'new' })}>
+          <Plus aria-hidden />
+          Criar plano
+        </Button>
+      </div>
     )
   }
 
@@ -35,8 +55,8 @@ export function ClientPlanMenu({ plans, hrefOf, onEdit }: Props) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" aria-label={active ? `Planos, ativo: ${active.name}` : 'Planos'} className="min-w-0">
-            <span className="max-w-48 truncate">{active?.name ?? 'Planos'}</span>
+          <Button variant="outline" aria-label={active ? `Planos, ativo: ${active.name}` : 'Planos, nenhum ativo'} className="min-w-0">
+            <span className="max-w-48 truncate">{active?.name ?? 'Nenhum plano ativo'}</span>
             <ChevronDown aria-hidden />
           </Button>
         </DropdownMenuTrigger>

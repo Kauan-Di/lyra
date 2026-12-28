@@ -271,11 +271,28 @@ describe('the plans of a client', () => {
     expect(plans.map((plan) => plan.textContent)).toEqual(['Cutting da MarinaAtivo', 'Antigo', 'Novo plano'])
   })
 
+  it('lets the nutritionist try again when the plans do not load', async () => {
+    serveClient()
+    const answer = fetchMock.getMockImplementation()!
+    let isDown = true
+    fetchMock.mockImplementation(async (url, init) => {
+      if (String(url) === CLIENT_PLANS && isDown) return new Response(null, { status: 500 })
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1')
+    await screen.findByText('Não foi possível carregar os planos')
+    isDown = false
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByRole('button', { name: 'Planos, ativo: Cutting da Marina' })).toBeInTheDocument()
+  })
+
   it('warns when the client is not using any of them', async () => {
     serveClient([{ ...summary(written), active: false }])
     openAt('#consultorio/client-1')
 
-    expect(await screen.findByText('O paciente não está usando um plano seu agora.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Planos, nenhum ativo' })).toHaveTextContent('Nenhum plano ativo')
     expect(screen.queryByRole('button', { name: 'Editar plano' })).not.toBeInTheDocument()
   })
 })
