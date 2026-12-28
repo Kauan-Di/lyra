@@ -4,11 +4,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 
-public record FollowUp(LocalDate since, DiarySummary summary) {
+public record FollowUp(LocalDate since, LocalDate today, DiarySummary summary) {
 
-    public static FollowUp of(LocalDate since, DiarySummary whole) {
+    public static FollowUp of(LocalDate since, LocalDate today, DiarySummary whole) {
         List<DiaryDay> followed = whole.days().stream().filter(day -> !day.date().isBefore(since)).toList();
-        return new FollowUp(since, new DiarySummary(whole.from(), whole.to(), followed));
+        return new FollowUp(since, today, new DiarySummary(whole.from(), whole.to(), followed));
     }
 
     public int plannedItems() {
@@ -26,9 +26,13 @@ public record FollowUp(LocalDate since, DiarySummary summary) {
                 .toList();
     }
 
+    private static boolean wasUsed(DiaryDay day) {
+        return day.entries().stream().anyMatch(entry -> entry.isEaten() || entry.origin() == Origin.SKIPPED);
+    }
+
     private Stream<DiaryEntry> plannedEntries() {
         return summary.days().stream()
-                .filter(day -> day.status() != DayStatus.NOT_MARKED)
+                .filter(day -> day.date().isBefore(today) && wasUsed(day))
                 .flatMap(day -> day.entries().stream())
                 .filter(entry -> entry.getPlanned().isPresent());
     }

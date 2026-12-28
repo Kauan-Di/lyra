@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FollowUpTest {
 
     private static final LocalDate FIRST = LocalDate.of(2026, 12, 7);
+    private static final LocalDate LATER = FIRST.plusDays(30);
     private static final Food RICE = Food.custom("Arroz", grams("100"),
             new Nutrients(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, null, null));
 
@@ -35,11 +36,11 @@ class FollowUpTest {
         DiaryDay before = new DiaryDay(FIRST, List.of(planned(FIRST, 0, true)));
         DiaryDay after = new DiaryDay(FIRST.plusDays(1), List.of(planned(FIRST.plusDays(1), 0, true)));
 
-        FollowUp followUp = FollowUp.of(FIRST.plusDays(1), week(before, after));
+        FollowUp followUp = FollowUp.of(FIRST.plusDays(1), LATER, week(before, after));
 
         assertThat(followUp.summary().days()).containsExactly(after);
         assertThat(followUp.summary().from()).isEqualTo(FIRST);
-        assertThat(FollowUp.of(FIRST.plusDays(30), week(before, after)).summary().days()).isEmpty();
+        assertThat(FollowUp.of(FIRST.plusDays(30), LATER, week(before, after)).summary().days()).isEmpty();
     }
 
     @Test
@@ -51,10 +52,33 @@ class FollowUpTest {
         DiaryDay marked = new DiaryDay(FIRST, List.of(eaten, missed, skipped, extra));
         DiaryDay untouched = new DiaryDay(FIRST.plusDays(1), List.of(planned(FIRST.plusDays(1), 0, false)));
 
-        FollowUp followUp = FollowUp.of(FIRST, week(marked, untouched));
+        FollowUp followUp = FollowUp.of(FIRST, LATER, week(marked, untouched));
 
         assertThat(followUp.plannedItems()).isEqualTo(3);
         assertThat(followUp.followedItems()).isEqualTo(1);
         assertThat(followUp.changes()).containsExactly(skipped, extra);
+    }
+
+    @Test
+    void aDayOnWhichEverythingWasSkippedCounts() {
+        DiaryDay eaten = new DiaryDay(FIRST, List.of(planned(FIRST, 0, true)));
+        DiaryDay skipped = new DiaryDay(FIRST.plusDays(1), List.of(planned(FIRST.plusDays(1), 0, true).withQuantity(grams("0"), null)));
+
+        FollowUp followUp = FollowUp.of(FIRST, LATER, week(eaten, skipped));
+
+        assertThat(followUp.followedItems()).isEqualTo(1);
+        assertThat(followUp.plannedItems()).isEqualTo(2);
+    }
+
+    @Test
+    void theDayInProgressDoesNotCountYet() {
+        DiaryDay yesterday = new DiaryDay(FIRST, List.of(planned(FIRST, 0, true)));
+        DiaryDay today = new DiaryDay(FIRST.plusDays(1),
+                List.of(planned(FIRST.plusDays(1), 0, true), planned(FIRST.plusDays(1), 1, false)));
+
+        FollowUp followUp = FollowUp.of(FIRST, FIRST.plusDays(1), week(yesterday, today));
+
+        assertThat(followUp.plannedItems()).isEqualTo(1);
+        assertThat(followUp.summary().days()).containsExactly(yesterday, today);
     }
 }

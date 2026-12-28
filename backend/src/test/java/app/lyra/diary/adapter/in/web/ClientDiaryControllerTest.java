@@ -36,7 +36,7 @@ class ClientDiaryControllerTest extends SignedInControllerTest {
         FollowClientDiaryUseCase followClientDiary() {
             return (nutritionist, client, from, to) -> {
                 CALLERS.add(nutritionist);
-                return new FollowUp(from, new DiarySummary(from, to, List.of()));
+                return new FollowUp(from, to, new DiarySummary(from, to, List.of()));
             };
         }
     }

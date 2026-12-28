@@ -1,5 +1,6 @@
 package app.lyra.diary.application.service;
 
+import app.lyra.shared.domain.AppCalendar;
 import app.lyra.care.application.port.in.CareAccessUseCase;
 import app.lyra.diary.application.port.in.FollowClientDiaryUseCase;
 import app.lyra.diary.application.port.in.GetDiarySummaryUseCase;
@@ -20,6 +21,6 @@ class FollowClientDiaryService implements FollowClientDiaryUseCase {
     @Override
     public FollowUp follow(UserId nutritionistId, UserId clientId, LocalDate from, LocalDate to) {
         LocalDate since = careAccess.followingSince(nutritionistId, clientId);
-        return FollowUp.of(since, getSummary.getSummary(clientId, from, to));
+        return FollowUp.of(since, AppCalendar.today(), getSummary.getSummary(clientId, from, to));
     }
 }
