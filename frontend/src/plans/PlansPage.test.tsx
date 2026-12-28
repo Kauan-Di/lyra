@@ -536,10 +536,28 @@ describe('the plan editor on a wide screen', () => {
 
     expect(within(form).getByRole('list', { name: 'O que falta' })).toHaveTextContent('Dê um nome ao plano')
     expect(within(form).getByLabelText('Nome do plano')).toHaveAttribute('aria-invalid', 'true')
-    expect(within(form).getByLabelText('Calorias (kcal)')).toHaveAttribute('aria-invalid', 'true')
+    expect(within(form).getByLabelText('Meta de calorias (kcal)')).toHaveAttribute('aria-invalid', 'true')
     expect(calls('/api/plans', 'POST')).toHaveLength(0)
   })
 
+})
+
+describe('resizing the plan editor', () => {
+  it('keeps the meals as they were when the window gets narrow', async () => {
+    serve()
+    render(<PlansPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0])
+    await screen.findByRole('form', { name: 'Plano' })
+    act(() => setWide(true))
+    const form = screen.getByRole('form', { name: 'Plano' })
+    openMeal(form, 'Almoço')
+    const meal = within(form).getByRole('button', { name: /^Almoço/ })
+
+    act(() => setWide(false))
+
+    expect(within(form).getByRole('button', { name: /^Almoço/ })).toBe(meal)
+    expect(meal).toHaveAttribute('aria-expanded', 'true')
+  })
 })
 
 describe('adding a substitution', () => {

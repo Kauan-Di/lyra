@@ -5,15 +5,9 @@ import { Progress } from '@/components/ui/progress'
 import { RollingNumber } from '@/components/RollingNumber'
 import { formatDecimal, type MacroValues } from '../foods/formatNutrients.ts'
 import { parseNumber } from '../numbers.ts'
+import { TARGET_FIELDS } from './planDraft.ts'
 
 type Targets = Record<keyof MacroValues, number | null>
-
-const ROWS: { key: keyof MacroValues; name: string; field: string; unit: string }[] = [
-  { key: 'kcal', name: 'Calorias', field: 'Calorias (kcal)', unit: 'kcal' },
-  { key: 'protein', name: 'Proteína', field: 'Proteína (g)', unit: 'g' },
-  { key: 'carbohydrate', name: 'Carboidrato', field: 'Carboidrato (g)', unit: 'g' },
-  { key: 'fat', name: 'Gordura', field: 'Gordura (g)', unit: 'g' },
-]
 
 type Props = {
   totals: MacroValues | null
@@ -27,12 +21,11 @@ export function PlanSidePanel({ totals, targets, problems, onTargetChange, child
   return (
     <Card className="sticky top-4 max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto px-4">
       <h3 className="font-semibold">Resumo do dia</h3>
-      {ROWS.map(({ key, name, field, unit }) => (
+      {TARGET_FIELDS.map(({ key, name, unit }) => (
         <TargetRow
           key={key}
           id={`target-${key}`}
           name={name}
-          field={field}
           unit={unit}
           total={totals && totals[key]}
           target={targets[key]}
@@ -43,7 +36,7 @@ export function PlanSidePanel({ totals, targets, problems, onTargetChange, child
       <div aria-live="polite">
         {problems.length > 0 && (
           <ul aria-label="O que falta" className="flex animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none flex-col gap-1 text-sm text-destructive">
-            {problems.map((problem) => (
+            {[...new Set(problems)].map((problem) => (
               <li key={problem}>{problem}</li>
             ))}
           </ul>
@@ -57,7 +50,6 @@ export function PlanSidePanel({ totals, targets, problems, onTargetChange, child
 type TargetRowProps = {
   id: string
   name: string
-  field: string
   unit: string
   total: number | null
   target: number | null
@@ -65,7 +57,7 @@ type TargetRowProps = {
   onChange: (value: number | null) => void
 }
 
-function TargetRow({ id, name, field, unit, total, target, isMissing, onChange }: TargetRowProps) {
+function TargetRow({ id, name, unit, total, target, isMissing, onChange }: TargetRowProps) {
   const isOver = total !== null && target !== null && total > target
   const percent = total !== null && target ? Math.min(100, (total / target) * 100) : 0
   return (
@@ -83,7 +75,7 @@ function TargetRow({ id, name, field, unit, total, target, isMissing, onChange }
           meta
           <Input
             id={id}
-            aria-label={field}
+            aria-label={`Meta de ${name.toLowerCase()} (${unit})`}
             aria-invalid={isMissing}
             type="number"
             inputMode="decimal"

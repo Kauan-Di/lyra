@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -33,6 +34,7 @@ import {
   formFromPlan,
   moveMeal,
   problemsOf,
+  TARGET_FIELDS,
   toRequest,
   type MealDraft,
   type PlanFormState,
@@ -51,12 +53,7 @@ type Props = {
   clientName?: string
 }
 
-const TARGET_FIELDS: { key: 'kcal' | 'protein' | 'carbohydrate' | 'fat'; label: string }[] = [
-  { key: 'kcal', label: 'Calorias (kcal)' },
-  { key: 'protein', label: 'Proteína (g)' },
-  { key: 'carbohydrate', label: 'Carboidrato (g)' },
-  { key: 'fat', label: 'Gordura (g)' },
-]
+const WIDE_BODY = 'grid max-w-6xl animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none grid-cols-[minmax(0,1fr)_20rem] items-start gap-6'
 
 const PERIOD_FIELDS: { key: 'startsOn' | 'endsOn'; label: string }[] = [
   { key: 'startsOn', label: 'Início' },
@@ -299,43 +296,15 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved, cl
     </Button>
   )
 
-  if (isWide) {
-    return (
-      <form onSubmit={save} aria-label="Plano">
-        <EditorHeader title={title} onCancel={onCancel} />
-        <div className="mx-auto grid w-full max-w-6xl animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 p-4 pb-(--sheet-bottom-space)">
-          <div className="flex flex-col gap-5">
-            {notices}
-            <Card className="gap-3 px-4">
-              {nameField}
-              {periodSection}
-            </Card>
-            {mealsSection}
-          </div>
-          <PlanSidePanel
-            totals={dayTotals(form.meals)}
-            targets={form}
-            problems={shownProblems}
-            onTargetChange={(key, value) => setForm((current) => ({ ...current, [key]: value }))}
-          >
-            {saveButton}
-            <Button type="button" variant="ghost" onClick={onCancel}>
-              Cancelar
-            </Button>
-            {appliesFrom}
-          </PlanSidePanel>
-        </div>
-      </form>
-    )
-  }
-
   const targetsSection = (
     <section className="flex flex-col gap-3">
       <h3 className="font-semibold">Metas do dia</h3>
       <FieldGroup className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {TARGET_FIELDS.map(({ key, label }) => (
+        {TARGET_FIELDS.map(({ key, name, unit }) => (
           <Field key={key}>
-            <FieldLabel htmlFor={`target-${key}`}>{label}</FieldLabel>
+            <FieldLabel htmlFor={`target-${key}`}>
+              {name} ({unit})
+            </FieldLabel>
             <Input
               id={`target-${key}`}
               type="number"
@@ -356,16 +325,34 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved, cl
 
   return (
     <form onSubmit={save} aria-label="Plano">
-      <EditorHeader title={title} onCancel={onCancel} saveButton={saveButton}>
-        <PlanSummaryBar totals={dayTotals(form.meals)} targets={form} problems={problems} />
+      <EditorHeader title={title} onCancel={onCancel} saveButton={isWide ? undefined : saveButton}>
+        {!isWide && <PlanSummaryBar totals={dayTotals(form.meals)} targets={form} problems={problems} />}
       </EditorHeader>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 pb-(--sheet-bottom-space)">
-        {notices}
-        {appliesFrom}
-        {nameField}
-        {periodSection}
-        {targetsSection}
-        {mealsSection}
+      <div className={cn('mx-auto w-full p-4 pb-(--sheet-bottom-space)', isWide ? WIDE_BODY : 'max-w-2xl')}>
+        <div className="flex min-w-0 flex-col gap-5">
+          {notices}
+          {!isWide && appliesFrom}
+          <Card className={isWide ? 'gap-3 px-4' : 'contents'}>
+            {nameField}
+            {periodSection}
+          </Card>
+          {!isWide && targetsSection}
+          {mealsSection}
+        </div>
+        {isWide && (
+          <PlanSidePanel
+            totals={dayTotals(form.meals)}
+            targets={form}
+            problems={shownProblems}
+            onTargetChange={(key, value) => setForm((current) => ({ ...current, [key]: value }))}
+          >
+            {saveButton}
+            <Button type="button" variant="ghost" onClick={onCancel}>
+              Cancelar
+            </Button>
+            {appliesFrom}
+          </PlanSidePanel>
+        )}
       </div>
     </form>
   )
