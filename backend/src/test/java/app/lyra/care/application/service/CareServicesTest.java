@@ -1,5 +1,8 @@
 package app.lyra.care.application.service;
 
+import app.lyra.care.domain.CareLink;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Optional;
 import app.lyra.care.domain.CareInvite;
 import app.lyra.care.domain.ClientNotFoundException;
@@ -116,6 +119,16 @@ class CareServicesTest {
 
         assertThat(access.activeLinkOfClient(client)).isEmpty();
         assertThatThrownBy(() -> access.requireLink(nutritionist, client)).isInstanceOf(ClientNotFoundException.class);
+    }
+
+    @Test
+    void theNutritionistFollowsAClientFromTheDayOfTheAcceptance() {
+        CareAccessService access = new CareAccessService(care);
+        care.startLink(CareLink.start(nutritionist, client, Instant.parse("2026-12-10T02:00:00Z")));
+
+        assertThat(access.followingSince(nutritionist, client)).isEqualTo(LocalDate.of(2026, 12, 9));
+        assertThatThrownBy(() -> access.followingSince(client, nutritionist)).isInstanceOf(ClientNotFoundException.class);
+        assertThatThrownBy(() -> access.followingSince(person("Rui"), client)).isInstanceOf(ClientNotFoundException.class);
     }
 
     @Test

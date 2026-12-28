@@ -38,4 +38,9 @@ class FakeCareAccess implements CareAccessUseCase {
                 .map(Link::id)
                 .orElseThrow(ClientNotFoundException::new);
     }
+
+    @Override
+    public java.time.LocalDate followingSince(UserId nutritionistId, UserId clientId) {
+        throw new UnsupportedOperationException();
+    }
 }

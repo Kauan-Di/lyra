@@ -1,0 +1,60 @@
+package app.lyra.diary.domain;
+
+import app.lyra.food.domain.Food;
+import app.lyra.food.domain.MeasurementUnit;
+import app.lyra.food.domain.Nutrients;
+import app.lyra.food.domain.Quantity;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class FollowUpTest {
+
+    private static final LocalDate FIRST = LocalDate.of(2026, 12, 7);
+    private static final Food RICE = Food.custom("Arroz", grams("100"),
+            new Nutrients(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, null, null));
+
+    private static Quantity grams(String amount) {
+        return new Quantity(new BigDecimal(amount), MeasurementUnit.GRAM);
+    }
+
+    private static DiaryEntry planned(LocalDate date, int slot, boolean eaten) {
+        return DiaryEntry.fromPlan(RICE, date, "Almoço", grams("100"), slot, eaten);
+    }
+
+    private static DiarySummary week(DiaryDay... days) {
+        return new DiarySummary(FIRST, FIRST.plusDays(6), List.of(days));
+    }
+
+    @Test
+    void leavesOutWhatCameBeforeTheLink() {
+        DiaryDay before = new DiaryDay(FIRST, List.of(planned(FIRST, 0, true)));
+        DiaryDay after = new DiaryDay(FIRST.plusDays(1), List.of(planned(FIRST.plusDays(1), 0, true)));
+
+        FollowUp followUp = FollowUp.of(FIRST.plusDays(1), week(before, after));
+
+        assertThat(followUp.summary().days()).containsExactly(after);
+        assertThat(followUp.summary().from()).isEqualTo(FIRST);
+        assertThat(FollowUp.of(FIRST.plusDays(30), week(before, after)).summary().days()).isEmpty();
+    }
+
+    @Test
+    void countsThePlannedItemsEatenOnTheDaysThatWereMarked() {
+        DiaryEntry eaten = planned(FIRST, 0, true);
+        DiaryEntry missed = planned(FIRST, 1, false);
+        DiaryEntry skipped = planned(FIRST, 2, true).withQuantity(grams("0"), null);
+        DiaryEntry extra = DiaryEntry.log(RICE, FIRST, "Lanche", grams("30"));
+        DiaryDay marked = new DiaryDay(FIRST, List.of(eaten, missed, skipped, extra));
+        DiaryDay untouched = new DiaryDay(FIRST.plusDays(1), List.of(planned(FIRST.plusDays(1), 0, false)));
+
+        FollowUp followUp = FollowUp.of(FIRST, week(marked, untouched));
+
+        assertThat(followUp.plannedItems()).isEqualTo(3);
+        assertThat(followUp.followedItems()).isEqualTo(1);
+        assertThat(followUp.changes()).containsExactly(skipped, extra);
+    }
+}

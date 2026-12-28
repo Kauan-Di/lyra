@@ -63,6 +63,11 @@ class ClientPlanControllerTest extends SignedInControllerTest {
                 public UUID requireLink(UserId nutritionistId, UserId clientId) {
                     return UUID.randomUUID();
                 }
+
+                @Override
+                public java.time.LocalDate followingSince(UserId nutritionistId, UserId clientId) {
+                    throw new UnsupportedOperationException();
+                }
             };
         }
 

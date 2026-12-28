@@ -138,6 +138,11 @@ class PlanControllerTest extends SignedInControllerTest {
                 public UUID requireLink(UserId nutritionistId, UserId clientId) {
                     throw new ClientNotFoundException();
                 }
+
+                @Override
+                public java.time.LocalDate followingSince(UserId nutritionistId, UserId clientId) {
+                    throw new UnsupportedOperationException();
+                }
             };
         }
 
