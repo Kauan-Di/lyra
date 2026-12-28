@@ -37,8 +37,8 @@ export default defineConfig({
         lang: 'pt-BR',
         start_url: '/app/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#111111',
+        background_color: '#f5f5f5',
+        theme_color: '#f5f5f5',
         icons: [
           { src: 'lyra.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
