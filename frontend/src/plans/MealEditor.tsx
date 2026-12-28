@@ -97,8 +97,10 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
     updateItem(itemKey, (item) => ({ ...item, alternatives: item.alternatives.filter((alternative) => alternative.key !== key) }))
   }
 
+  const isInline = isWide && pickingFor !== null && pickingFor !== 'item'
+
   const picker = pickingFor && (
-    <div className={cn('flex flex-col gap-2', enter)}>
+    <div className={cn('flex flex-col gap-2', enter, isInline && 'py-1.5 pr-2')}>
       {pickingFor !== 'item' && <p className="text-sm text-muted-foreground">Substituição de {pickingFor.foodName}</p>}
       <FoodPicker
         onSelect={addFood}
@@ -165,16 +167,20 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
                       ))}
                     </AnimatePresence>
                   </ul>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="self-start text-muted-foreground"
-                    aria-label={`Adicionar substituição de ${item.foodName}`}
-                    onClick={() => setPickingFor(item)}
-                  >
-                    <Plus aria-hidden />
-                    Substituição
-                  </Button>
+                  {isInline && pickingFor.key === item.key ? (
+                    picker
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="self-start text-muted-foreground"
+                      aria-label={`Adicionar substituição de ${item.foodName}`}
+                      onClick={() => setPickingFor(item)}
+                    >
+                      <Plus aria-hidden />
+                      Substituição
+                    </Button>
+                  )}
                 </Collapse>
               ))}
             </AnimatePresence>
@@ -192,7 +198,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
               }}
             />
           </Field>}
-          {pickingFor ? (
+          {pickingFor && !isInline ? (
             picker
           ) : (
             <div className={cn('flex flex-wrap gap-2', enter)}>

@@ -541,3 +541,37 @@ describe('the plan editor on a wide screen', () => {
   })
 
 })
+
+describe('adding a substitution', () => {
+  it('searches right under the food that gets it', async () => {
+    setWide(false)
+    serve()
+    render(<PlansPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0])
+    await screen.findByRole('form', { name: 'Plano' })
+    act(() => setWide(true))
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    openMeal(form, 'Almoço')
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar substituição de Arroz, tipo 1, cozido' }))
+
+    const item = within(form).getByRole('list', { name: 'Substituições de Arroz, tipo 1, cozido' }).closest('li')!
+    expect(within(item).getByRole('searchbox', { name: 'Buscar alimento' })).toBeInTheDocument()
+  })
+
+  it('keeps the search at the end of the meal on a phone', async () => {
+    setWide(false)
+    serve()
+    render(<PlansPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0])
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    openMeal(form, 'Almoço')
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar substituição de Arroz, tipo 1, cozido' }))
+
+    const item = within(form).getByRole('list', { name: 'Substituições de Arroz, tipo 1, cozido' }).closest('li')!
+    expect(within(item).queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(within(form).getByRole('searchbox', { name: 'Buscar alimento' })).toBeInTheDocument()
+    expect(within(form).queryByRole('button', { name: 'Adicionar alimento' })).not.toBeInTheDocument()
+  })
+})
