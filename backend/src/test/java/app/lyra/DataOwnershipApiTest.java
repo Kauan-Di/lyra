@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -275,6 +276,45 @@ class DataOwnershipApiTest {
 
         perform(ana, get(diary)).andExpect(status().isNotFound());
         perform(ana, get(weights)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theListOfANutritionistShowsOnlyTheirClientsFromTheDayOfTheLinkAndWhileItLasts() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        UserId diego = TestUsers.insert(jdbc);
+        LocalDate today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        String food = tacoFood(bruno);
+        logEntry(bruno, today.minusDays(3), food);
+        logEntry(diego, today, food);
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(ana)))
+                .andExpect(status().isNoContent());
+        perform(diego, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(carla)))
+                .andExpect(status().isNoContent());
+        String list = "/api/care/clients/diary";
+
+        perform(ana, get(list))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].clientId").value(bruno.value().toString()))
+                .andExpect(jsonPath("$[0].lastLoggedDate").value(nullValue()));
+        perform(carla, get(list))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].clientId").value(diego.value().toString()))
+                .andExpect(jsonPath("$[0].lastLoggedDate").value(today.toString()));
+        perform(bruno, get(list)).andExpect(jsonPath("$", hasSize(0)));
+
+        logEntry(bruno, today, food);
+        perform(ana, get(list)).andExpect(jsonPath("$[0].lastLoggedDate").value(today.toString()));
+
+        String link = JsonPath.read(perform(ana, get("/api/care/clients")).andReturn().getResponse().getContentAsString(), "$[0].linkId");
+        perform(bruno, delete("/api/care/links/" + link)).andExpect(status().isNoContent());
+
+        perform(ana, get(list)).andExpect(jsonPath("$", hasSize(0)));
+        perform(carla, get(list)).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    private void logEntry(UserId user, LocalDate date, String food) throws Exception {
+        perform(user, post("/api/diary/" + date + "/entries").contentType(MediaType.APPLICATION_JSON).content(entryJson(food)))
+                .andExpect(status().isCreated());
     }
 
     private String inviteOf(UserId nutritionist) throws Exception {
