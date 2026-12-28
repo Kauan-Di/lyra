@@ -21,20 +21,24 @@ import type { User } from './session/sessionApi.ts'
 import type { ThemeChoice } from './theme.ts'
 import type { Tab } from './useHashTab.ts'
 
-const NAV: { tab: Tab; label: string; icon: typeof PlanIcon; onlyOnPhone?: boolean }[] = [
-  { tab: 'hoje', label: 'Hoje', icon: CalendarIcon },
-  { tab: 'resumo', label: 'Resumo', icon: SummaryIcon },
-  { tab: 'plano', label: 'Plano', icon: PlanIcon },
-  { tab: 'peso', label: 'Peso', icon: WeightIcon },
-  { tab: 'perfil', label: 'Perfil', icon: ProfileIcon },
+type NavItem = { tab: Tab; label: string; icon: typeof PlanIcon | typeof Users }
+
+const TODAY_ITEM: NavItem = { tab: 'hoje', label: 'Hoje', icon: CalendarIcon }
+const SUMMARY_ITEM: NavItem = { tab: 'resumo', label: 'Resumo', icon: SummaryIcon }
+const PLAN_ITEM: NavItem = { tab: 'plano', label: 'Plano', icon: PlanIcon }
+const WEIGHT_ITEM: NavItem = { tab: 'peso', label: 'Peso', icon: WeightIcon }
+const PROFILE_ITEM: NavItem = { tab: 'perfil', label: 'Perfil', icon: ProfileIcon }
+const CLIENTS_ITEM: NavItem = { tab: 'consultorio', label: 'Pacientes', icon: Users }
+
+const PHONE_ITEMS = [TODAY_ITEM, SUMMARY_ITEM, PLAN_ITEM, WEIGHT_ITEM, PROFILE_ITEM]
+const DIARY_GROUPS = [
+  { label: 'Acompanhar', items: [TODAY_ITEM, SUMMARY_ITEM, WEIGHT_ITEM] },
+  { label: 'Dieta', items: [PLAN_ITEM] },
 ]
+const OFFICE_GROUPS = [{ label: 'Consultório', items: [CLIENTS_ITEM] }]
 
 const PHONE_LINK =
   'relative isolate flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-semibold aria-[current=page]:text-(--glass-pill-foreground)'
-const SIDEBAR_GROUPS: { label: string; tabs: Tab[] }[] = [
-  { label: 'Acompanhar', tabs: ['hoje', 'resumo', 'peso'] },
-  { label: 'Dieta', tabs: ['plano'] },
-]
 const PILL_TRANSITION = { type: 'spring', duration: 0.4, bounce: 0.15 } as const
 
 export function BottomNav({ tab }: { tab: Tab }) {
@@ -44,7 +48,7 @@ export function BottomNav({ tab }: { tab: Tab }) {
       className="glass glass-bar glass-raised fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex justify-around rounded-full p-1.5"
     >
       <MotionConfig reducedMotion="user">
-        {NAV.map(({ tab: target, label, icon: Icon }) => (
+        {PHONE_ITEMS.map(({ tab: target, label, icon: Icon }) => (
           <motion.a
             key={target}
             href={`#${target}`}
@@ -78,9 +82,7 @@ export function BottomNav({ tab }: { tab: Tab }) {
   )
 }
 
-type SidebarTabProps = { target: Tab; label: string; icon: typeof PlanIcon | typeof Users; isCurrent: boolean }
-
-function SidebarTab({ target, label, icon: Icon, isCurrent }: SidebarTabProps) {
+function SidebarTab({ tab: target, label, icon: Icon, isCurrent }: NavItem & { isCurrent: boolean }) {
   return (
     <SidebarMenuItem>
       {isCurrent && (
@@ -150,7 +152,7 @@ type AppSidebarProps = {
 
 export function AppSidebar({ tab, isProfessional, ...account }: AppSidebarProps) {
   const isOffice = isProfessional && tab === 'consultorio'
-  const groups = isOffice ? [] : SIDEBAR_GROUPS
+  const groups = isOffice ? OFFICE_GROUPS : DIARY_GROUPS
 
   return (
     <TooltipProvider>
@@ -181,23 +183,13 @@ export function AppSidebar({ tab, isProfessional, ...account }: AppSidebarProps)
           </SidebarHeader>
           <SidebarContent>
             <nav aria-label="Principal">
-              {isOffice && (
-                <SidebarGroup>
-                  <SidebarGroupLabel>Consultório</SidebarGroupLabel>
-                  <SidebarMenu>
-                    <SidebarTab target="consultorio" label="Pacientes" icon={Users} isCurrent />
-                  </SidebarMenu>
-                </SidebarGroup>
-              )}
-              {groups.map(({ label, tabs }) => (
+              {groups.map(({ label, items }) => (
                 <SidebarGroup key={label}>
                   <SidebarGroupLabel>{label}</SidebarGroupLabel>
                   <SidebarMenu>
-                    {NAV.filter((item) => tabs.includes(item.tab))
-                      .sort((first, second) => tabs.indexOf(first.tab) - tabs.indexOf(second.tab))
-                      .map((item) => (
-                        <SidebarTab key={item.tab} target={item.tab} label={item.label} icon={item.icon} isCurrent={tab === item.tab} />
-                      ))}
+                    {items.map((item) => (
+                      <SidebarTab key={item.tab} {...item} isCurrent={tab === item.tab} />
+                    ))}
                   </SidebarMenu>
                 </SidebarGroup>
               ))}
