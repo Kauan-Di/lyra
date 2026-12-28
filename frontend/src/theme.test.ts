@@ -48,26 +48,28 @@ describe('useTheme', () => {
   })
 
   function fakeViewTransition() {
+    const snapshots: boolean[] = []
     const start = vi.fn((change: () => void) => {
       change()
+      snapshots.push(document.documentElement.classList.contains('dark'))
       return { ready: Promise.reject(new DOMException('Transition was skipped', 'AbortError')) }
     })
     Object.assign(document, { startViewTransition: start })
-    return start
+    return { start, snapshots }
   }
 
   it('fades from one theme to the other', () => {
-    const start = fakeViewTransition()
+    const { start, snapshots } = fakeViewTransition()
     const { result } = renderHook(() => useTheme())
 
     act(() => result.current.choose('dark'))
 
     expect(start).toHaveBeenCalledOnce()
-    expect(document.documentElement).toHaveClass('dark')
+    expect(snapshots).toEqual([true])
   })
 
   it('changes at once for someone who asked for less motion', () => {
-    const start = fakeViewTransition()
+    const { start } = fakeViewTransition()
     setReducedMotion(true)
     const { result } = renderHook(() => useTheme())
 
