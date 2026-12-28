@@ -107,7 +107,7 @@ function SummaryContent({ summary, period }: { summary: DiarySummary; period: Pe
       <p className="text-sm text-muted-foreground lg:col-span-2">
         {summary.loggedDays} de {dayCount} {dayCount === 1 ? 'dia registrado' : 'dias registrados'}
       </p>
-      <DailyMacros summary={summary} period={period} chartClassName="lg:h-64" />
+      <DailyMacros summary={summary} period={period} chartClassName="lg:order-last lg:col-span-2 lg:[--chart-height:16rem]" />
       <MacroCard
         title="Total do período"
         eaten={summary.eatenTotal}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Card } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { formatDayOfMonth, formatFullDate, formatWeekday } from '../diary/dates.ts'
 import type { DiarySummary, Macros, SummaryDay } from '../diary/diaryApi.ts'
 import { MacroCard } from '../diary/MacroCard.tsx'
@@ -14,7 +15,7 @@ type Props = {
   chartClassName?: string
 }
 
-export function DailyMacros({ summary, period, chartClassName = '' }: Props) {
+export function DailyMacros({ summary, period, chartClassName }: Props) {
   const [picked, setPicked] = useState<string | null>(null)
   const selected = picked && includes(period, picked) ? picked : null
   const selectedDay = summary.days.find((day) => day.date === selected)
@@ -44,7 +45,7 @@ type KcalByDayProps = {
   days: SummaryDay[]
   selected: string | null
   onSelect: (date: string | null) => void
-  chartClassName: string
+  chartClassName?: string
 }
 
 function KcalByDay({ period, days, selected, onSelect, chartClassName }: KcalByDayProps) {
@@ -65,9 +66,9 @@ function KcalByDay({ period, days, selected, onSelect, chartClassName }: KcalByD
   }
 
   return (
-    <Card className="gap-4 px-5 lg:order-last lg:col-span-2">
+    <Card className={cn('gap-4 px-5', chartClassName)}>
       <h2 className="text-sm text-muted-foreground">Calorias por dia</h2>
-      <ol aria-label="Calorias por dia" className={`flex h-36 items-end gap-0.5 ${chartClassName}`}>
+      <ol aria-label="Calorias por dia" className="flex h-(--chart-height,9rem) items-end gap-0.5">
         {datesOf(period).map((date, index) => {
           const { eaten, planned } = kcalOf(date)
           return (
