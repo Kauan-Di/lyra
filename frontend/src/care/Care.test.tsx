@@ -410,6 +410,15 @@ describe('the follow-up of a client', () => {
     await waitFor(() => expect(screen.getByText('75%').closest('.enter-from-left')).not.toBeNull())
   })
 
+  it('opens on the week of yesterday, so a Monday is not empty', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 14, 12))
+    serveWeek()
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByRole('heading', { name: 'Semana de 7 a 13 de dez.' })).toBeInTheDocument()
+  })
+
   it('counts only the days that could have been marked', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 2, 12))

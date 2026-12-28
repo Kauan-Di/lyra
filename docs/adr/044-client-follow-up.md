@@ -36,4 +36,4 @@ Opção 1. A opção 2 exporia o diário inteiro, dia a dia.
 - Bom: o número que o nutricionista vê sai das mesmas regras do resumo do cliente.
 - Ruim: um dia sem nada marcado não derruba a adesão, só aparece em "dias marcados".
 - Ruim: o peso de todo o período é lido e filtrado em memória.
-- Ruim: a semana corrente começa vazia na segunda-feira.
+- Neutro: a semana corrente começa vazia na segunda-feira, então a tela abre na semana de ontem.
