@@ -4,13 +4,13 @@ import { ErrorAlert } from '@/components/ErrorAlert'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Spinner } from '@/components/ui/spinner'
 import { AddPage } from './AddPage.tsx'
 import { AddSheet } from './AddSheet.tsx'
 import { CalendarSheet } from './CalendarSheet.tsx'
 import { DateStrip } from './DateStrip.tsx'
 import { DayCalendar } from './DayCalendar.tsx'
 import { DayPanel } from './DayPanel.tsx'
+import { DaySkeleton } from './DaySkeleton.tsx'
 import { DaySummary } from './DaySummary.tsx'
 import { TODAY_HASH } from './dayRoutes.ts'
 import { formatFullDate, shiftDay, todayIso } from './dates.ts'
@@ -136,9 +136,7 @@ export function TodayPage() {
         <div className="flex flex-col gap-5">
           {!isWide && <DateStrip date={date} statusOfDate={statusOfDate} onChange={setDate} />}
           {isLoading && visible === null && (
-            <div className="flex justify-center py-10">
-              <Spinner className="size-6 text-muted-foreground" aria-label="Carregando o dia" />
-            </div>
+            <DaySkeleton label="Carregando o dia" withSummary={!isWide} />
           )}
           {day.status === 'error' && (
             <div className="flex flex-col gap-3">

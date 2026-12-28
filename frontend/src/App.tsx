@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { ClientsPage } from './care/ClientsPage.tsx'
 import { InvitePage } from './care/InvitePage.tsx'
 import { ProfessionalGate } from './care/ProfessionalGate.tsx'
 import { professionalOf, useProfessional } from './care/useProfessional.ts'
+import { DaySkeleton } from './diary/DaySkeleton.tsx'
 import { TodayPage } from './diary/TodayPage.tsx'
 import { useOpenDayPage } from './diary/useDayPage.ts'
 import { AppSidebar, BottomNav } from './Navigation.tsx'
@@ -14,7 +16,7 @@ import { useOnline } from './offline/useOnline.ts'
 import { PlansPage } from './plans/PlansPage.tsx'
 import { LoginPage } from './session/LoginPage.tsx'
 import { ProfilePage } from './session/ProfilePage.tsx'
-import { useSession } from './session/useSession.ts'
+import { hasSignedInBefore, useSession } from './session/useSession.ts'
 import { SummaryPage } from './summary/SummaryPage.tsx'
 import { useTheme } from './theme.ts'
 import { useIsDesktop, useIsWide } from './useIsDesktop.ts'
@@ -39,6 +41,18 @@ function App() {
   const [sidebarChoice, setSidebarChoice] = useState(savedSidebarChoice)
   const professional = useProfessional(session.status === 'signed-in')
 
+  if (session.status === 'loading' && hasSignedInBefore()) {
+    return (
+      <div className="min-h-dvh pb-28 md:pb-0">
+        {!isDesktop && !isDayPageOpen && <BottomNav tab={tab} />}
+        <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
+          <Skeleton className="h-13 w-52" />
+          {tab === 'hoje' && <Skeleton className="h-22 rounded-xl" />}
+          <DaySkeleton label="Carregando a sessão" withSummary={tab === 'hoje'} />
+        </main>
+      </div>
+    )
+  }
   if (session.status === 'loading') {
     return (
       <main className="flex min-h-dvh items-center justify-center">
