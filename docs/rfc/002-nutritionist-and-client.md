@@ -88,8 +88,8 @@ Só acréscimos; nada que existe muda de formato.
 
 | Rota | Uso |
 |---|---|
-| `PUT /api/me/professional`, `DELETE` | Ativar e desativar o modo profissional |
-| `GET /api/me` | Ganha os campos `professional` e `nutritionist` |
+| `GET`, `PUT` e `DELETE /api/me/professional` | Ver, ativar e desativar o modo profissional ([ADR-041](../adr/041-professional-mode.md)) |
+| `GET /api/me` | Ganha o campo `nutritionist` na etapa do vínculo |
 | `POST /api/care/invites` | Gerar convite |
 | `GET /api/care/invites/{code}`, `POST .../accept` | Ver e aceitar |
 | `GET /api/care/clients` | Lista de clientes |
