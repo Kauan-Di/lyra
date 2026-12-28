@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
+import { cn } from '@/lib/utils'
 import { todayIso } from '../diary/dates.ts'
 import { DailyMacros } from '../summary/DailyMacros.tsx'
 import { datesOf, periodLabel, shiftPeriod, type Period } from '../summary/periods.ts'
@@ -15,7 +16,7 @@ import { fetchFollowUp, type FollowUp } from './careApi.ts'
 import { Deviations } from './Deviations.tsx'
 import { adherenceOf } from './followUp.ts'
 
-const BUSY_CLASS = 'transition-opacity motion-reduce:transition-none aria-busy:opacity-60'
+const PART_CLASS = 'transition-opacity group-aria-busy/week:opacity-60'
 
 type Props = {
   clientId: string
@@ -38,11 +39,13 @@ export function ClientWeek({ clientId, week, onWeekChange, children }: Props) {
   const visible = useShownResource(resource, positionOf)
   const isLoading = resource.status === 'loading'
   const isCurrent = week.to >= todayIso()
-  const enterClass = visible?.direction ? ENTER_CLASS[visible.direction] : undefined
   const isFirst = visible !== null && week.from <= visible.data.followUp.since
+  const slideClass = cn(PART_CLASS, visible?.direction && ENTER_CLASS[visible.direction])
+  const followUp = visible?.data.followUp
+  const hasRecords = followUp !== undefined && (followUp.summary.loggedDays > 0 || followUp.changes.length > 0)
 
   return (
-    <div className="flex flex-col gap-3">
+    <div aria-busy={isLoading} className="group/week flex flex-col gap-3">
       <div className="flex items-center gap-1">
         <h2 aria-live="polite" className="flex-1 text-base font-semibold">
           Semana de {periodLabel(week)}
@@ -67,18 +70,29 @@ export function ClientWeek({ clientId, week, onWeekChange, children }: Props) {
               </Button>
             </>
           )}
-          {visible && (
-            <div aria-busy={isLoading} inert={isLoading} className={`flex flex-col gap-4 ${BUSY_CLASS}`}>
-              <WeekNumbers {...visible.data} enterClass={enterClass} />
+          {visible && !hasRecords && (
+            <Empty key={visible.key} className={cn('rounded-xl border bg-card', slideClass)}>
+              <EmptyHeader>
+                <EmptyTitle>Nenhum dia marcado</EmptyTitle>
+                <EmptyDescription>O paciente não marcou o que comeu nesta semana.</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+          {visible && hasRecords && (
+            <div key={visible.key} className={slideClass}>
+              <AdherenceCard {...visible.data} />
+            </div>
+          )}
+          {visible && visible.data.followUp.summary.loggedDays > 0 && (
+            <div className={cn('flex flex-col gap-4', PART_CLASS)}>
+              <DailyMacros summary={visible.data.followUp.summary} period={visible.data.week} />
             </div>
           )}
         </section>
         <div className="flex flex-col gap-4">
-          {visible && !isEmpty(visible.data.followUp) && (
-            <div aria-busy={isLoading} inert={isLoading} className={BUSY_CLASS}>
-              <div key={visible.key} className={enterClass}>
-                <Deviations changes={visible.data.followUp.changes} />
-              </div>
+          {visible && hasRecords && (
+            <div key={visible.key} className={slideClass}>
+              <Deviations changes={visible.data.followUp.changes} />
             </div>
           )}
           {children}
@@ -88,38 +102,12 @@ export function ClientWeek({ clientId, week, onWeekChange, children }: Props) {
   )
 }
 
-function isEmpty({ summary, changes }: FollowUp): boolean {
-  return summary.loggedDays === 0 && changes.length === 0
-}
-
-function WeekNumbers({ week, followUp, enterClass }: LoadedWeek & { enterClass?: string }) {
-  if (isEmpty(followUp)) {
-    return (
-      <Empty key={week.from} className={`rounded-xl border bg-card ${enterClass ?? ''}`}>
-        <EmptyHeader>
-          <EmptyTitle>Nenhum dia marcado</EmptyTitle>
-          <EmptyDescription>O paciente não marcou o que comeu nesta semana.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    )
-  }
-
-  return (
-    <>
-      <div key={week.from} className={enterClass}>
-        <AdherenceCard week={week} followUp={followUp} />
-      </div>
-      {followUp.summary.loggedDays > 0 && <DailyMacros summary={followUp.summary} period={week} />}
-    </>
-  )
-}
-
 function possibleDays(week: Period, since: string): number {
   const today = todayIso()
   return datesOf(week).filter((date) => date >= since && date <= today).length
 }
 
-function AdherenceCard({ week, followUp }: { week: Period; followUp: FollowUp }) {
+function AdherenceCard({ week, followUp }: LoadedWeek) {
   const adherence = adherenceOf(followUp)
 
   return (
