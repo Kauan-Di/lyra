@@ -14,7 +14,7 @@ import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyn
 import { useHashDetail } from '../useHashTab.ts'
 import { useIsWide } from '../useIsDesktop.ts'
 import { useSubmit } from '../useSubmit.ts'
-import { fetchClients } from './careApi.ts'
+import { COMPUTER_ONLY_PLAN, fetchClients } from './careApi.ts'
 import { ClientPlanMenu } from './ClientPlanMenu.tsx'
 import { ClientWeek } from './ClientWeek.tsx'
 import { ClientWeights } from './ClientWeights.tsx'
@@ -96,7 +96,7 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
               Editar
             </Button>
           ) : (
-            <p className="basis-full text-sm text-muted-foreground">Para criar ou editar o plano, use o computador.</p>
+            <p className="basis-full text-sm text-muted-foreground">{COMPUTER_ONLY_PLAN}</p>
           )}
           <ConfirmButton
             label="Excluir"

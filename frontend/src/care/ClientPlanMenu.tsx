@@ -14,6 +14,7 @@ import { Spinner } from '@/components/ui/spinner'
 import type { PlanSummary } from '../plans/planApi.ts'
 import type { PlanTarget } from '../plans/planDraft.ts'
 import type { Resource } from '../useAsyncResource.ts'
+import { COMPUTER_ONLY_PLAN } from './careApi.ts'
 import { useIsWide } from '../useIsDesktop.ts'
 
 type Props = {
@@ -41,11 +42,8 @@ export function ClientPlanMenu({ resource, reload, hrefOf, onEdit }: Props) {
   const active = plans.find((plan) => plan.active)
   const activeFirst = [...plans].sort((a, b) => Number(b.active) - Number(a.active))
 
-  if (plans.length === 0 && !isWide) {
-    return <p className="text-sm text-muted-foreground">Nenhum plano seu ainda. Para criar ou editar o plano, use o computador.</p>
-  }
-
   if (plans.length === 0) {
+    if (!isWide) return <p className="text-sm text-muted-foreground">Nenhum plano seu ainda. {COMPUTER_ONLY_PLAN}</p>
     return (
       <div className="flex items-center gap-3">
         <p className="text-sm text-muted-foreground">Nenhum plano seu ainda</p>
