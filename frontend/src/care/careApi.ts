@@ -1,9 +1,19 @@
+import type { DiaryEntry, DiarySummary } from '../diary/diaryApi.ts'
 import { ApiError, ensureOk, readJson, send } from '../http.ts'
+import type { Weight } from '../weight/weightApi.ts'
 
 export type Invite = { code: string; expiresAt: string }
 export type InviteNutritionist = { name: string; crn: string; crnRegion: number }
 export type Client = { linkId: string; clientId: string; name: string; since: string }
 export type Nutritionist = InviteNutritionist & { linkId: string; since: string }
+
+export type FollowUp = {
+  since: string
+  summary: DiarySummary
+  plannedItems: number
+  followedItems: number
+  changes: DiaryEntry[]
+}
 
 const CLOSED_INVITE = 'Este convite não existe, expirou ou já foi usado. Peça um novo ao seu nutricionista.'
 const ALREADY_LINKED = 'Você já tem um nutricionista. Encerre esse vínculo em Perfil antes de aceitar outro.'
@@ -40,4 +50,12 @@ export async function fetchNutritionist(signal: AbortSignal): Promise<Nutritioni
 
 export async function endLink(linkId: string): Promise<void> {
   await ensureOk(await send(`/api/care/links/${linkId}`, { method: 'DELETE' }))
+}
+
+export async function fetchFollowUp(clientId: string, from: string, to: string, signal: AbortSignal): Promise<FollowUp> {
+  return readJson<FollowUp>(await send(`/api/care/clients/${clientId}/diary?from=${from}&to=${to}`, { signal }))
+}
+
+export async function fetchClientWeights(clientId: string, signal: AbortSignal): Promise<Weight[]> {
+  return readJson<Weight[]>(await send(`/api/care/clients/${clientId}/weights`, { signal }))
 }

@@ -22,6 +22,11 @@ function serve({ professional = false, accept = 204 } = {}) {
     }
     if (path === '/api/care/invites/accept') return new Response(null, { status: accept })
     if (path === '/api/care/clients') return jsonResponse(clients)
+    if (path.includes('/diary?from=')) {
+      const zero = { kcal: 0, protein: 0, carbohydrate: 0, fat: 0 }
+      const summary = { loggedDays: 0, plannedDays: 0, eatenAverage: zero, plannedAverage: zero, days: [] }
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 0, followedItems: 0, changes: [] })
+    }
     if (path === '/api/care/nutritionist') return jsonResponse({ nutritionist })
     if (path.startsWith('/api/care/links/')) {
       clients = []
@@ -264,6 +269,80 @@ describe('the plans of a client', () => {
     openAt('#consultorio/client-1')
 
     expect(await screen.findByText('O paciente não está usando um plano seu agora.')).toBeInTheDocument()
+  })
+})
+
+describe('the follow-up of a client', () => {
+  const macros = { kcal: 1800, protein: 100, carbohydrate: 200, fat: 50 }
+  const entry = {
+    id: 'e1',
+    date: '2026-12-08',
+    mealName: 'Almoço',
+    foodId: 'potato',
+    foodName: 'Batata',
+    quantity: { amount: 200, unit: 'GRAM' },
+    macros,
+    origin: 'SWAPPED',
+    planned: { foodId: 'rice', foodName: 'Arroz', quantity: { amount: 100, unit: 'GRAM' }, macros },
+    eaten: true,
+    alternatives: [],
+  }
+
+  function serveWeek(plannedItems = 8) {
+    serve({ professional: true })
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path.startsWith('/api/care/clients/client-1/diary')) {
+        return jsonResponse({
+          since: '2026-12-01',
+          summary: { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: { ...macros, kcal: 2000 }, days: [] },
+          plannedItems,
+          followedItems: plannedItems === 0 ? 0 : 6,
+          changes: plannedItems === 0 ? [] : [entry],
+        })
+      }
+      if (path === '/api/care/clients/client-1/weights') {
+        return jsonResponse([
+          { date: '2026-12-02', kilograms: 82 },
+          { date: '2026-12-09', kilograms: 80.5 },
+        ])
+      }
+      if (path === '/api/care/clients/client-1/plans') return jsonResponse([])
+      return answer(url, init)
+    })
+  }
+
+  it('shows the adherence of the week, what changed and the weight', async () => {
+    serveWeek()
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('75%')).toBeInTheDocument()
+    expect(screen.getByText('6 de 8 itens do plano')).toBeInTheDocument()
+    expect(screen.getByText('3 de 7')).toBeInTheDocument()
+    expect(screen.getByText('Trocou Arroz por Batata (200g)')).toBeInTheDocument()
+    expect(await screen.findByText('-1,5 kg desde o começo')).toBeInTheDocument()
+  })
+
+  it('asks for the week before when the arrow is pressed', async () => {
+    serveWeek()
+    openAt('#consultorio/client-1')
+    await screen.findByText('75%')
+    const weeks = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/diary?from='))
+    const first = weeks()[0]
+
+    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+
+    await waitFor(() => expect(weeks().some((url) => url !== first)).toBe(true))
+    expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeEnabled()
+  })
+
+  it('says there is nothing to measure in a week without marked days', async () => {
+    serveWeek(0)
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('Nada fora do plano nesta semana.')).toBeInTheDocument()
+    expect(screen.getByText('Sem dados')).toBeInTheDocument()
   })
 })
 

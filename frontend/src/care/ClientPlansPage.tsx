@@ -15,6 +15,7 @@ import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyn
 import { useHashDetail } from '../useHashTab.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { fetchClients } from './careApi.ts'
+import { ClientWeek, ClientWeights } from './ClientWeek.tsx'
 import { ConfirmButton } from './ConfirmButton.tsx'
 
 const OFFICE = '#consultorio'
@@ -89,25 +90,36 @@ export function ClientPlansPage({ clientId }: { clientId: string }) {
             <ArrowLeft className="size-4" aria-hidden />
             Pacientes
           </a>
-          <PageHeader title={clientName ?? 'Paciente'} subtitle="As mudanças valem a partir do próximo dia que o paciente abrir.">
-            <Button onClick={() => edit({ kind: 'new' })}>
-              <Plus aria-hidden />
-              Novo plano
-            </Button>
-          </PageHeader>
-          <ResourceGate
-            resource={plans.resource}
-            reload={plans.reload}
-            loadingLabel="Carregando os planos do paciente"
-            errorTitle="Não foi possível carregar os planos"
-            errorAction={
-              <Button asChild variant="outline">
-                <a href={OFFICE}>Voltar para os pacientes</a>
-              </Button>
-            }
-          >
-            {(loaded) => <ClientPlanList clientId={clientId} plans={loaded} />}
-          </ResourceGate>
+          <PageHeader title={clientName ?? 'Paciente'} />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
+            <ClientWeek clientId={clientId} />
+            <div className="flex flex-col gap-4">
+              <section aria-label="Planos" className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <h2 className="flex-1 text-base font-semibold">Planos</h2>
+                  <Button onClick={() => edit({ kind: 'new' })}>
+                    <Plus aria-hidden />
+                    Novo plano
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">As mudanças valem a partir do próximo dia que o paciente abrir.</p>
+                <ResourceGate
+                  resource={plans.resource}
+                  reload={plans.reload}
+                  loadingLabel="Carregando os planos do paciente"
+                  errorTitle="Não foi possível carregar os planos"
+                  errorAction={
+                    <Button asChild variant="outline">
+                      <a href={OFFICE}>Voltar para os pacientes</a>
+                    </Button>
+                  }
+                >
+                  {(loaded) => <ClientPlanList clientId={clientId} plans={loaded} />}
+                </ResourceGate>
+              </section>
+              <ClientWeights clientId={clientId} />
+            </div>
+          </div>
         </>
       )}
       <PlanEditor clientId={clientId} target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
