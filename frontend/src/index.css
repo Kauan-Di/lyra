@@ -31,6 +31,8 @@
     --color-border: var(--border);
     --color-destructive: var(--destructive);
     --color-over-target: var(--over-target);
+    --color-eaten-mark: var(--eaten-mark);
+    --color-eaten-mark-foreground: var(--eaten-mark-foreground);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);

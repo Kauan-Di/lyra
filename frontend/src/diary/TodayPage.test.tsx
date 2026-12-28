@@ -780,6 +780,47 @@ describe('marking what was eaten on a wide screen', () => {
     expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument()
   })
 
+  it('shows each mark at once, while the server has not answered, and lets the user keep marking', async () => {
+    setWide(true)
+    serve()
+    render(<TodayPage />)
+    await screen.findByRole('heading', { name: 'Almoço' })
+    const serveDay = fetchMock.getMockImplementation()!
+    let answer: (response: Response) => void = () => {}
+    const held = new Promise<Response>((resolve) => {
+      answer = resolve
+    })
+    fetchMock.mockImplementation(async (url, init) => (init?.method === 'PATCH' ? held : serveDay(url, init)))
+
+    const food = screen.getByRole('checkbox', { name: 'Arroz, tipo 1, cozido comido' })
+    fireEvent.click(food)
+
+    expect(food).toHaveAttribute('data-state', 'checked')
+    expect(food.closest('li')).toHaveAttribute('data-eaten', 'true')
+    expect(within(screen.getByLabelText('Resumo do dia')).getByText('1.430 kcal')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Jantar feita' })).toBeEnabled()
+    answer(jsonResponse({}))
+    await waitFor(() => expect(calls(`/api/diary/${TODAY}`)).toHaveLength(2))
+  })
+
+  it('takes the mark back and says why when the server refuses it', async () => {
+    setWide(true)
+    serve()
+    render(<TodayPage />)
+    await screen.findByRole('heading', { name: 'Almoço' })
+    const serveDay = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) =>
+      init?.method === 'PATCH' ? jsonResponse({ detail: 'Invalid CSRF token' }, 403) : serveDay(url, init),
+    )
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Arroz, tipo 1, cozido comido' }))
+
+    expect(await screen.findByText('Invalid CSRF token')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: 'Arroz, tipo 1, cozido comido' })).toHaveAttribute('data-state', 'unchecked'),
+    )
+  })
+
   it('marks a whole meal at once', async () => {
     setWide(true)
     serve()

@@ -18,8 +18,12 @@ type Props = {
 export type Marking = {
   onMeal: (mealName: string, eaten: boolean) => void
   onEntry: (entry: DiaryEntry, eaten: boolean) => void
-  isBusy: boolean
 }
+
+const EATEN_BAR = 'transition-[background-color,box-shadow] duration-300 data-[eaten=true]:shadow-[inset_4px_0_0_var(--eaten-mark)]'
+
+const EATEN_CHECKBOX =
+  'data-checked:border-eaten-mark data-checked:bg-eaten-mark data-checked:text-eaten-mark-foreground dark:data-checked:bg-eaten-mark'
 
 export function MealCard({ meal, onSelect, onAdd, marking }: Props) {
   const hasPlan = showsPlanDifference(meal.entries, meal.differenceFromPlan.kcal)
@@ -27,39 +31,44 @@ export function MealCard({ meal, onSelect, onAdd, marking }: Props) {
 
   return (
     <Card className="gap-0 py-0">
-      <div className="flex items-center gap-3 px-4 pt-4 pb-1">
-        <h2 className="flex-1 text-base font-semibold tracking-tight">{meal.name}</h2>
-        <span className="text-sm font-semibold tabular-nums">{formatKcal(meal.total.kcal)}</span>
-        {state === null ? (
-          <span className="size-4 shrink-0" />
-        ) : (
-          <Checkbox
-            aria-label={`${meal.name} feita`}
-            checked={state}
-            disabled={marking.isBusy}
-            onCheckedChange={(checked) => marking.onMeal(meal.name, checked === true)}
-          />
+      <div data-eaten={state === true} className={`pb-3 ${EATEN_BAR}`}>
+        <div className="flex items-center gap-3 px-4 pt-4 pb-1">
+          <h2 className="flex-1 text-base font-semibold tracking-tight">{meal.name}</h2>
+          <span className="text-sm font-semibold tabular-nums">{formatKcal(meal.total.kcal)}</span>
+          {state === null ? (
+            <span className="size-4 shrink-0" />
+          ) : (
+            <Checkbox
+              aria-label={`${meal.name} feita`}
+              checked={state}
+              className={EATEN_CHECKBOX}
+              onCheckedChange={(checked) => marking.onMeal(meal.name, checked === true)}
+            />
+          )}
+        </div>
+        {hasPlan && (
+          <p className="px-4 text-xs text-muted-foreground">
+            Plano {formatKcal(meal.plannedTotal.kcal)} · {formatKcalDifference(meal.differenceFromPlan.kcal)}
+          </p>
         )}
+        {meal.notes && <p className="px-4 pt-1 text-sm whitespace-pre-line text-muted-foreground">{meal.notes}</p>}
       </div>
-      {hasPlan && (
-        <p className="px-4 text-xs text-muted-foreground">
-          Plano {formatKcal(meal.plannedTotal.kcal)} · {formatKcalDifference(meal.differenceFromPlan.kcal)}
-        </p>
-      )}
-      {meal.notes && <p className="px-4 pt-1 text-sm whitespace-pre-line text-muted-foreground">{meal.notes}</p>}
-      <ul className="mt-2 divide-y border-t">
+      <ul className="divide-y border-t">
         {meal.entries.map((entry) => (
-          <li key={entry.id} className="flex items-center transition-colors hover:bg-muted has-focus-visible:bg-muted">
+          <li
+            key={entry.id}
+            data-eaten={entry.eaten && entry.origin !== 'SKIPPED'}
+            className={`flex items-center hover:bg-muted has-focus-visible:bg-muted ${EATEN_BAR}`}
+          >
             <EntryRow entry={entry} onSelect={() => onSelect(entry)} />
             <span className="flex shrink-0 pr-4">
               {entry.origin === 'SKIPPED' ? (
                 <span className="size-4" />
               ) : (
                 <Checkbox
-                  className="bg-card"
+                  className={`bg-card ${EATEN_CHECKBOX}`}
                   aria-label={`${entry.foodName} comido`}
                   checked={entry.eaten}
-                  disabled={marking.isBusy}
                   onCheckedChange={(checked) => marking.onEntry(entry, checked === true)}
                 />
               )}
