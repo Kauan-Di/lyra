@@ -21,7 +21,7 @@ export function planDayTotals(meals: PlanMeal[]): MacroValues | null {
   return sumOf(meals.map(planMealTotals))
 }
 
-function itemTotals({ amount, referenceAmount, nutrients }: Pick<ItemDraft, 'amount' | 'referenceAmount' | 'nutrients'>): MacroValues | null {
+export function itemTotals({ amount, referenceAmount, nutrients }: Pick<ItemDraft, 'amount' | 'referenceAmount' | 'nutrients'>): MacroValues | null {
   if (!referenceAmount || !nutrients) return null
   return scaleMacros(nutrients, referenceAmount.amount, amount ?? 0)
 }

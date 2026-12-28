@@ -12,8 +12,9 @@ import type { PlanTarget } from '../plans/planDraft.ts'
 import { periodOf, type Period } from '../summary/periods.ts'
 import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
 import { useHashDetail } from '../useHashTab.ts'
+import { useIsWide } from '../useIsDesktop.ts'
 import { useSubmit } from '../useSubmit.ts'
-import { fetchClients } from './careApi.ts'
+import { COMPUTER_ONLY_PLAN, fetchClients } from './careApi.ts'
 import { ClientPlanMenu } from './ClientPlanMenu.tsx'
 import { ClientWeek } from './ClientWeek.tsx'
 import { ClientWeights } from './ClientWeights.tsx'
@@ -42,6 +43,7 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const action = useSubmit()
   const openId = useHashDetail()
+  const isWide = useIsWide()
   const written = plans.resource.status === 'success' ? plans.resource.data : []
   const opened = written.find((plan) => plan.id === openId)
   const client =
@@ -89,9 +91,13 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
               Ativar
             </Button>
           )}
-          <Button variant="outline" onClick={() => edit({ kind: 'existing', planId: opened.id })}>
-            Editar
-          </Button>
+          {isWide ? (
+            <Button variant="outline" onClick={() => edit({ kind: 'existing', planId: opened.id })}>
+              Editar
+            </Button>
+          ) : (
+            <p className="basis-full text-sm text-muted-foreground">{COMPUTER_ONLY_PLAN}</p>
+          )}
           <ConfirmButton
             label="Excluir"
             title={`Excluir ${opened.name}?`}
@@ -141,7 +147,7 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
           </ResourceGate>
         </>
       )}
-      <PlanEditor clientId={clientId} target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
+      <PlanEditor clientId={clientId} clientName={client?.name} target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
     </div>
   )
 }

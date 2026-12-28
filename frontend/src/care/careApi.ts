@@ -17,6 +17,7 @@ export type FollowUp = {
   changes: DiaryEntry[]
 }
 
+export const COMPUTER_ONLY_PLAN = 'Para criar ou editar o plano, use o computador.'
 const CLOSED_INVITE = 'Este convite não existe, expirou ou já foi usado. Peça um novo ao seu nutricionista.'
 const ALREADY_LINKED = 'Você já tem um nutricionista. Encerre esse vínculo em Perfil antes de aceitar outro.'
 

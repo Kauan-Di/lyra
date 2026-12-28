@@ -29,6 +29,7 @@ Opção 1.
 - O nutricionista usa `/api/care/clients/{clientId}/plans`. Ele vê, cria, altera, ativa e apaga só os planos escritos pelo vínculo atual. Os planos próprios do cliente não aparecem.
 - O primeiro plano escrito num vínculo já fica ativo. Depois, o nutricionista escolhe.
 - O cliente não altera nem apaga um plano administrado (`400`). Ele pode ler, duplicar, exportar e ativar outro. A tela de leitura passa a existir também no celular.
+- Criar e editar o plano do cliente só existe a partir de 1024 px de largura. No celular o nutricionista acompanha, ativa e apaga, mas não escreve: montar uma dieta numa tela estreita fica ruim.
 - Os alimentos são conferidos contra o que o cliente enxerga, então o alimento personalizado do nutricionista não entra no plano, e a busca dele nessa tela o esconde.
 - Cada escrita do nutricionista trava o vínculo (`for share`) até terminar, então encerrar o vínculo espera a escrita em andamento, e nada é gravado depois do encerramento.
 - As respostas de plano ganham o campo `managed`.

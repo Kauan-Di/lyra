@@ -27,6 +27,13 @@ export type MealDraft = {
 
 export type PlanTarget = { kind: 'new' } | { kind: 'existing' | 'copy'; planId: string }
 
+export const TARGET_FIELDS: { key: keyof Targets; name: string; unit: string }[] = [
+  { key: 'kcal', name: 'Calorias', unit: 'kcal' },
+  { key: 'protein', name: 'Proteína', unit: 'g' },
+  { key: 'carbohydrate', name: 'Carboidrato', unit: 'g' },
+  { key: 'fat', name: 'Gordura', unit: 'g' },
+]
+
 const MAX_PLAN_NAME_LENGTH = 100
 const MAX_MEAL_NAME_LENGTH = 50
 
