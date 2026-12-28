@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
 import { ENTER_CLASS, useDirection } from '../useDirection.ts'
@@ -20,6 +19,7 @@ import { PlanDetails } from './PlanDetails.tsx'
 import { activatePlan, deletePlan, downloadPlanFile, fetchPlans, plansPath, type PlanSummary } from './planApi.ts'
 import type { PlanTarget } from './planDraft.ts'
 import { PlanEditor } from './PlanEditor.tsx'
+import { PlansSkeleton } from './PlansSkeleton.tsx'
 
 export function PlansPage() {
   const { resource: plans, reload } = useAsyncResource('plans', (signal) => fetchPlans(signal))
@@ -87,7 +87,7 @@ export function PlansPage() {
         )}
         {action.error && <ErrorAlert title="Não foi possível mudar o plano">{action.error}</ErrorAlert>}
         {download.error && <ErrorAlert title="Não foi possível exportar o plano">{download.error}</ErrorAlert>}
-        {plans.status === 'loading' && <Spinner className="mx-auto my-10 size-6 text-muted-foreground" aria-label="Carregando os planos" />}
+        {plans.status === 'loading' && <PlansSkeleton isWide={isWide} />}
         {plans.status === 'error' && (
           <div className="flex flex-col gap-3">
             <ErrorAlert title="Não foi possível carregar os planos">{plans.message}</ErrorAlert>
