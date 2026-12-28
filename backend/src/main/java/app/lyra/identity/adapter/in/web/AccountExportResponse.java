@@ -1,5 +1,6 @@
 package app.lyra.identity.adapter.in.web;
 
+import app.lyra.care.domain.CareLink;
 import app.lyra.care.domain.ProfessionalProfile;
 import app.lyra.diary.domain.DiaryEntry;
 import app.lyra.diary.domain.Macros;
@@ -36,7 +37,8 @@ record AccountExportResponse(
         List<ExportPlanJson> plans,
         List<ExportDiaryEntryJson> diaryEntries,
         List<ExportWeightJson> weights,
-        ExportProfessionalJson professional) {
+        ExportProfessionalJson professional,
+        List<ExportCareLinkJson> careLinks) {
 
     static final int VERSION = 1;
 
@@ -50,13 +52,22 @@ record AccountExportResponse(
                 export.plans().stream().map(ExportPlanJson::from).toList(),
                 export.diaryEntries().stream().map(ExportDiaryEntryJson::from).toList(),
                 export.weights().stream().map(ExportWeightJson::from).toList(),
-                export.professional().map(ExportProfessionalJson::from).orElse(null));
+                export.professional().map(ExportProfessionalJson::from).orElse(null),
+                export.careLinks().stream().map(link -> ExportCareLinkJson.from(link, export.user())).toList());
     }
 
     record ExportProfessionalJson(String crn, int crnRegion) {
 
         static ExportProfessionalJson from(ProfessionalProfile profile) {
             return new ExportProfessionalJson(profile.crn(), profile.crnRegion());
+        }
+    }
+
+    record ExportCareLinkJson(UUID id, String role, Instant acceptedAt, Instant endedAt) {
+
+        static ExportCareLinkJson from(CareLink link, User user) {
+            String role = link.nutritionistId().equals(user.getId()) ? "NUTRITIONIST" : "CLIENT";
+            return new ExportCareLinkJson(link.id(), role, link.acceptedAt(), link.endedAt());
         }
     }
 
