@@ -20,6 +20,7 @@ installFakeMatchMedia()
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   resetMediaQueries()
   clearResourceCache()
   void forgetOfflineData()

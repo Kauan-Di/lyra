@@ -4,13 +4,13 @@ import { ErrorAlert } from '@/components/ErrorAlert'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Spinner } from '@/components/ui/spinner'
 import { AddPage } from './AddPage.tsx'
 import { AddSheet } from './AddSheet.tsx'
 import { CalendarSheet } from './CalendarSheet.tsx'
 import { DateStrip } from './DateStrip.tsx'
 import { DayCalendar } from './DayCalendar.tsx'
 import { DayPanel } from './DayPanel.tsx'
+import { DaySkeleton } from './DaySkeleton.tsx'
 import { DaySummary } from './DaySummary.tsx'
 import { TODAY_HASH } from './dayRoutes.ts'
 import { formatFullDate, shiftDay, todayIso } from './dates.ts'
@@ -22,19 +22,19 @@ import { pickSwap, type PickedSwap } from './entryChange.ts'
 import { SwapPage } from './SwapPage.tsx'
 import { useDayPage } from './useDayPage.ts'
 import { revealKeyOf, useDiaryDay, type LoadedDay } from './useDiaryDay.ts'
-import { writeOrQueue } from '../offline/pendingWrites.ts'
+import { errorMessage } from '../http.ts'
+import { writeOrQueue, type PendingWrite } from '../offline/pendingWrites.ts'
 import { ENTER_CLASS } from '../useDirection.ts'
 import { useIsDesktop, useIsWide } from '../useIsDesktop.ts'
 import { useShownResource } from '../useShownResource.ts'
-import { useSubmit } from '../useSubmit.ts'
 
 export function TodayPage() {
   const [date, setDate] = useState<string>(() => todayIso())
   const [selected, setSelected] = useState<DiaryEntry | null>(null)
   const [isEditing, setIsEditing] = useState(false)
   const [swap, setSwap] = useState<PickedSwap | null>(null)
-  const { day, reload, fill } = useDiaryDay(date)
-  const marking = useSubmit()
+  const { day, reload, fill, showMark } = useDiaryDay(date)
+  const [markFailure, setMarkFailure] = useState<string | null>(null)
   const isWide = useIsWide()
   const isDesktop = useIsDesktop()
   const { openPage, askedMeal, open, close } = useDayPage()
@@ -79,15 +79,17 @@ export function TodayPage() {
     add(mealForHour(new Date().getHours()))
   }
 
-  function markAndReload(action: () => Promise<unknown>) {
-    void marking.run(action).then(reload)
+  function mark(write: PendingWrite) {
+    setMarkFailure(null)
+    showMark(write)
+    void writeOrQueue(write)
+      .catch((cause: unknown) => setMarkFailure(errorMessage(cause)))
+      .finally(reload)
   }
 
   const markingActions: Marking = {
-    isBusy: marking.isRunning,
-    onMeal: (mealName, eaten) => markAndReload(() => writeOrQueue({ kind: 'meal-eaten', date, mealName, eaten })),
-    onEntry: (entry, eaten) =>
-      markAndReload(() => writeOrQueue({ kind: 'entry-eaten', date: entry.date, entryId: entry.id, eaten })),
+    onMeal: (mealName, eaten) => mark({ kind: 'meal-eaten', date, mealName, eaten }),
+    onEntry: (entry, eaten) => mark({ kind: 'entry-eaten', date: entry.date, entryId: entry.id, eaten }),
   }
 
   if (openPage === 'adicionar' && !isDesktop) {
@@ -134,9 +136,7 @@ export function TodayPage() {
         <div className="flex flex-col gap-5">
           {!isWide && <DateStrip date={date} statusOfDate={statusOfDate} onChange={setDate} />}
           {isLoading && visible === null && (
-            <div className="flex justify-center py-10">
-              <Spinner className="size-6 text-muted-foreground" aria-label="Carregando o dia" />
-            </div>
+            <DaySkeleton label="Carregando o dia" withSummary={!isWide} />
           )}
           {day.status === 'error' && (
             <div className="flex flex-col gap-3">
@@ -146,7 +146,7 @@ export function TodayPage() {
               </Button>
             </div>
           )}
-          {marking.error && <ErrorAlert title="Não foi possível marcar">{marking.error}</ErrorAlert>}
+          {markFailure && <ErrorAlert title="Não foi possível marcar">{markFailure}</ErrorAlert>}
           {visible && (
             <div
               key={visible.key}

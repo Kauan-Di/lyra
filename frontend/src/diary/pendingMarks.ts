@@ -1,4 +1,4 @@
-import { pendingWrites } from '../offline/pendingWrites.ts'
+import { pendingWrites, type PendingWrite } from '../offline/pendingWrites.ts'
 import type { DiaryDay, DiaryEntry, Macros } from './diaryApi.ts'
 import { markState } from './diaryFormat.ts'
 
@@ -23,7 +23,11 @@ function statusOf(entries: DiaryEntry[]): DiaryDay['status'] {
 }
 
 export function withPendingMarks(day: DiaryDay): DiaryDay {
-  const writes = pendingWrites().filter((write) => write.date === day.date)
+  return withMarks(day, pendingWrites())
+}
+
+export function withMarks(day: DiaryDay, allWrites: PendingWrite[]): DiaryDay {
+  const writes = allWrites.filter((write) => write.date === day.date)
   if (writes.length === 0) return day
   const isEaten = (entry: DiaryEntry) =>
     writes.reduce((eaten, write) => {

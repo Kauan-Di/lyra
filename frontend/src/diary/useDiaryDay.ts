@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { errorMessage } from '../http.ts'
 import { useAsyncResource, type Resource } from '../useAsyncResource.ts'
+import type { PendingWrite } from '../offline/pendingWrites.ts'
 import { todayIso } from './dates.ts'
 import { fetchDay, fillDay, type DiaryDay } from './diaryApi.ts'
-import { withPendingMarks } from './pendingMarks.ts'
+import { withMarks, withPendingMarks } from './pendingMarks.ts'
 
 export type LoadedDay = {
   day: DiaryDay
@@ -30,15 +31,24 @@ async function loadDay(date: string, isFillAsked: boolean, signal: AbortSignal):
   }
 }
 
-export function useDiaryDay(date: string): { day: Resource<LoadedDay>; reload: () => void; fill: () => void } {
+export function useDiaryDay(date: string): {
+  day: Resource<LoadedDay>
+  reload: () => void
+  fill: () => void
+  showMark: (write: PendingWrite) => void
+} {
   const [askedDate, setAskedDate] = useState<string | null>(null)
   const isFillAsked = askedDate === date
-  const { resource, reload } = useAsyncResource(`${date}:${isFillAsked}`, (signal) => loadDay(date, isFillAsked, signal))
+  const { resource, reload, update } = useAsyncResource(`${date}:${isFillAsked}`, (signal) => loadDay(date, isFillAsked, signal))
 
   function fill() {
     setAskedDate(date)
     reload()
   }
 
-  return { day: resource, reload, fill }
+  function showMark(write: PendingWrite) {
+    update((loaded) => ({ ...loaded, day: withMarks(loaded.day, [write]) }))
+  }
+
+  return { day: resource, reload, fill, showMark }
 }
