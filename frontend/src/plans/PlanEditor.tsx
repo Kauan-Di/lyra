@@ -21,6 +21,8 @@ import { useIsWide, usePanelSide } from '../useIsDesktop.ts'
 import { parseNumber } from '../numbers.ts'
 import { storeResource, useAsyncResource } from '../useAsyncResource.ts'
 import { useSubmit } from '../useSubmit.ts'
+import { AnimatePresence } from 'motion/react'
+import { Collapse } from './Collapse.tsx'
 import { MealEditor } from './MealEditor.tsx'
 import { createPlan, fetchPlan, plansPath, replacePlan } from './planApi.ts'
 import {
@@ -264,21 +266,24 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved, cl
     </section>
   )
   const mealsSection = (
-    <section className="flex flex-col gap-3">
-      <h3 className="font-semibold">Refeições</h3>
-      {form.meals.map((meal, index) => (
-        <MealEditor
-          sharedFoodsOnly={clientId !== undefined}
-          key={meal.key}
-          meal={meal}
-          position={index + 1}
-          count={form.meals.length}
-          onChange={(update) => updateMeal(meal.key, update)}
-          onRemove={() => removeMeal(meal.key)}
-          onDuplicate={() => setForm((current) => ({ ...current, meals: duplicateMeal(current.meals, meal.key) }))}
-          onMove={(step) => setForm((current) => ({ ...current, meals: moveMeal(current.meals, meal.key, step) }))}
-        />
-      ))}
+    <section className="flex flex-col">
+      <h3 className="pb-3 font-semibold">Refeições</h3>
+      <AnimatePresence initial={false}>
+        {form.meals.map((meal, index) => (
+          <Collapse key={meal.key} className="pb-3">
+            <MealEditor
+              sharedFoodsOnly={clientId !== undefined}
+              meal={meal}
+              position={index + 1}
+              count={form.meals.length}
+              onChange={(update) => updateMeal(meal.key, update)}
+              onRemove={() => removeMeal(meal.key)}
+              onDuplicate={() => setForm((current) => ({ ...current, meals: duplicateMeal(current.meals, meal.key) }))}
+              onMove={(step) => setForm((current) => ({ ...current, meals: moveMeal(current.meals, meal.key, step) }))}
+            />
+          </Collapse>
+        ))}
+      </AnimatePresence>
       <Button type="button" variant="outline" onClick={() => setForm((current) => ({ ...current, meals: [...current.meals, emptyMeal()] }))}>
         <Plus aria-hidden />
         Adicionar refeição
@@ -298,7 +303,7 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved, cl
     return (
       <form onSubmit={save} aria-label="Plano">
         <EditorHeader title={title} onCancel={onCancel} />
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 p-4 pb-(--sheet-bottom-space)">
+        <div className="mx-auto grid w-full max-w-6xl animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none grid-cols-[minmax(0,1fr)_20rem] items-start gap-6 p-4 pb-(--sheet-bottom-space)">
           <div className="flex flex-col gap-5">
             {notices}
             <Card className="gap-3 px-4">

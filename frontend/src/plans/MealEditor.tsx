@@ -25,6 +25,9 @@ import { MealHeader } from './MealHeader.tsx'
 import { newKey, type AlternativeDraft, type ItemDraft, type MealDraft } from './planDraft.ts'
 import { mealTotals } from './planTotals.ts'
 import { TimeSelect } from './TimeSelect.tsx'
+import { AnimatePresence } from 'motion/react'
+import { cn } from '@/lib/utils'
+import { Collapse } from './Collapse.tsx'
 import { useIsWide } from '../useIsDesktop.ts'
 
 type Props = {
@@ -58,6 +61,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
   const [isNoting, setIsNoting] = useState(false)
   const showsName = !isWide || isRenaming
   const showsNotes = !isWide || isNoting || meal.notes !== ''
+  const enter = isWide ? 'animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none' : ''
   const label = meal.name.trim() || `Refeição ${position}`
   const totals = mealTotals(meal)
   const summary = [meal.time, meal.items.length === 1 ? '1 alimento' : `${meal.items.length} alimentos`, totals && formatKcal(totals.kcal)]
@@ -94,7 +98,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
   }
 
   const picker = pickingFor && (
-    <div className="flex flex-col gap-2">
+    <div className={cn('flex flex-col gap-2', enter)}>
       {pickingFor !== 'item' && <p className="text-sm text-muted-foreground">Substituição de {pickingFor.foodName}</p>}
       <FoodPicker
         onSelect={addFood}
@@ -120,7 +124,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
       />
       <Reveal open={isOpen}>
         <div className="flex flex-col gap-3 px-0.5 pt-3 pb-0.5">
-          {showsName && <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+          {showsName && <div className={cn('grid grid-cols-[1fr_auto] items-end gap-3', enter)}>
             <Field>
               <FieldLabel htmlFor={`meal-name-${meal.key}`}>Refeição {position}</FieldLabel>
               <Input
@@ -138,29 +142,29 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
               <TimeSelect id={`meal-time-${meal.key}`} value={meal.time} onChange={(time) => onChange((current) => ({ ...current, time }))} />
             </Field>
           </div>}
-          {meal.items.length > 0 && (
-            <ul className="flex flex-col divide-y rounded-lg border">
+          <ul className="flex flex-col divide-y rounded-lg border empty:hidden">
+            <AnimatePresence initial={false}>
               {meal.items.map((item) => (
-                <li key={item.key} className="flex flex-col py-1.5 pr-1 pl-3">
+                <Collapse as="li" key={item.key} className="flex flex-col py-1.5 pr-1 pl-3">
                   <AmountRow
                     draft={item}
                     onChange={(change) => updateItem(item.key, (current) => ({ ...current, ...change }))}
                     onRemove={() => removeItem(item.key)}
                   />
-                  {item.alternatives.length > 0 && (
-                    <ul aria-label={`Substituições de ${item.foodName}`} className="flex flex-col border-l pl-3">
+                  <ul aria-label={`Substituições de ${item.foodName}`} className="flex flex-col border-l pl-3 empty:hidden">
+                    <AnimatePresence initial={false}>
                       {item.alternatives.map((alternative) => (
-                        <li key={alternative.key}>
+                        <Collapse as="li" key={alternative.key}>
                           <AmountRow
                             draft={alternative}
                             prefix="ou"
                             onChange={(change) => updateAlternative(item.key, alternative.key, change)}
                             onRemove={() => removeAlternative(item.key, alternative.key)}
                           />
-                        </li>
+                        </Collapse>
                       ))}
-                    </ul>
-                  )}
+                    </AnimatePresence>
+                  </ul>
                   <Button
                     type="button"
                     variant="ghost"
@@ -171,11 +175,11 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
                     <Plus aria-hidden />
                     Substituição
                   </Button>
-                </li>
+                </Collapse>
               ))}
-            </ul>
-          )}
-          {showsNotes && <Field>
+            </AnimatePresence>
+          </ul>
+          {showsNotes && <Field className={enter}>
             <FieldLabel htmlFor={`meal-notes-${meal.key}`}>Observações</FieldLabel>
             <Textarea
               id={`meal-notes-${meal.key}`}
@@ -191,7 +195,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
           {pickingFor ? (
             picker
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className={cn('flex flex-wrap gap-2', enter)}>
               <Button type="button" variant="outline" onClick={() => setPickingFor('item')}>
                 <Plus aria-hidden />
                 Adicionar alimento

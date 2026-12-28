@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
+import { RollingNumber } from '@/components/RollingNumber'
 import { formatDecimal, type MacroValues } from '../foods/formatNutrients.ts'
 import { parseNumber } from '../numbers.ts'
 
@@ -41,7 +42,7 @@ export function PlanSidePanel({ totals, targets, problems, onTargetChange, child
       ))}
       <div aria-live="polite">
         {problems.length > 0 && (
-          <ul aria-label="O que falta" className="flex flex-col gap-1 text-sm text-destructive">
+          <ul aria-label="O que falta" className="flex animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none flex-col gap-1 text-sm text-destructive">
             {problems.map((problem) => (
               <li key={problem}>{problem}</li>
             ))}
@@ -74,7 +75,7 @@ function TargetRow({ id, name, field, unit, total, target, isMissing, onChange }
           {name}
           {total !== null && (
             <span className={isOver ? 'block text-over-target' : 'block text-muted-foreground'}>
-              {formatDecimal(total)} {unit}
+              <RollingNumber value={total} text={`${formatDecimal(total)} ${unit}`} />
             </span>
           )}
         </p>
