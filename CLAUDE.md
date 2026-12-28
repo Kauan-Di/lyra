@@ -33,6 +33,12 @@ cd landing && npm run check && npm test && npm run build
 
 Integration tests use Testcontainers and need Docker Desktop running. The application reads the database from `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` and fails to start without them. It also needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (the Google sign-in client) and fails to start without them. For local runs use `TestLyraApplication`, which starts PostgreSQL in a container and fills the Google values with fake ones, so the sign-in only works when the real ones are exported. The session cookie is `Secure`, so a deployment needs HTTPS.
 
+The Claude connector at `/mcp` (ADR-046) is off unless both `LYRA_CONNECTOR_TOKEN_SHA256` and `LYRA_CONNECTOR_OWNER_ID` are set; with only one, or with an owner that does not exist, the application does not start. The owner id is the `id` that `GET /api/me` returns. Generate the token in Git Bash, keep it for the Claude connector header (`Authorization: Bearer <token>`) and put only the hash in `deploy/.env`:
+
+```bash
+TOKEN=$(openssl rand -hex 32); echo "token: $TOKEN"; echo "LYRA_CONNECTOR_TOKEN_SHA256=$(printf %s "$TOKEN" | sha256sum | cut -c1-64)"
+```
+
 ## Architecture rules (ADR-001)
 
 Each backend module (`food`, `plan`, `diary`, `weight`, `identity`) under `app.lyra.<module>`:
