@@ -4621,6 +4621,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "changedItems" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "changes" : {
             "type" : "array",
             "items" : {

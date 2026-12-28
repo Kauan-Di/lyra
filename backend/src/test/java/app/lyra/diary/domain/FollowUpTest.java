@@ -19,6 +19,9 @@ class FollowUpTest {
     private static final Food RICE = Food.custom("Arroz", grams("100"),
             new Nutrients(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, null, null));
 
+    private static final Food POTATO = Food.custom("Batata", grams("100"),
+            new Nutrients(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, null, null));
+
     private static Quantity grams(String amount) {
         return new Quantity(new BigDecimal(amount), MeasurementUnit.GRAM);
     }
@@ -57,6 +60,25 @@ class FollowUpTest {
         assertThat(followUp.plannedItems()).isEqualTo(3);
         assertThat(followUp.followedItems()).isEqualTo(1);
         assertThat(followUp.changes()).containsExactly(skipped, extra);
+    }
+
+    @Test
+    void countsTheFollowedItemsThatWereSwappedOrHadAnotherAmount() {
+        LocalDate today = FIRST.plusDays(1);
+        DiaryEntry asPlanned = planned(FIRST, 0, true);
+        DiaryEntry adjusted = planned(FIRST, 1, true).withQuantity(grams("150"), null);
+        DiaryEntry notEaten = planned(FIRST, 2, false).withQuantity(grams("150"), null);
+        DiaryEntry skipped = planned(FIRST, 3, true).withQuantity(grams("0"), null);
+        DiaryEntry extra = DiaryEntry.log(RICE, FIRST, "Lanche", grams("30"));
+        DiaryEntry swapped = planned(FIRST, 4, true).withFood(POTATO, grams("80"), null);
+        DiaryEntry adjustedToday = planned(today, 0, true).withQuantity(grams("150"), null);
+
+        FollowUp followUp = FollowUp.of(FIRST, today, week(
+                new DiaryDay(FIRST, List.of(asPlanned, adjusted, notEaten, skipped, extra, swapped)),
+                new DiaryDay(today, List.of(adjustedToday))));
+
+        assertThat(followUp.followedItems()).isEqualTo(3);
+        assertThat(followUp.changedItems()).isEqualTo(2);
     }
 
     @Test

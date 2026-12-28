@@ -19,11 +19,19 @@ public record FollowUp(LocalDate since, LocalDate today, DiarySummary summary) {
         return (int) plannedEntries().filter(entry -> entry.isEaten() && entry.origin() != Origin.SKIPPED).count();
     }
 
+    public int changedItems() {
+        return (int) plannedEntries().filter(entry -> entry.isEaten() && wasChanged(entry)).count();
+    }
+
     public List<DiaryEntry> changes() {
         return summary.days().stream()
                 .flatMap(day -> day.entries().stream())
                 .filter(entry -> entry.origin() != Origin.PLANNED)
                 .toList();
+    }
+
+    private static boolean wasChanged(DiaryEntry entry) {
+        return entry.origin() == Origin.SWAPPED || entry.origin() == Origin.ADJUSTED;
     }
 
     private static boolean wasUsed(DiaryDay day) {
