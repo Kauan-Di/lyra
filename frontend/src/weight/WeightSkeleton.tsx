@@ -12,5 +12,9 @@ export function WeightCalendarSkeleton() {
 }
 
 export function WeightHistorySkeleton() {
-  return <Skeleton aria-hidden className="late-skeleton h-12.5 rounded-lg" />
+  return (
+    <div aria-hidden className="late-skeleton">
+      <Skeleton className="h-12.5 rounded-lg" />
+    </div>
+  )
 }
