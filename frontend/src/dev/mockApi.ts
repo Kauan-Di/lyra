@@ -133,13 +133,17 @@ export function createMockFetch(state: MockState): typeof fetch {
       const since = shiftDay(todayIso(), -20)
       if (followed[1] === 'weights') return json(state.weights.filter((weight) => weight.date >= since))
       const summary = summaryOf(state, followed[2], followed[3])
-      const days = summary.days.map(({ date }) => dayOf(state, date)).filter((day) => day.status !== 'NOT_MARKED')
-      const entries = days.flatMap((day) => day.meals.flatMap((meal) => meal.entries))
+      const entries = summary.days.flatMap(({ date }) => dayOf(state, date).meals.flatMap((meal) => meal.entries))
+      const counted = summary.days
+        .filter(({ date }) => date < todayIso())
+        .map(({ date }) => dayOf(state, date).meals.flatMap((meal) => meal.entries))
+        .filter((day) => day.some((entry) => entry.eaten || entry.origin === 'SKIPPED'))
+        .flat()
       return json({
         since,
         summary,
-        plannedItems: entries.filter((entry) => entry.planned).length,
-        followedItems: entries.filter((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED').length,
+        plannedItems: counted.filter((entry) => entry.planned).length,
+        followedItems: counted.filter((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED').length,
         changes: entries.filter((entry) => entry.origin !== 'PLANNED'),
       })
     }
