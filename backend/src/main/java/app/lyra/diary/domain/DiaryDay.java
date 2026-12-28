@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 public record DiaryDay(LocalDate date, List<DiaryEntry> entries, Optional<Macros> targets, Map<Integer, PlanSlot> planSlots,
                        Map<String, String> mealNotes) {
@@ -30,6 +31,14 @@ public record DiaryDay(LocalDate date, List<DiaryEntry> entries, Optional<Macros
 
     public DiaryDay(LocalDate date, List<DiaryEntry> entries) {
         this(date, entries, Optional.empty());
+    }
+
+    public static List<DiaryDay> byDate(List<DiaryEntry> entries) {
+        Map<LocalDate, List<DiaryEntry>> byDate = new TreeMap<>();
+        for (DiaryEntry entry : entries) {
+            byDate.computeIfAbsent(entry.getDate(), date -> new ArrayList<>()).add(entry);
+        }
+        return byDate.entrySet().stream().map(day -> new DiaryDay(day.getKey(), day.getValue())).toList();
     }
 
     public List<Alternative> alternativesOf(DiaryEntry entry) {
