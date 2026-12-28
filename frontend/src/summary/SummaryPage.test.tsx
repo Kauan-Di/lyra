@@ -54,7 +54,7 @@ describe('summary page', () => {
     fetchMock.mockImplementation(() => new Promise(() => {}))
     render(<SummaryPage />)
 
-    expect(screen.getByRole('status', { name: 'Carregando o resumo' })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Carregando o resumo' })).toHaveClass('late-skeleton')
   })
 
   it('opens on the current week with the average, the total and each day', async () => {

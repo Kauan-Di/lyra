@@ -137,6 +137,9 @@
   .save-spinner {
     @apply absolute right-full mr-1.5 animate-in fade-in fill-mode-backwards duration-200 delay-400;
   }
+  .late-skeleton {
+    @apply animate-in fade-in fill-mode-backwards duration-200 delay-400;
+  }
   .save-check path {
     stroke-dasharray: 24;
     animation: save-check-draw 350ms 150ms ease-out backwards;
