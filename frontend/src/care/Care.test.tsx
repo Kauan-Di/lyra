@@ -62,6 +62,30 @@ describe('the invite', () => {
     expect(JSON.parse(String(calls('/api/care/invites/accept', 'POST')[0][1]?.body))).toEqual({ code: 'abc' })
   })
 
+  it('does not show the answer from before the invite was accepted', async () => {
+    let asked = 0
+    fetchMock.mockImplementation(async (url) => {
+      const path = String(url)
+      if (path === '/api/me') return jsonResponse(USER)
+      if (path === '/api/me/professional') return jsonResponse({ profile: null })
+      if (path === '/api/care/invites/lookup') return jsonResponse(PAULA)
+      if (path === '/api/care/invites/accept') return new Response(null, { status: 204 })
+      if (path === '/api/care/nutritionist') {
+        asked += 1
+        return asked === 1 ? jsonResponse({ nutritionist: null }) : new Promise<Response>(() => {})
+      }
+      return jsonResponse([])
+    })
+    openAt('#perfil/nutricionista')
+    await screen.findByText(/Você não tem um nutricionista/)
+    window.location.hash = '#convite/abc'
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar' }))
+
+    expect(await screen.findByLabelText('Carregando o nutricionista')).toBeInTheDocument()
+    expect(screen.queryByText(/Você não tem um nutricionista/)).not.toBeInTheDocument()
+  })
+
   it('explains an invite that is no longer open', async () => {
     serve()
     openAt('#convite/gone')
