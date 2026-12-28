@@ -1,12 +1,14 @@
 import type { DiaryEntry } from '../diary/diaryApi.ts'
-import { formatQuantity } from '../foods/formatNutrients.ts'
+import { formatQuantity, formatReference } from '../foods/formatNutrients.ts'
 import type { FollowUp } from './careApi.ts'
+
+export type DeviationDay = { id: string; date: string; amount: string; difference: string | null }
 
 export type Deviation = {
   key: string
   title: string
   detail: string
-  count: number
+  days: DeviationDay[]
 }
 
 export type Adherence = { percent: number; asPlanned: number; changed: number; missed: number }
@@ -30,27 +32,42 @@ export function groupDeviations(changes: DiaryEntry[]): Deviation[] {
     const key = [entry.origin, entry.mealName, entry.planned?.foodName, entry.foodName].join(':')
     groups.set(key, [...(groups.get(key) ?? []), entry])
   }
-  return [...groups]
-    .map(([key, entries]) => ({
-      key,
-      title: titleOf(entries[0]),
-      detail: `${entries[0].mealName} · ${changeOf(entries)}`,
-      count: entries.length,
-    }))
-    .sort((a, b) => b.count - a.count)
+  return [...groups].map(([key, entries]) => ({ key, ...describe(entries) })).sort((a, b) => b.days.length - a.days.length)
 }
 
-function titleOf({ origin, foodName, planned }: DiaryEntry): string {
-  return origin === 'SWAPPED' && planned ? `${planned.foodName} → ${foodName}` : foodName
+function describe(entries: DiaryEntry[]): Omit<Deviation, 'key'> {
+  const { origin, mealName, foodName, planned } = entries[0]
+  const eaten = rangeOf(entries)
+  const days = entries.map(dayOf)
+  if (!planned) return { title: foodName, detail: `${mealName} · ${eaten} fora do plano`, days }
+
+  const prescribed = rangeOf(entries.flatMap((entry) => entry.planned ?? []))
+  switch (origin) {
+    case 'SKIPPED':
+      return { title: foodName, detail: `${mealName} · pulou`, days: days.map((day) => ({ ...day, amount: 'Pulou' })) }
+    case 'SWAPPED':
+      return { title: `${planned.foodName} → ${foodName}`, detail: `${mealName} · ${prescribed} → ${eaten}`, days }
+    default:
+      return { title: foodName, detail: `${mealName} · ${prescribed} → ${eaten}`, days: entries.map(comparedDayOf) }
+  }
 }
 
-function changeOf(entries: DiaryEntry[]): string {
-  if (entries[0].origin === 'SKIPPED') return 'pulou'
-  const eaten = distinct(entries.map((entry) => formatQuantity(entry.quantity, entry.measure)))
-  const prescribed = distinct(entries.flatMap(({ planned }) => (planned ? [formatQuantity(planned.quantity, planned.measure)] : [])))
-  return prescribed ? `${prescribed} → ${eaten}` : `${eaten} fora do plano`
+function dayOf({ id, date, quantity, measure }: DiaryEntry): DeviationDay {
+  return { id, date, amount: formatQuantity(quantity, measure), difference: null }
 }
 
-function distinct(amounts: string[]): string {
-  return [...new Set(amounts)].join(' ou ')
+function comparedDayOf(entry: DiaryEntry): DeviationDay {
+  const { quantity, planned } = entry
+  if (!planned) return dayOf(entry)
+  const change = quantity.amount - planned.quantity.amount
+  const difference = `${change > 0 ? '+' : '-'}${formatReference({ ...quantity, amount: Math.abs(change) })}`
+  return { ...dayOf(entry), difference }
+}
+
+function rangeOf(amounts: Pick<DiaryEntry, 'quantity' | 'measure'>[]): string {
+  const sorted = [...amounts].sort((a, b) => a.quantity.amount - b.quantity.amount)
+  const labels = sorted.map(({ quantity, measure }) => formatQuantity(quantity, measure))
+  const lowest = labels[0]
+  const highest = labels[labels.length - 1]
+  return lowest === highest ? lowest : `${lowest} a ${highest}`
 }

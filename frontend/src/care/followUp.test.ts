@@ -58,7 +58,7 @@ describe('groupDeviations', () => {
       entry('ADJUSTED', '2026-12-22', { mealName: 'Jantar' }),
     ])
 
-    expect(groups.map(({ title, detail, count }) => [title, detail, count])).toEqual([
+    expect(groups.map(({ title, detail, days }) => [title, detail, days.length])).toEqual([
       ['Arroz', 'Almoço · 150g → 220g', 2],
       ['Arroz', 'Almoço · pulou', 1],
       ['Arroz', 'Jantar · 150g → 220g', 1],
@@ -73,10 +73,26 @@ describe('groupDeviations', () => {
     expect([extra.title, extra.detail]).toEqual(['Arroz', 'Almoço · 220g fora do plano'])
   })
 
-  it('lists each amount once when they vary', () => {
-    const other = entry('ADJUSTED', '2026-12-23', { quantity: { amount: 300, unit: 'GRAM' } })
-    const [group] = groupDeviations([entry('ADJUSTED', '2026-12-21'), entry('ADJUSTED', '2026-12-22'), other])
+  it('keeps one line for a food whose amount changes every day, and tells each day', () => {
+    const amounts = [220, 180, 100]
+    const changes = amounts.map((amount, index) => entry('ADJUSTED', `2026-12-2${index + 1}`, { quantity: { amount, unit: 'GRAM' } }))
 
-    expect(group.detail).toBe('Almoço · 150g → 220g ou 300g')
+    const [group, ...others] = groupDeviations(changes)
+
+    expect(others).toEqual([])
+    expect(group.detail).toBe('Almoço · 150g → 100g a 220g')
+    expect(group.days.map(({ date, amount, difference }) => [date, amount, difference])).toEqual([
+      ['2026-12-21', '220g', '+70g'],
+      ['2026-12-22', '180g', '+30g'],
+      ['2026-12-23', '100g', '-50g'],
+    ])
+  })
+
+  it('compares the amount with the plan only when the food is the same', () => {
+    const dayOf = (origin: Origin) => groupDeviations([entry(origin, '2026-12-21')])[0].days[0]
+
+    expect(dayOf('SWAPPED')).toMatchObject({ amount: '220g', difference: null })
+    expect(dayOf('EXTRA')).toMatchObject({ amount: '220g', difference: null })
+    expect(dayOf('SKIPPED')).toMatchObject({ amount: 'Pulou', difference: null })
   })
 })

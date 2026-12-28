@@ -330,7 +330,7 @@ describe('the follow-up of a client', () => {
     expect(await screen.findByText('75%')).toBeInTheDocument()
     expect(screen.getByText('5 como no plano · 1 trocados ou ajustados · 2 pulados ou não marcados')).toBeInTheDocument()
     expect(screen.getByText('Dias marcados: 3 de 7')).toBeInTheDocument()
-    const deviation = within(screen.getByRole('list', { name: 'O que mais saiu do plano' })).getByRole('listitem')
+    const deviation = within(screen.getByRole('list', { name: 'O que mais saiu do plano' })).getByRole('button')
     expect(deviation).toHaveTextContent('Arroz → BatataAlmoço · 100g → 200g1x')
     expect(screen.getByRole('list', { name: 'Calorias por dia' })).toBeInTheDocument()
     expect(await screen.findByText('Peso, média de 7 dias')).toBeInTheDocument()
@@ -376,11 +376,26 @@ describe('the follow-up of a client', () => {
     openAt('#consultorio/client-1')
 
     const list = await screen.findByRole('list', { name: 'O que mais saiu do plano' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(list).getAllByRole('button')).toHaveLength(5)
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver todos (7)' }))
 
-    expect(within(list).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(list).getAllByRole('button')).toHaveLength(7)
+  })
+
+  it('opens a deviation to show each day', async () => {
+    serveWeek()
+    openAt('#consultorio/client-1')
+    const deviation = await screen.findByRole('button', { name: /Arroz → Batata/ })
+    expect(screen.queryByRole('list', { name: 'Dias de Arroz → Batata' })).not.toBeInTheDocument()
+
+    fireEvent.click(deviation)
+
+    expect(deviation).toHaveAttribute('aria-expanded', 'true')
+    expect(within(screen.getByRole('list', { name: 'Dias de Arroz → Batata' })).getByRole('listitem')).toHaveTextContent('ter, 8 dez200g')
+
+    fireEvent.click(deviation)
+    expect(screen.queryByRole('list', { name: 'Dias de Arroz → Batata' })).not.toBeInTheDocument()
   })
 
   it('keeps the week on screen while the next one loads and slides it in from its side', async () => {
