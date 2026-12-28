@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
+import { shiftDay, todayIso } from '../diary/dates.ts'
 import { jsonResponse } from '../diary/testSupport.ts'
 import { cutting, summary } from '../plans/testSupport.ts'
 import { calls, fetchMock, USER } from '../session/testSupport.ts'
@@ -11,6 +12,7 @@ const SINCE = '2026-12-08T12:00:00Z'
 
 function serve({ professional = false, accept = 204, clientSince = '2026-12-01T12:00:00Z' } = {}) {
   let clients = [{ linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: clientSince }]
+  const followUps = [{ clientId: 'client-1', plannedItems: 10, followedItems: 9, lastLoggedDate: todayIso() }]
   let nutritionist: unknown = { ...PAULA, linkId: 'link-2', since: SINCE }
   fetchMock.mockImplementation(async (url, init) => {
     const path = String(url)
@@ -22,6 +24,7 @@ function serve({ professional = false, accept = 204, clientSince = '2026-12-01T1
     }
     if (path === '/api/care/invites/accept') return new Response(null, { status: accept })
     if (path === '/api/care/clients') return jsonResponse(clients)
+    if (path === '/api/care/clients/diary') return jsonResponse(followUps)
     if (path.includes('/diary?from=')) {
       const zero = { kcal: 0, protein: 0, carbohydrate: 0, fat: 0 }
       const summary = { loggedDays: 0, plannedDays: 0, eatenAverage: zero, plannedAverage: zero, days: [] }
@@ -153,15 +156,73 @@ describe('the clients of a nutritionist', () => {
     expect((link as HTMLInputElement).value).toContain('#convite/abc')
   })
 
-  it('ends a link only after the confirmation', async () => {
+  function answer(path: string, response: () => Response) {
+    const others = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => (String(url) === path ? response() : others(url, init)))
+  }
+
+  it('separates who needs attention from who is on track', async () => {
     serve({ professional: true })
+    const since = '2026-12-01T12:00:00Z'
+    const names = ['Ana', 'Bruno', 'Carla']
+    answer('/api/care/clients', () => jsonResponse(names.map((name) => ({ linkId: name, clientId: name, name, since }))))
+    answer('/api/care/clients/diary', () =>
+      jsonResponse([
+        { clientId: 'Ana', plannedItems: 10, followedItems: 9, lastLoggedDate: todayIso() },
+        { clientId: 'Bruno', plannedItems: 10, followedItems: 8, lastLoggedDate: shiftDay(todayIso(), -6) },
+        { clientId: 'Carla', plannedItems: 10, followedItems: 4, lastLoggedDate: todayIso() },
+      ]),
+    )
     openAt('#consultorio')
-    fireEvent.click(await screen.findByRole('button', { name: 'Encerrar' }))
+
+    const attention = within(await screen.findByRole('list', { name: 'Precisam de atenção' })).getAllByRole('link')
+    expect(attention.map((link) => link.textContent)).toEqual([
+      'BrunoSem registro há 6 dias80% de adesão',
+      'CarlaÚltimo registro hoje40% de adesão',
+    ])
+    const onTrack = within(screen.getByRole('list', { name: 'Em dia' })).getAllByRole('link')
+    expect(onTrack.map((link) => link.textContent)).toEqual(['AnaÚltimo registro hoje90% de adesão'])
+    expect(screen.queryByRole('button', { name: /Encerrar/ })).not.toBeInTheDocument()
+  })
+
+  it('still lists the clients when the adherence does not load, and tries again', async () => {
+    serve({ professional: true })
+    let isDown = true
+    answer('/api/care/clients/diary', () => (isDown ? new Response(null, { status: 500 }) : jsonResponse([])))
+    openAt('#consultorio')
+
+    expect(await screen.findByText('Não foi possível carregar a adesão')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Marina Costa' })).toHaveAttribute('href', '#consultorio/client-1')
+    isDown = false
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByRole('link', { name: /^Marina Costa.*Nenhum registro ainda/ })).toBeInTheDocument()
+  })
+
+  it('ends a link from the page of the client, only after the confirmation, and goes back to the list', async () => {
+    serve({ professional: true })
+    openAt('#consultorio/client-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Encerrar vínculo' }))
     expect(calls('/api/care/links/link-1', 'DELETE')).toHaveLength(0)
 
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Encerrar vínculo' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Encerrar' }))
 
     expect(await screen.findByText('Nenhum paciente ainda')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#consultorio')
+    expect(calls('/api/care/links/link-1', 'DELETE')).toHaveLength(1)
+  })
+
+  it('stays on the page of the client when the link does not end', async () => {
+    serve({ professional: true })
+    answer('/api/care/links/link-1', () => new Response(null, { status: 500 }))
+    openAt('#consultorio/client-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Encerrar vínculo' }))
+
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Encerrar' }))
+
+    expect(await screen.findByText('Não foi possível encerrar o vínculo')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#consultorio/client-1')
   })
 })
 

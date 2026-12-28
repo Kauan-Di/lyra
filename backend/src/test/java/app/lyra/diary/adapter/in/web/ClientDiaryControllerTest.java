@@ -1,6 +1,8 @@
 package app.lyra.diary.adapter.in.web;
 
 import app.lyra.SignedInControllerTest;
+import app.lyra.diary.application.port.in.FollowAllClientsUseCase;
+import app.lyra.diary.application.port.in.FollowAllClientsUseCase.ClientFollowUp;
 import app.lyra.diary.application.port.in.FollowClientDiaryUseCase;
 import app.lyra.diary.domain.DiarySummary;
 import app.lyra.diary.domain.FollowUp;
@@ -12,9 +14,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,6 +30,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 @Import(ClientDiaryControllerTest.FakeUseCases.class)
 class ClientDiaryControllerTest extends SignedInControllerTest {
+
+    private static final LocalDate DATE = LocalDate.of(2026, 12, 7);
+    private static final UUID CLIENT = UUID.randomUUID();
+    private static final UUID NEW_CLIENT = UUID.randomUUID();
 
     @Autowired
     private MockMvc mvc;
@@ -39,6 +48,16 @@ class ClientDiaryControllerTest extends SignedInControllerTest {
                 return new FollowUp(from, to, new DiarySummary(from, to, List.of()));
             };
         }
+
+        @Bean
+        FollowAllClientsUseCase followAllClients() {
+            return nutritionist -> {
+                CALLERS.add(nutritionist);
+                FollowUp week = new FollowUp(DATE, DATE, new DiarySummary(DATE, DATE, List.of()));
+                return List.of(new ClientFollowUp(new UserId(CLIENT), week, Optional.of(DATE)),
+                        new ClientFollowUp(new UserId(NEW_CLIENT), week, Optional.empty()));
+            };
+        }
     }
 
     @Test
@@ -48,6 +67,17 @@ class ClientDiaryControllerTest extends SignedInControllerTest {
                         {"since": "2026-12-07", "plannedItems": 0, "followedItems": 0, "changedItems": 0, "changes": [],
                          "summary": {"from": "2026-12-07", "to": "2026-12-13", "loggedDays": 0}}
                         """));
+
+        assertThat(CALLERS).containsExactly(SIGNED_IN);
+    }
+
+    @Test
+    void answersEveryClientOfTheSignedInNutritionist() throws Exception {
+        mvc.perform(get("/api/care/clients/diary"))
+                .andExpect(content().json("""
+                        [{"clientId": "%s", "plannedItems": 0, "followedItems": 0, "lastLoggedDate": "2026-12-07"},
+                         {"clientId": "%s", "plannedItems": 0, "followedItems": 0, "lastLoggedDate": null}]
+                        """.formatted(CLIENT, NEW_CLIENT), JsonCompareMode.STRICT));
 
         assertThat(CALLERS).containsExactly(SIGNED_IN);
     }

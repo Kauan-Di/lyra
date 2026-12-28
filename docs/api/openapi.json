@@ -3354,6 +3354,67 @@
           }
         }
       }
+    },
+    "/api/care/clients/diary" : {
+      "get" : {
+        "tags" : [ "client-diary-controller" ],
+        "operationId" : "followAll",
+        "responses" : {
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClientFollowUpResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -4715,6 +4776,27 @@
           },
           "amount" : {
             "type" : "number"
+          }
+        }
+      },
+      "ClientFollowUpResponse" : {
+        "type" : "object",
+        "properties" : {
+          "clientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "plannedItems" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "followedItems" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastLoggedDate" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       }

@@ -18,7 +18,7 @@ class ListClientsService implements ListClientsUseCase {
     @Override
     public List<Client> listClients(UserId nutritionistId) {
         return careRepository.findLinks(nutritionistId).stream()
-                .filter(link -> link.isActive() && link.nutritionistId().equals(nutritionistId))
+                .filter(link -> link.isFollowedBy(nutritionistId))
                 .map(link -> new Client(link.id(), link.clientId(), users.getUser(link.clientId()).getName(), link.acceptedAt()))
                 .toList();
     }

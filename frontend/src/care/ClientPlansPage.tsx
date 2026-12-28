@@ -18,6 +18,7 @@ import { ClientPlanMenu } from './ClientPlanMenu.tsx'
 import { ClientWeek } from './ClientWeek.tsx'
 import { ClientWeights } from './ClientWeights.tsx'
 import { ConfirmButton } from './ConfirmButton.tsx'
+import { EndLinkButton } from './EndLinkButton.tsx'
 import { formatSince, sinceDay } from './formatSince.ts'
 
 const OFFICE = '#consultorio'
@@ -68,6 +69,11 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
     })
   }
 
+  function backToTheList() {
+    forgetResource('care-clients')
+    window.location.replace(OFFICE)
+  }
+
   function showSaved() {
     setIsEditorOpen(false)
     reloadAllResources()
@@ -116,10 +122,18 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
             errorTitle="Não foi possível carregar o paciente"
           >
             {() =>
-              since ? (
-                <ClientWeek clientId={clientId} since={since} week={pickedWeek ?? firstShownWeek(since)} onWeekChange={onWeekChange}>
-                  <ClientWeights clientId={clientId} />
-                </ClientWeek>
+              client && since ? (
+                <>
+                  <ClientWeek clientId={clientId} since={since} week={pickedWeek ?? firstShownWeek(since)} onWeekChange={onWeekChange}>
+                    <ClientWeights clientId={clientId} />
+                  </ClientWeek>
+                  <EndLinkButton
+                    linkId={client.linkId}
+                    name={client.name}
+                    description="Você deixa de acompanhar essa pessoa. Para voltar, será preciso um novo convite."
+                    onEnded={backToTheList}
+                  />
+                </>
               ) : (
                 <p className="rounded-xl border bg-card px-5 py-3 text-sm">Você não acompanha essa pessoa.</p>
               )

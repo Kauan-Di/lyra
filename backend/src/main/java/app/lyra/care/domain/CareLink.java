@@ -20,4 +20,8 @@ public record CareLink(UUID id, UserId nutritionistId, UserId clientId, Instant 
     public boolean isActive() {
         return endedAt == null;
     }
+
+    public boolean isFollowedBy(UserId userId) {
+        return isActive() && nutritionistId.equals(userId);
+    }
 }

@@ -6,6 +6,7 @@ import app.lyra.shared.domain.UserId;
 
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +59,29 @@ class InMemoryDiaryEntryRepository implements DiaryEntryRepository {
         return findAll(user).stream()
                 .filter(entry -> !entry.getDate().isBefore(from) && !entry.getDate().isAfter(to))
                 .toList();
+    }
+
+    @Override
+    public Map<UserId, List<DiaryEntry>> findBetweenByUser(List<UserId> users, LocalDate from, LocalDate to) {
+        Map<UserId, List<DiaryEntry>> byUser = new HashMap<>();
+        for (UserId user : users) {
+            List<DiaryEntry> found = findBetween(user, from, to);
+            if (!found.isEmpty()) {
+                byUser.put(user, found);
+            }
+        }
+        return byUser;
+    }
+
+    @Override
+    public Map<UserId, LocalDate> findLastAnsweredDates(List<UserId> users, LocalDate to) {
+        Map<UserId, LocalDate> dates = new HashMap<>();
+        for (UserId user : users) {
+            findAll(user).stream()
+                    .filter(entry -> entry.isAnswered() && !entry.getDate().isAfter(to))
+                    .forEach(entry -> dates.put(user, entry.getDate()));
+        }
+        return dates;
     }
 
     @Override

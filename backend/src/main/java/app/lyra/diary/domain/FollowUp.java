@@ -35,7 +35,7 @@ public record FollowUp(LocalDate since, LocalDate today, DiarySummary summary) {
     }
 
     private static boolean wasUsed(DiaryDay day) {
-        return day.entries().stream().anyMatch(entry -> entry.isEaten() || entry.origin() == Origin.SKIPPED);
+        return day.entries().stream().anyMatch(DiaryEntry::isAnswered);
     }
 
     private Stream<DiaryEntry> plannedEntries() {

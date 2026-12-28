@@ -5,6 +5,7 @@ import type { Weight } from '../weight/weightApi.ts'
 export type Invite = { code: string; expiresAt: string }
 export type InviteNutritionist = { name: string; crn: string; crnRegion: number }
 export type Client = { linkId: string; clientId: string; name: string; since: string }
+export type ClientFollowUp = { clientId: string; plannedItems: number; followedItems: number; lastLoggedDate: string | null }
 export type Nutritionist = InviteNutritionist & { linkId: string; since: string }
 
 export type FollowUp = {
@@ -42,6 +43,10 @@ export async function acceptInvite(code: string): Promise<void> {
 
 export async function fetchClients(signal: AbortSignal): Promise<Client[]> {
   return readJson<Client[]>(await send('/api/care/clients', { signal }))
+}
+
+export async function fetchClientFollowUps(signal: AbortSignal): Promise<ClientFollowUp[]> {
+  return readJson<ClientFollowUp[]>(await send('/api/care/clients/diary', { signal }))
 }
 
 export async function fetchNutritionist(signal: AbortSignal): Promise<Nutritionist | null> {
