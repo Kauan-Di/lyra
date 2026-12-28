@@ -26,11 +26,6 @@ class CareAccessService implements CareAccessUseCase {
 
     @Override
     public UUID requireLink(UserId nutritionistId, UserId clientId) {
-        return careRepository.findLinks(nutritionistId).stream()
-                .filter(link -> link.isActive() && link.nutritionistId().equals(nutritionistId)
-                        && link.clientId().equals(clientId))
-                .map(CareLink::id)
-                .findFirst()
-                .orElseThrow(ClientNotFoundException::new);
+        return careRepository.holdActiveLink(nutritionistId, clientId).orElseThrow(ClientNotFoundException::new);
     }
 }

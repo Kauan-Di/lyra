@@ -22,6 +22,8 @@ public interface CareRepository {
 
     List<CareLink> findLinks(UserId user);
 
+    Optional<UUID> holdActiveLink(UserId nutritionistId, UserId clientId);
+
     boolean endLink(UUID linkId, UserId user, Instant now);
 
     void endLinksOfNutritionist(UserId nutritionistId, Instant now);
