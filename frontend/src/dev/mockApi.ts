@@ -285,5 +285,11 @@ export function installMockApi(): void {
 function demoEntries(today: string) {
   return Array.from({ length: 30 }, (_, index) => index)
     .filter((index) => index % 6 !== 4)
-    .flatMap((index) => seedEntries(shiftDay(today, -index)).filter((_, position) => (position + index * 3) % 11 !== 0))
+    .flatMap((index) =>
+      seedEntries(shiftDay(today, -index))
+        .filter((_, position) => (position + index * 3) % 11 !== 0)
+        .map((entry) =>
+          entry.mealName === 'Almoço' && entry.foodId === 'rice' ? { ...entry, quantity: { ...entry.quantity, amount: 170 + (index % 4) * 25 } } : entry,
+        ),
+    )
 }
