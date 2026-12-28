@@ -13,10 +13,16 @@ export type Deviation = {
 
 export type Adherence = { percent: number; asPlanned: number; changed: number; missed: number }
 
-export function adherenceOf({ plannedItems, followedItems, changedItems }: FollowUp): Adherence | null {
-  if (plannedItems === 0) return null
+export function adherencePercent({ plannedItems, followedItems }: Pick<FollowUp, 'plannedItems' | 'followedItems'>): number | null {
+  return plannedItems === 0 ? null : Math.round((followedItems / plannedItems) * 100)
+}
+
+export function adherenceOf(followUp: FollowUp): Adherence | null {
+  const { plannedItems, followedItems, changedItems } = followUp
+  const percent = adherencePercent(followUp)
+  if (percent === null) return null
   return {
-    percent: Math.round((followedItems / plannedItems) * 100),
+    percent,
     asPlanned: followedItems - changedItems,
     changed: changedItems,
     missed: plannedItems - followedItems,

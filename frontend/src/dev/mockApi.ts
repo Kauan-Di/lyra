@@ -1,4 +1,4 @@
-import type { Client, Nutritionist } from '../care/careApi.ts'
+import type { Client, ClientFollowUp, Nutritionist } from '../care/careApi.ts'
 import type { Professional } from '../care/professionalApi.ts'
 import type { EntryChange, NewEntry, NewQuickEntry } from '../diary/diaryApi.ts'
 import type { Measure } from '../foods/foodApi.ts'
@@ -36,6 +36,7 @@ type MockState = DiaryState & {
   customPicture?: string
   professional?: Professional
   clients?: Client[]
+  clientFollowUps?: ClientFollowUp[]
   nutritionist?: Nutritionist
   clientPlans?: Record<string, MockPlan[]>
 }
@@ -149,6 +150,7 @@ export function createMockFetch(state: MockState): typeof fetch {
       })
     }
     if (path === '/api/care/clients') return json(state.clients ?? [])
+    if (path === '/api/care/clients/diary') return json(state.clientFollowUps ?? [])
     if (path === '/api/care/nutritionist') return json({ nutritionist: state.nutritionist ?? null })
     if (path.startsWith('/api/care/links/') && method === 'DELETE') {
       const linkId = path.slice('/api/care/links/'.length)
@@ -279,6 +281,16 @@ export function installMockApi(): void {
     clients: [
       { linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: `${shiftDay(todayIso(), -20)}T12:00:00Z` },
       { linkId: 'link-2', clientId: 'client-2', name: 'Rui Almeida', since: `${shiftDay(todayIso(), -3)}T12:00:00Z` },
+      { linkId: 'link-3', clientId: 'client-3', name: 'Bruno Lima', since: `${shiftDay(todayIso(), -40)}T12:00:00Z` },
+      { linkId: 'link-4', clientId: 'client-4', name: 'Carla Souza', since: `${shiftDay(todayIso(), -30)}T12:00:00Z` },
+      { linkId: 'link-5', clientId: 'client-5', name: 'Elisa Nunes', since: `${todayIso()}T12:00:00Z` },
+    ],
+    clientFollowUps: [
+      { clientId: 'client-1', plannedItems: 98, followedItems: 89, lastLoggedDate: todayIso() },
+      { clientId: 'client-2', plannedItems: 42, followedItems: 34, lastLoggedDate: shiftDay(todayIso(), -1) },
+      { clientId: 'client-3', plannedItems: 20, followedItems: 18, lastLoggedDate: shiftDay(todayIso(), -6) },
+      { clientId: 'client-4', plannedItems: 98, followedItems: 47, lastLoggedDate: shiftDay(todayIso(), -1) },
+      { clientId: 'client-5', plannedItems: 0, followedItems: 0, lastLoggedDate: null },
     ],
   })
 }
