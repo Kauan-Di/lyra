@@ -206,6 +206,59 @@ describe('the plans of a client', () => {
     await waitFor(() => expect(calls(`${CLIENT_PLANS}/plan-1`, 'DELETE')).toHaveLength(1))
   })
 
+  it('goes back to the list after deleting, without flashing an error', async () => {
+    let deleted = false
+    serve({ professional: true })
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === CLIENT_PLANS) return jsonResponse(deleted ? [] : [summary(written)])
+      if (path === `${CLIENT_PLANS}/plan-1`) {
+        if (init?.method === 'DELETE') {
+          deleted = true
+          return new Response(null, { status: 204 })
+        }
+        return deleted ? jsonResponse({ status: 404, detail: 'Plan not found' }, 404) : jsonResponse(written)
+      }
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1/plan-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Excluir' }))
+
+    expect(await screen.findByText('Nenhum plano seu ainda')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#consultorio/client-1')
+    expect(screen.queryByText('Não foi possível abrir o plano')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.filter(([url, init]) => url === `${CLIENT_PLANS}/plan-1` && !init?.method)).toHaveLength(1)
+  })
+
+  it('slides between the clients, the plans of one and a plan', async () => {
+    serveClient()
+    openAt('#consultorio')
+    await screen.findByRole('link', { name: /^Marina Costa/ })
+    const go = (hash: string) =>
+      act(() => {
+        window.location.hash = hash
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      })
+
+    go('#consultorio/client-1')
+    const plan = await screen.findByRole('link', { name: /^Cutting da Marina/ })
+    expect(plan.closest('.enter-from-right')).not.toBeNull()
+
+    go('#consultorio')
+    const client = await screen.findByRole('link', { name: /^Marina Costa/ })
+    expect(client.closest('.enter-from-left')).not.toBeNull()
+  })
+
+  it('lists the active plan first', async () => {
+    serveClient([{ ...summary(written), id: 'plan-2', name: 'Antigo', active: false }, summary(written)])
+    openAt('#consultorio/client-1')
+
+    const list = await screen.findByRole('list', { name: 'Planos do paciente' })
+    expect(within(list).getAllByRole('link')[0]).toHaveTextContent('Cutting da Marina')
+  })
+
   it('warns when the client is not using any of them', async () => {
     serveClient([{ ...summary(written), active: false }])
     openAt('#consultorio/client-1')

@@ -11,7 +11,7 @@ import { PlanDetails } from '../plans/PlanDetails.tsx'
 import { PlanEditor } from '../plans/PlanEditor.tsx'
 import { activatePlan, deletePlan, fetchPlans, plansPath, type PlanSummary } from '../plans/planApi.ts'
 import type { PlanTarget } from '../plans/planDraft.ts'
-import { reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
+import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
 import { useHashDetail } from '../useHashTab.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { fetchClients } from './careApi.ts'
@@ -27,8 +27,8 @@ export function ClientPlansPage({ clientId }: { clientId: string }) {
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const action = useSubmit()
   const openId = useHashDetail()
-  const sorted = plans.resource.status === 'success' ? plans.resource.data : []
-  const opened = sorted.find((plan) => plan.id === openId)
+  const written = plans.resource.status === 'success' ? plans.resource.data : []
+  const opened = written.find((plan) => plan.id === openId)
   const clientName =
     clients.resource.status === 'success' ? clients.resource.data.find((client) => client.clientId === clientId)?.name : undefined
 
@@ -44,6 +44,15 @@ export function ClientPlansPage({ clientId }: { clientId: string }) {
     })
   }
 
+  function remove(planId: string) {
+    void action.run(async () => {
+      await deletePlan(planId, path)
+      forgetResource(`client-plans:${clientId}`)
+      forgetResource(`plan:${planId}`)
+      window.location.replace(`${OFFICE}/${clientId}`)
+    })
+  }
+
   function showSaved() {
     setIsEditorOpen(false)
     reloadAllResources()
@@ -52,6 +61,9 @@ export function ClientPlansPage({ clientId }: { clientId: string }) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5 lg:max-w-6xl">
       {action.error && <ErrorAlert title="Não foi possível mudar o plano">{action.error}</ErrorAlert>}
+      {clients.resource.status === 'error' && (
+        <ErrorAlert title="Não foi possível carregar o nome do paciente">{clients.resource.message}</ErrorAlert>
+      )}
       {opened ? (
         <PlanDetails plan={opened} path={path} backHref={`${OFFICE}/${clientId}`} backLabel={clientName ?? 'Paciente'}>
           {!opened.active && (
@@ -68,7 +80,7 @@ export function ClientPlansPage({ clientId }: { clientId: string }) {
             description="O plano sai da conta do paciente. Os dias que ele já registrou não mudam."
             confirmLabel="Excluir"
             isRunning={action.isRunning}
-            onConfirm={() => run(() => deletePlan(opened.id, path))}
+            onConfirm={() => remove(opened.id)}
           />
         </PlanDetails>
       ) : (
@@ -94,7 +106,7 @@ export function ClientPlansPage({ clientId }: { clientId: string }) {
               </Button>
             }
           >
-            {(written) => <ClientPlanList clientId={clientId} plans={written} />}
+            {(loaded) => <ClientPlanList clientId={clientId} plans={loaded} />}
           </ResourceGate>
         </>
       )}
@@ -104,6 +116,8 @@ export function ClientPlansPage({ clientId }: { clientId: string }) {
 }
 
 function ClientPlanList({ clientId, plans }: { clientId: string; plans: PlanSummary[] }) {
+  const activeFirst = [...plans].sort((a, b) => Number(b.active) - Number(a.active))
+
   if (plans.length === 0) {
     return (
       <Empty className="rounded-xl border bg-card">
@@ -123,7 +137,7 @@ function ClientPlanList({ clientId, plans }: { clientId: string; plans: PlanSumm
         </p>
       )}
       <ul aria-label="Planos do paciente" className="flex flex-col gap-3">
-        {plans.map((plan) => (
+        {activeFirst.map((plan) => (
           <li key={plan.id}>
             <a href={`${OFFICE}/${clientId}/${plan.id}`} className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Card className="flex-row items-center gap-3 px-4 hover:bg-muted">
