@@ -18,6 +18,7 @@ function serve({ me, logout }: Server = {}) {
     const path = String(url)
     if (path === '/api/me') return me ? me() : jsonResponse(USER)
     if (path === '/api/logout') return logout ? logout() : new Response(null, { status: 204 })
+    if (path === '/api/me/professional') return jsonResponse({ profile: null })
     return jsonResponse([])
   })
 }
@@ -169,6 +170,7 @@ describe('a session that ends while the user is in the app', () => {
       const path = String(url)
       if (path === '/api/me') return jsonResponse(USER)
       if (!signedIn) return unauthorized()
+      if (path === '/api/me/professional') return jsonResponse({ profile: null })
       return jsonResponse([])
     })
     render(<App />)

@@ -274,6 +274,35 @@ describe('the professional mode', () => {
     expect(screen.queryByRole('navigation', { name: 'Áreas' })).not.toBeInTheDocument()
   })
 
+  it('fills the form with the saved data when the page is opened directly', async () => {
+    serveProfessional({ crn: '123', crnRegion: 3 })
+    window.history.replaceState(null, '', '/#perfil/profissional')
+    render(<App />)
+
+    expect(await screen.findByLabelText('Número do CRN')).toHaveValue('123')
+  })
+
+  it('offers to try again instead of hiding the mode when the profile cannot be loaded', async () => {
+    let fails = true
+    fetchMock.mockImplementation(async (url) => {
+      const path = String(url)
+      if (path === '/api/me') return jsonResponse(USER)
+      if (path === '/api/me/professional') {
+        return fails ? new Response(null, { status: 500 }) : jsonResponse({ profile: { crn: '123', crnRegion: 3 } })
+      }
+      return jsonResponse([])
+    })
+    window.history.replaceState(null, '', '/#consultorio')
+    render(<App />)
+    expect(await screen.findByText('Não foi possível carregar o perfil profissional')).toBeInTheDocument()
+    expect(screen.queryByText('Modo profissional desativado')).not.toBeInTheDocument()
+
+    fails = false
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByText('Nenhum paciente ainda')).toBeInTheDocument()
+  })
+
   it('turns the mode on from the profile with the CRN', async () => {
     serveProfessional(null)
     window.history.replaceState(null, '', '/#perfil/profissional')

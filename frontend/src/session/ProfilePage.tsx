@@ -2,8 +2,9 @@ import type { ReactNode } from 'react'
 import { Download, LogOut, Stethoscope, Trash2, UserRound, Users } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
+import { ProfessionalGate } from '../care/ProfessionalGate.tsx'
 import { ProfessionalPage } from '../care/ProfessionalPage.tsx'
-import type { Professional } from '../care/professionalApi.ts'
+import { professionalOf, type ProfessionalState } from '../care/useProfessional.ts'
 import type { ThemeChoice } from '../theme.ts'
 import { ENTER_CLASS, useDirection } from '../useDirection.ts'
 import { useHashSubpage } from '../useHashTab.ts'
@@ -26,21 +27,23 @@ type Props = {
   refreshUser: () => void
   signOut: () => Promise<void>
   deleteAccount: () => Promise<void>
-  professional: Professional | null
-  onProfessionalChange: (professional: Professional | null) => void
+  professional: ProfessionalState
 }
 
-export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, deleteAccount, professional, onProfessionalChange }: Props) {
+export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, deleteAccount, professional }: Props) {
   const subpage = useHashSubpage()
   const direction = useDirection(subpage === null ? LIST_RANK : PAGE_RANK)
   const actions = useAccountActions(signOut, deleteAccount)
+  const profile = professionalOf(professional)
 
   if (subpage === EDIT_PAGE) return <Subpage><EditProfilePage user={user} refreshUser={refreshUser} /></Subpage>
 
   if (subpage === PROFESSIONAL_PAGE) {
     return (
       <Subpage>
-        <ProfessionalPage professional={professional} onChange={onProfessionalChange} />
+        <ProfessionalGate state={professional}>
+          {(loaded) => <ProfessionalPage professional={loaded} onChange={professional.change} />}
+        </ProfessionalGate>
       </Subpage>
     )
   }
@@ -66,10 +69,10 @@ export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, 
           href={profileHash(PROFESSIONAL_PAGE)}
           icon={Stethoscope}
           label="Modo profissional"
-          value={professional ? 'Ativo' : undefined}
+          value={profile ? 'Ativo' : undefined}
           hasChevron
         />
-        {professional && <SettingsLink href="#consultorio" icon={Users} label="Abrir consultório" hasChevron />}
+        {profile && <SettingsLink href="#consultorio" icon={Users} label="Abrir consultório" hasChevron />}
       </SettingsGroup>
       <AccountErrors actions={actions} />
       <SettingsGroup title="Dados">

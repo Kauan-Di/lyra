@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Spinner } from '@/components/ui/spinner'
 import { ClientsPage } from './care/ClientsPage.tsx'
-import { fetchProfessional } from './care/professionalApi.ts'
+import { ProfessionalGate } from './care/ProfessionalGate.tsx'
+import { professionalOf, useProfessional } from './care/useProfessional.ts'
 import { TodayPage } from './diary/TodayPage.tsx'
 import { useOpenDayPage } from './diary/useDayPage.ts'
 import { AppSidebar, BottomNav } from './Navigation.tsx'
@@ -15,7 +16,6 @@ import { ProfilePage } from './session/ProfilePage.tsx'
 import { useSession } from './session/useSession.ts'
 import { SummaryPage } from './summary/SummaryPage.tsx'
 import { useTheme } from './theme.ts'
-import { useAsyncResource } from './useAsyncResource.ts'
 import { useIsDesktop, useIsWide } from './useIsDesktop.ts'
 import { ENTER_CLASS, useDirection } from './useDirection.ts'
 import { TABS, useHashTab } from './useHashTab.ts'
@@ -36,9 +36,7 @@ function App() {
   const isOnline = useOnline()
   const isWide = useIsWide()
   const [sidebarChoice, setSidebarChoice] = useState(savedSidebarChoice)
-  const professionalKey = session.status === 'signed-in' ? 'professional' : null
-  const { resource, update } = useAsyncResource(professionalKey, fetchProfessional)
-  const professional = resource.status === 'success' ? resource.data : null
+  const professional = useProfessional(session.status === 'signed-in')
 
   if (session.status === 'loading') {
     return (
@@ -64,7 +62,7 @@ function App() {
       {isDesktop ? (
         <AppSidebar
           tab={tab}
-          isProfessional={professional !== null}
+          isProfessional={professionalOf(professional) !== null}
           user={session.user}
           theme={theme.choice}
           onThemeChange={theme.choose}
@@ -85,7 +83,9 @@ function App() {
           {tab === 'resumo' && <SummaryPage />}
           {tab === 'plano' && <PlansPage />}
           {tab === 'peso' && <WeightPage />}
-          {tab === 'consultorio' && resource.status !== 'loading' && <ClientsPage professional={professional} />}
+          {tab === 'consultorio' && (
+            <ProfessionalGate state={professional}>{(profile) => <ClientsPage professional={profile} />}</ProfessionalGate>
+          )}
           {tab === 'perfil' && (
             <ProfilePage
               user={session.user}
@@ -95,7 +95,6 @@ function App() {
               signOut={signOut}
               deleteAccount={deleteAccount}
               professional={professional}
-              onProfessionalChange={(next) => update(() => next)}
             />
           )}
         </div>
