@@ -337,6 +337,26 @@ describe('the follow-up of a client', () => {
     expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeEnabled()
   })
 
+  it('shows the latest changes and the rest on demand', async () => {
+    serveWeek()
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      if (!String(url).includes('/diary?from=')) return answer(url, init)
+      const changes = Array.from({ length: 7 }, (_, index) => ({ ...entry, id: `e${index}`, foodName: `Comida ${index}` }))
+      const summary = { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: macros, days: [] }
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 8, followedItems: 6, changes })
+    })
+    openAt('#consultorio/client-1')
+
+    const list = await screen.findByRole('list', { name: 'Trocas e itens pulados' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Comida 6')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todas (7)' }))
+
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7)
+  })
+
   it('says there is nothing to measure in a week without marked days', async () => {
     serveWeek(0)
     openAt('#consultorio/client-1')

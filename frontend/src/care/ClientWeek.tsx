@@ -12,6 +12,7 @@ import type { Weight } from '../weight/weightApi.ts'
 import { formatChange, formatDate, formatKilograms } from '../weight/weightRules.ts'
 import { fetchClientWeights, fetchFollowUp, type FollowUp } from './careApi.ts'
 
+const SHOWN_CHANGES = 5
 const SHOWN_WEIGHTS = 6
 
 export function ClientWeek({ clientId }: { clientId: string }) {
@@ -39,7 +40,7 @@ export function ClientWeek({ clientId }: { clientId: string }) {
         loadingLabel="Carregando a semana do paciente"
         errorTitle="Não foi possível carregar a semana"
       >
-        {(data) => <Week followUp={data} />}
+        {(data) => <Week key={week.from} followUp={data} />}
       </ResourceGate>
     </section>
   )
@@ -71,24 +72,39 @@ function Week({ followUp: { since, summary, plannedItems, followedItems, changes
           </Card>
         ))}
       </dl>
-      <Card className="gap-2 px-4">
-        <h3 className="font-semibold">Trocas e itens pulados</h3>
-        {changes.length === 0 ? (
-          <p className="text-muted-foreground">Nada fora do plano nesta semana.</p>
-        ) : (
-          <ul aria-label="Trocas e itens pulados" className="flex flex-col divide-y">
-            {changes.map((entry) => (
-              <li key={entry.id} className="flex flex-col py-2">
-                <span className="font-medium">{describe(entry)}</span>
-                <span className="text-xs text-muted-foreground first-letter:uppercase">
-                  {formatDate(entry.date)} · {entry.mealName}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <Changes changes={changes} />
     </div>
+  )
+}
+
+function Changes({ changes }: { changes: DiaryEntry[] }) {
+  const [showsAll, setShowsAll] = useState(false)
+  const newestFirst = [...changes].reverse()
+  const shown = showsAll ? newestFirst : newestFirst.slice(0, SHOWN_CHANGES)
+
+  return (
+    <Card className="gap-2 px-4">
+      <h3 className="font-semibold">Trocas e itens pulados</h3>
+      {changes.length === 0 ? (
+        <p className="text-muted-foreground">Nada fora do plano nesta semana.</p>
+      ) : (
+        <ul aria-label="Trocas e itens pulados" className="flex flex-col divide-y">
+          {shown.map((entry) => (
+            <li key={entry.id} className="flex flex-col py-2">
+              <span className="font-medium">{describe(entry)}</span>
+              <span className="text-xs text-muted-foreground first-letter:uppercase">
+                {formatDate(entry.date)} · {entry.mealName}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {changes.length > SHOWN_CHANGES && (
+        <Button variant="ghost" size="sm" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+          {showsAll ? 'Ver menos' : `Ver todas (${changes.length})`}
+        </Button>
+      )}
+    </Card>
   )
 }
 
