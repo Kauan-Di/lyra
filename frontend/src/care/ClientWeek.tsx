@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card'
 import { formatFullDate, todayIso } from '../diary/dates.ts'
 import type { DiaryEntry } from '../diary/diaryApi.ts'
 import { formatKcal, formatQuantity } from '../foods/formatNutrients.ts'
-import { periodLabel, periodOf, shiftPeriod } from '../summary/periods.ts'
+import { datesOf, periodLabel, shiftPeriod, type Period } from '../summary/periods.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
 import type { Weight } from '../weight/weightApi.ts'
 import { formatChange, formatDate, formatKilograms } from '../weight/weightRules.ts'
@@ -15,8 +15,13 @@ import { fetchClientWeights, fetchFollowUp, type FollowUp } from './careApi.ts'
 const SHOWN_CHANGES = 5
 const SHOWN_WEIGHTS = 6
 
-export function ClientWeek({ clientId }: { clientId: string }) {
-  const [week, setWeek] = useState(() => periodOf('week', todayIso()))
+type Props = {
+  clientId: string
+  week: Period
+  onWeekChange: (week: Period) => void
+}
+
+export function ClientWeek({ clientId, week, onWeekChange }: Props) {
   const followUp = useAsyncResource(`follow-up:${clientId}:${week.from}`, (signal) =>
     fetchFollowUp(clientId, week.from, week.to, signal),
   )
@@ -27,10 +32,10 @@ export function ClientWeek({ clientId }: { clientId: string }) {
     <section aria-label="Acompanhamento" className="flex flex-col gap-3">
       <div className="flex items-center gap-1">
         <h2 className="flex-1 text-base font-semibold">Semana de {periodLabel(week)}</h2>
-        <Button variant="ghost" size="icon" aria-label="Semana anterior" disabled={isFirst} onClick={() => setWeek(shiftPeriod(week, -1))}>
+        <Button variant="ghost" size="icon" aria-label="Semana anterior" disabled={isFirst} onClick={() => onWeekChange(shiftPeriod(week, -1))}>
           <ChevronLeft aria-hidden />
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Próxima semana" disabled={isCurrent} onClick={() => setWeek(shiftPeriod(week, 1))}>
+        <Button variant="ghost" size="icon" aria-label="Próxima semana" disabled={isCurrent} onClick={() => onWeekChange(shiftPeriod(week, 1))}>
           <ChevronRight aria-hidden />
         </Button>
       </div>
@@ -40,20 +45,25 @@ export function ClientWeek({ clientId }: { clientId: string }) {
         loadingLabel="Carregando a semana do paciente"
         errorTitle="Não foi possível carregar a semana"
       >
-        {(data) => <Week key={week.from} followUp={data} />}
+        {(data) => <Week key={week.from} week={week} followUp={data} />}
       </ResourceGate>
     </section>
   )
 }
 
-function Week({ followUp: { since, summary, plannedItems, followedItems, changes } }: { followUp: FollowUp }) {
+function possibleDays(week: Period, since: string): number {
+  const today = todayIso()
+  return datesOf(week).filter((date) => date >= since && date <= today).length
+}
+
+function Week({ week, followUp: { since, summary, plannedItems, followedItems, changes } }: { week: Period; followUp: FollowUp }) {
   const figures = [
     {
       label: 'Adesão',
       value: plannedItems === 0 ? 'Sem dados' : `${Math.round((followedItems / plannedItems) * 100)}%`,
       note: plannedItems > 0 && `${followedItems} de ${plannedItems} itens do plano`,
     },
-    { label: 'Dias marcados', value: `${summary.loggedDays} de 7`, note: `Acompanhando desde ${formatFullDate(since)}` },
+    { label: 'Dias marcados', value: `${summary.loggedDays} de ${possibleDays(week, since)}`, note: `Acompanhando desde ${formatFullDate(since)}` },
     {
       label: 'Média por dia',
       value: summary.loggedDays === 0 ? 'Sem dados' : formatKcal(summary.eatenAverage.kcal),

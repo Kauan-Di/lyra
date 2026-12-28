@@ -11,6 +11,7 @@ import { PlanDetails } from '../plans/PlanDetails.tsx'
 import { PlanEditor } from '../plans/PlanEditor.tsx'
 import { activatePlan, deletePlan, fetchPlans, plansPath, type PlanSummary } from '../plans/planApi.ts'
 import type { PlanTarget } from '../plans/planDraft.ts'
+import type { Period } from '../summary/periods.ts'
 import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
 import { useHashDetail } from '../useHashTab.ts'
 import { useSubmit } from '../useSubmit.ts'
@@ -20,7 +21,13 @@ import { ConfirmButton } from './ConfirmButton.tsx'
 
 const OFFICE = '#consultorio'
 
-export function ClientPlansPage({ clientId }: { clientId: string }) {
+type Props = {
+  clientId: string
+  week: Period
+  onWeekChange: (week: Period) => void
+}
+
+export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
   const path = plansPath(clientId)
   const clients = useAsyncResource('care-clients', fetchClients)
   const plans = useAsyncResource(`client-plans:${clientId}`, (signal) => fetchPlans(signal, path))
@@ -92,7 +99,7 @@ export function ClientPlansPage({ clientId }: { clientId: string }) {
           </a>
           <PageHeader title={clientName ?? 'Paciente'} />
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-            <ClientWeek clientId={clientId} />
+            <ClientWeek clientId={clientId} week={week} onWeekChange={onWeekChange} />
             <div className="flex flex-col gap-4">
               <section aria-label="Planos" className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">

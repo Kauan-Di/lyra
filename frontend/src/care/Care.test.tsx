@@ -48,6 +48,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   sessionStorage.clear()
   window.history.replaceState(null, '', '/')
@@ -314,6 +315,8 @@ describe('the follow-up of a client', () => {
   }
 
   it('shows the adherence of the week, what changed and the weight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 13, 12))
     serveWeek()
     openAt('#consultorio/client-1')
 
@@ -355,6 +358,43 @@ describe('the follow-up of a client', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver todas (7)' }))
 
     expect(within(list).getAllByRole('listitem')).toHaveLength(7)
+  })
+
+  it('counts only the days that could have been marked', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 2, 12))
+    serveWeek()
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('3 de 2')).toBeInTheDocument()
+  })
+
+  it('stays on the same week after opening a plan and coming back', async () => {
+    serveWeek()
+    const answer = fetchMock.getMockImplementation()!
+    const plan = { ...cutting, name: 'Cutting da Marina', managed: true }
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === '/api/care/clients/client-1/plans') return jsonResponse([summary(plan)])
+      if (path === '/api/care/clients/client-1/plans/plan-1') return jsonResponse(plan)
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Semana anterior' }))
+    const title = () => screen.getByRole('heading', { name: /^Semana de/ }).textContent
+    const chosen = title()
+    const go = (hash: string) =>
+      act(() => {
+        window.location.hash = hash
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      })
+
+    go('#consultorio/client-1/plan-1')
+    await screen.findByRole('button', { name: 'Editar' })
+    go('#consultorio/client-1')
+
+    await screen.findByRole('heading', { name: /^Semana de/ })
+    expect(title()).toBe(chosen)
   })
 
   it('says there is nothing to measure in a week without marked days', async () => {
