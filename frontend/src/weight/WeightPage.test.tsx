@@ -69,9 +69,11 @@ async function openHistory() {
 describe('WeightPage', () => {
   it('shows a skeleton while the weights load, with the form ready', () => {
     fetchMock.mockImplementation(() => new Promise(() => {}))
-    render(<WeightPage />)
+    const { container } = render(<WeightPage />)
 
-    expect(screen.getByRole('status', { name: 'Carregando os pesos' })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Carregando os pesos' })).toHaveClass('late-skeleton')
+    expect(container.querySelectorAll('.late-skeleton')).toHaveLength(2)
+    expect(container.querySelector('.late-skeleton.animate-pulse')).toBeNull()
     expect(saveButton()).toBeInTheDocument()
   })
 

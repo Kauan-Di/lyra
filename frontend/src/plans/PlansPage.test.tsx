@@ -51,7 +51,7 @@ describe('the list of plans', () => {
     fetchMock.mockImplementation(() => new Promise(() => {}))
     render(<PlansPage />)
 
-    expect(screen.getByRole('status', { name: 'Carregando os planos' })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Carregando os planos' })).toHaveClass('late-skeleton')
   })
 
   it('shows the active plan first and marks it', async () => {

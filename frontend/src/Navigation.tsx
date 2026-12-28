@@ -45,7 +45,7 @@ export function BottomNav({ tab }: { tab: Tab }) {
   return (
     <nav
       aria-label="Principal"
-      className="glass glass-bar glass-raised fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex justify-around rounded-full p-1.5"
+      className="glass glass-bar glass-raised fixed inset-x-4 bottom-[max(1.75rem,env(safe-area-inset-bottom))] z-10 flex justify-around rounded-full p-1.5"
     >
       <MotionConfig reducedMotion="user">
         {PHONE_ITEMS.map(({ tab: target, label, icon: Icon }) => (

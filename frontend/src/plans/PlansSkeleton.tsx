@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 export function PlansSkeleton({ isWide }: { isWide: boolean }) {
   return (
-    <div role="status" aria-label="Carregando os planos" className="flex flex-col gap-3">
+    <div role="status" aria-label="Carregando os planos" className="late-skeleton flex flex-col gap-3">
       {[0, 1].map((plan) => (
         <Card key={plan} className="gap-4 px-4">
           <Skeleton className="h-6 w-44" />
