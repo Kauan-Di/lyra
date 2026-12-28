@@ -27,7 +27,6 @@ class ProfessionalProfilePersistenceAdapter implements ProfessionalProfileReposi
                 .setParameter("crn", profile.crn())
                 .setParameter("region", profile.crnRegion())
                 .executeUpdate();
-        entityManager.clear();
     }
 
     @Override
@@ -43,6 +42,5 @@ class ProfessionalProfilePersistenceAdapter implements ProfessionalProfileReposi
         entityManager.createQuery("delete from ProfessionalProfileJpaEntity p where p.userId = :user")
                 .setParameter("user", owner.value())
                 .executeUpdate();
-        entityManager.clear();
     }
 }
