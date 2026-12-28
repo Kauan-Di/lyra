@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { ChevronsUpDown, Download, LogOut, Trash2 } from 'lucide-react'
+import { ChevronsUpDown, Download, LogOut, Stethoscope, Trash2 } from 'lucide-react'
 import { SidebarMenuButton } from '@/components/ui/sidebar'
 import {
   DropdownMenu,
@@ -17,6 +17,7 @@ import { AccountErrors, DeleteAccountDialog } from './AccountShared.tsx'
 import { THEME_LABELS, useAccountActions, type Actions } from './accountActions.ts'
 import type { User } from './sessionApi.ts'
 import { UserAvatar } from './UserAvatar.tsx'
+import { PROFESSIONAL_PAGE, profileHash } from './profileRoutes.ts'
 
 type Props = {
   user: User
@@ -71,6 +72,12 @@ function AccountDropdown({ user, theme, onThemeChange, actions }: Props & { acti
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <a href={profileHash(PROFESSIONAL_PAGE)}>
+            <Stethoscope aria-hidden />
+            Modo profissional
+          </a>
+        </DropdownMenuItem>
         <div className="flex flex-col gap-2 empty:hidden">
           <AccountErrors actions={actions} />
         </div>

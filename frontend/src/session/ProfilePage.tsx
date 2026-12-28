@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
-import { Download, LogOut, Trash2, UserRound } from 'lucide-react'
+import { Download, LogOut, Stethoscope, Trash2, UserRound, Users } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
+import { ProfessionalPage } from '../care/ProfessionalPage.tsx'
+import type { Professional } from '../care/professionalApi.ts'
 import type { ThemeChoice } from '../theme.ts'
 import { ENTER_CLASS, useDirection } from '../useDirection.ts'
 import { useHashSubpage } from '../useHashTab.ts'
@@ -9,7 +11,7 @@ import { useAccountActions } from './accountActions.ts'
 import { AccountErrors, DeleteAccountDialog } from './AccountShared.tsx'
 import { AppearanceSheet } from './AppearanceSheet.tsx'
 import { EditProfilePage } from './EditProfilePage.tsx'
-import { EDIT_PAGE, profileHash } from './profileRoutes.ts'
+import { EDIT_PAGE, PROFESSIONAL_PAGE, profileHash } from './profileRoutes.ts'
 import { SettingsGroup, SettingsLink, SettingsRow } from './SettingsList.tsx'
 import type { User } from './sessionApi.ts'
 import { UserAvatar } from './UserAvatar.tsx'
@@ -24,14 +26,24 @@ type Props = {
   refreshUser: () => void
   signOut: () => Promise<void>
   deleteAccount: () => Promise<void>
+  professional: Professional | null
+  onProfessionalChange: (professional: Professional | null) => void
 }
 
-export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, deleteAccount }: Props) {
+export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, deleteAccount, professional, onProfessionalChange }: Props) {
   const subpage = useHashSubpage()
   const direction = useDirection(subpage === null ? LIST_RANK : PAGE_RANK)
   const actions = useAccountActions(signOut, deleteAccount)
 
   if (subpage === EDIT_PAGE) return <Subpage><EditProfilePage user={user} refreshUser={refreshUser} /></Subpage>
+
+  if (subpage === PROFESSIONAL_PAGE) {
+    return (
+      <Subpage>
+        <ProfessionalPage professional={professional} onChange={onProfessionalChange} />
+      </Subpage>
+    )
+  }
 
   return (
     <div className={cn('mx-auto flex max-w-3xl flex-col gap-6', direction && ENTER_CLASS[direction])}>
@@ -48,6 +60,16 @@ export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, 
       </SettingsGroup>
       <SettingsGroup title="Preferências">
         <AppearanceSheet theme={theme} onThemeChange={onThemeChange} />
+      </SettingsGroup>
+      <SettingsGroup title="Nutricionista">
+        <SettingsLink
+          href={profileHash(PROFESSIONAL_PAGE)}
+          icon={Stethoscope}
+          label="Modo profissional"
+          value={professional ? 'Ativo' : undefined}
+          hasChevron
+        />
+        {professional && <SettingsLink href="#consultorio" icon={Users} label="Abrir consultório" hasChevron />}
       </SettingsGroup>
       <AccountErrors actions={actions} />
       <SettingsGroup title="Dados">

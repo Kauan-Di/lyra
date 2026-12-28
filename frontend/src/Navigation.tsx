@@ -1,5 +1,5 @@
 import { MotionConfig, motion } from 'motion/react'
-import { Plus } from 'lucide-react'
+import { NotebookPen, Plus, Stethoscope, Users } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -78,9 +78,9 @@ export function BottomNav({ tab }: { tab: Tab }) {
   )
 }
 
-function SidebarTab({ target, isCurrent }: { target: Tab; isCurrent: boolean }) {
-  const { label, icon: Icon } = NAV.find((item) => item.tab === target)!
+type SidebarTabProps = { target: Tab; label: string; icon: typeof PlanIcon | typeof Users; isCurrent: boolean }
 
+function SidebarTab({ target, label, icon: Icon, isCurrent }: SidebarTabProps) {
   return (
     <SidebarMenuItem>
       {isCurrent && (
@@ -106,8 +106,41 @@ function SidebarTab({ target, isCurrent }: { target: Tab; isCurrent: boolean }) 
   )
 }
 
+const AREAS: { target: Tab; label: string; icon: typeof Users }[] = [
+  { target: 'hoje', label: 'Meu diário', icon: NotebookPen },
+  { target: 'consultorio', label: 'Consultório', icon: Stethoscope },
+]
+
+function AreaSwitch({ isOffice }: { isOffice: boolean }) {
+  return (
+    <nav aria-label="Áreas">
+      <SidebarMenu className="grid grid-cols-2 rounded-lg bg-muted p-1 group-data-[collapsible=icon]:grid-cols-1 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
+        {AREAS.map(({ target, label, icon: Icon }) => {
+          const isCurrent = isOffice === (target === 'consultorio')
+          return (
+            <SidebarMenuItem key={target}>
+              <SidebarMenuButton
+                asChild
+                isActive={isCurrent}
+                tooltip={label}
+                className="justify-center data-active:bg-background data-active:shadow-sm"
+              >
+                <a href={`#${target}`} aria-current={isCurrent ? 'true' : undefined}>
+                  <Icon className="hidden group-data-[collapsible=icon]:block" aria-hidden />
+                  <span className="group-data-[collapsible=icon]:sr-only">{label}</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )
+        })}
+      </SidebarMenu>
+    </nav>
+  )
+}
+
 type AppSidebarProps = {
   tab: Tab
+  isProfessional: boolean
   user: User
   theme: ThemeChoice
   onThemeChange: (theme: ThemeChoice) => void
@@ -115,7 +148,10 @@ type AppSidebarProps = {
   deleteAccount: () => Promise<void>
 }
 
-export function AppSidebar({ tab, ...account }: AppSidebarProps) {
+export function AppSidebar({ tab, isProfessional, ...account }: AppSidebarProps) {
+  const isOffice = isProfessional && tab === 'consultorio'
+  const groups = isOffice ? [] : SIDEBAR_GROUPS
+
   return (
     <TooltipProvider>
       <MotionConfig reducedMotion="user">
@@ -125,30 +161,43 @@ export function AppSidebar({ tab, ...account }: AppSidebarProps) {
               <span className="px-2 text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden">Lyra</span>
               <SidebarTrigger aria-label="Recolher ou abrir o menu" />
             </div>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  tooltip="Registrar alimento"
-                  className="h-9 justify-center bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
-                >
-                  <a href={`${TODAY_HASH}/adicionar`}>
-                    <Plus aria-hidden />
-                    <span className="group-data-[collapsible=icon]:hidden">Registrar alimento</span>
-                  </a>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
+            {isProfessional && <AreaSwitch isOffice={isOffice} />}
+            {!isOffice && (
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip="Registrar alimento"
+                    className="h-9 justify-center bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+                  >
+                    <a href={`${TODAY_HASH}/adicionar`}>
+                      <Plus aria-hidden />
+                      <span className="group-data-[collapsible=icon]:hidden">Registrar alimento</span>
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            )}
           </SidebarHeader>
           <SidebarContent>
             <nav aria-label="Principal">
-              {SIDEBAR_GROUPS.map(({ label, tabs }) => (
+              {isOffice && (
+                <SidebarGroup>
+                  <SidebarGroupLabel>Consultório</SidebarGroupLabel>
+                  <SidebarMenu>
+                    <SidebarTab target="consultorio" label="Pacientes" icon={Users} isCurrent />
+                  </SidebarMenu>
+                </SidebarGroup>
+              )}
+              {groups.map(({ label, tabs }) => (
                 <SidebarGroup key={label}>
                   <SidebarGroupLabel>{label}</SidebarGroupLabel>
                   <SidebarMenu>
-                    {tabs.map((target) => (
-                      <SidebarTab key={target} target={target} isCurrent={tab === target} />
-                    ))}
+                    {NAV.filter((item) => tabs.includes(item.tab))
+                      .sort((first, second) => tabs.indexOf(first.tab) - tabs.indexOf(second.tab))
+                      .map((item) => (
+                        <SidebarTab key={item.tab} target={item.tab} label={item.label} icon={item.icon} isCurrent={tab === item.tab} />
+                      ))}
                   </SidebarMenu>
                 </SidebarGroup>
               ))}

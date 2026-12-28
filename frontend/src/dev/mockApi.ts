@@ -32,6 +32,7 @@ type MockState = DiaryState & {
   signedIn: boolean
   weights: Weight[]
   customPicture?: string
+  professional?: unknown
 }
 
 function json(body: unknown, status = 200): Response {
@@ -79,6 +80,14 @@ export function createMockFetch(state: MockState): typeof fetch {
       return new Response(null, { status: 204 })
     }
     if (path === '/api/me') return json(state.customPicture ? { ...USER, pictureUrl: state.customPicture, hasCustomPicture: true } : USER)
+    if (path === '/api/me/professional') {
+      if (method === 'PUT') state.professional = JSON.parse(String(init?.body))
+      if (method === 'DELETE') {
+        state.professional = undefined
+        return new Response(null, { status: 204 })
+      }
+      return json({ profile: state.professional ?? null })
+    }
     if (path === '/api/me/export') return json({ account: USER, weights: state.weights })
 
     if (path === '/api/weights') return json(state.weights)
