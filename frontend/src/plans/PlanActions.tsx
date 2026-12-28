@@ -29,9 +29,15 @@ export function PlanActions({ plan, isBusy, onEdit, onDuplicate, isDownloading, 
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={onEdit}>
-        Editar
-      </Button>
+      {plan.managed ? (
+        <Button asChild variant="outline">
+          <a href={`#plano/${plan.id}`}>Ver</a>
+        </Button>
+      ) : (
+        <Button variant="outline" onClick={onEdit}>
+          Editar
+        </Button>
+      )}
       <Button variant="outline" aria-label={`Duplicar ${plan.name}`} onClick={onDuplicate}>
         <Copy aria-hidden />
         Duplicar
@@ -45,9 +51,11 @@ export function PlanActions({ plan, isBusy, onEdit, onDuplicate, isDownloading, 
           Ativar
         </Button>
       )}
-      <Button variant="ghost" className="ml-auto text-destructive" disabled={isBusy} onClick={() => setIsConfirmingRemoval(true)}>
-        Excluir
-      </Button>
+      {!plan.managed && (
+        <Button variant="ghost" className="ml-auto text-destructive" disabled={isBusy} onClick={() => setIsConfirmingRemoval(true)}>
+          Excluir
+        </Button>
+      )}
       <DeletePlanDialog plan={plan} isOpen={isConfirmingRemoval} onOpenChange={setIsConfirmingRemoval} onDelete={onDelete} />
     </div>
   )

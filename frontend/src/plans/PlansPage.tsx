@@ -14,14 +14,15 @@ import { useHashSubpage } from '../useHashTab.ts'
 import { useIsWide } from '../useIsDesktop.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { ImportPlanSheet } from './ImportPlanSheet.tsx'
+import { OwnPlanButtons } from './OwnPlanButtons.tsx'
 import { PlanActions, type PlanActionsProps } from './PlanActions.tsx'
 import { PlanDetails } from './PlanDetails.tsx'
-import { activatePlan, deletePlan, downloadPlanFile, fetchPlans, type PlanSummary } from './planApi.ts'
+import { activatePlan, deletePlan, downloadPlanFile, fetchPlans, plansPath, type PlanSummary } from './planApi.ts'
 import type { PlanTarget } from './planDraft.ts'
 import { PlanEditor } from './PlanEditor.tsx'
 
 export function PlansPage() {
-  const { resource: plans, reload } = useAsyncResource('plans', fetchPlans)
+  const { resource: plans, reload } = useAsyncResource('plans', (signal) => fetchPlans(signal))
   const [editing, setEditing] = useState<PlanTarget>({ kind: 'new' })
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const [isImportOpen, setIsImportOpen] = useState(false)
@@ -30,7 +31,8 @@ export function PlansPage() {
   const isWide = useIsWide()
   const sorted = plans.status === 'success' ? [...plans.data].sort((a, b) => Number(b.active) - Number(a.active)) : []
   const openId = useHashSubpage()
-  const opened = isWide ? sorted.find((plan) => plan.id === openId) : undefined
+  const found = sorted.find((plan) => plan.id === openId)
+  const opened = found && (isWide || found.managed) ? found : undefined
   const direction = useDirection(opened ? 1 : 0)
 
   function actionsOf(plan: PlanSummary): PlanActionsProps {
@@ -105,9 +107,13 @@ export function PlansPage() {
             </EmptyContent>
           </Empty>
         )}
-        {!isWide && sorted.map((plan) => <PlanCard key={plan.id} {...actionsOf(plan)} />)}
+        {!isWide && !opened && sorted.map((plan) => <PlanCard key={plan.id} {...actionsOf(plan)} />)}
         {isWide && !opened && sorted.length > 0 && <PlanList plans={sorted} />}
-        {opened && <PlanDetails key={opened.id} {...actionsOf(opened)} />}
+        {opened && (
+          <PlanDetails key={opened.id} plan={opened} path={plansPath()} backHref="#plano" backLabel="Planos">
+            <OwnPlanButtons {...actionsOf(opened)} />
+          </PlanDetails>
+        )}
       </div>
       <PlanEditor target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
       <ImportPlanSheet isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onImported={showImported} />
@@ -120,7 +126,10 @@ function PlanCard(props: PlanActionsProps) {
     <Card className="gap-4 px-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="truncate text-base font-semibold">{props.plan.name}</h2>
-        {props.plan.active && <Badge>Ativo</Badge>}
+        <span className="flex gap-2">
+          {props.plan.managed && <Badge variant="secondary">Do nutricionista</Badge>}
+          {props.plan.active && <Badge>Ativo</Badge>}
+        </span>
       </div>
       <PlanActions {...props} />
     </Card>
@@ -135,6 +144,7 @@ function PlanList({ plans }: { plans: PlanSummary[] }) {
           <a href={`#plano/${plan.id}`} className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Card className="flex-row items-center gap-3 px-4 hover:bg-muted">
               <span className="truncate text-base font-semibold">{plan.name}</span>
+              {plan.managed && <Badge variant="secondary">Do nutricionista</Badge>}
               {plan.active && <Badge>Ativo</Badge>}
               <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Card>

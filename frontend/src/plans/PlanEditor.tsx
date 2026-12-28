@@ -21,7 +21,7 @@ import { parseNumber } from '../numbers.ts'
 import { storeResource, useAsyncResource } from '../useAsyncResource.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { MealEditor } from './MealEditor.tsx'
-import { createPlan, fetchPlan, replacePlan } from './planApi.ts'
+import { createPlan, fetchPlan, plansPath, replacePlan } from './planApi.ts'
 import {
   copyOfPlan,
   duplicateMeal,
@@ -43,6 +43,7 @@ type Props = {
   isOpen: boolean
   onClose: () => void
   onSaved: () => void
+  clientId?: string
 }
 
 const TARGET_FIELDS: { key: 'kcal' | 'protein' | 'carbohydrate' | 'fat'; label: string }[] = [
@@ -57,7 +58,7 @@ const PERIOD_FIELDS: { key: 'startsOn' | 'endsOn'; label: string }[] = [
   { key: 'endsOn', label: 'Fim (opcional)' },
 ]
 
-export function PlanEditor({ target, isOpen, onClose, onSaved }: Props) {
+export function PlanEditor({ target, isOpen, onClose, onSaved, clientId }: Props) {
   const [isDirty, setIsDirty] = useState(false)
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false)
 
@@ -82,9 +83,10 @@ export function PlanEditor({ target, isOpen, onClose, onSaved }: Props) {
         className="gap-0 overflow-y-auto border-0 bg-background p-0 data-[side=bottom]:h-[var(--visual-height,100dvh)] data-[side=bottom]:max-h-none data-[side=right]:w-full data-[side=right]:border-l data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-none"
       >
         {target.kind === 'new' ? (
-          <PlanForm initial={emptyForm()} planId={null} title={title} onCancel={requestClose} onDirtyChange={setIsDirty} onSaved={onSaved} />
+          <PlanForm clientId={clientId} initial={emptyForm()} planId={null} title={title} onCancel={requestClose} onDirtyChange={setIsDirty} onSaved={onSaved} />
         ) : (
           <ExistingPlan
+            clientId={clientId}
             key={`${target.kind}:${target.planId}`}
             planId={target.planId}
             isCopy={target.kind === 'copy'}
@@ -118,6 +120,7 @@ type FormHandlers = {
   onCancel: () => void
   onDirtyChange: (isDirty: boolean) => void
   onSaved: () => void
+  clientId?: string
 }
 
 type HeaderProps = { title: string; onCancel: () => void; saveButton?: ReactNode; children?: ReactNode }
@@ -138,12 +141,13 @@ function EditorHeader({ title, onCancel, saveButton, children }: HeaderProps) {
   )
 }
 
-function ExistingPlan({ planId, isCopy, title, onCancel, onDirtyChange, onSaved }: FormHandlers & { planId: string; isCopy: boolean }) {
-  const { resource: plan, reload } = useAsyncResource(`plan:${planId}`, (signal) => fetchPlan(planId, signal))
+function ExistingPlan({ planId, isCopy, title, onCancel, onDirtyChange, onSaved, clientId }: FormHandlers & { planId: string; isCopy: boolean }) {
+  const { resource: plan, reload } = useAsyncResource(`plan:${planId}`, (signal) => fetchPlan(planId, signal, plansPath(clientId)))
 
   if (plan.status === 'success') {
     return (
       <PlanForm
+        clientId={clientId}
         initial={isCopy ? copyOfPlan(plan.data) : formFromPlan(plan.data)}
         planId={isCopy ? null : planId}
         title={title}
@@ -170,7 +174,7 @@ function ExistingPlan({ planId, isCopy, title, onCancel, onDirtyChange, onSaved 
   )
 }
 
-function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved }: FormHandlers & { initial: PlanFormState; planId: string | null }) {
+function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved, clientId }: FormHandlers & { initial: PlanFormState; planId: string | null }) {
   const [start] = useState(initial)
   const [form, setForm] = useState(initial)
   const { run, isRunning, error } = useSubmit()
@@ -194,7 +198,8 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved }: 
     event.preventDefault()
     const request = toRequest(form)
     if (request) void run(async () => {
-      const saved = await (planId === null ? createPlan(request) : replacePlan(planId, request))
+      const path = plansPath(clientId)
+      const saved = await (planId === null ? createPlan(request, path) : replacePlan(planId, request, path))
       storeResource(`plan:${saved.id}`, saved)
       onSaved()
     })
@@ -277,6 +282,7 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved }: 
           <h3 className="font-semibold">Refeições</h3>
           {form.meals.map((meal, index) => (
             <MealEditor
+              sharedFoodsOnly={clientId !== undefined}
               key={meal.key}
               meal={meal}
               position={index + 1}

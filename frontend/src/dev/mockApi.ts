@@ -23,7 +23,7 @@ import {
   summaryOf,
   type DiaryState,
 } from './mockDiary.ts'
-import { activate, importPlanFile, listPlans, MOCK_PLAN, planFileOf, planOf, removePlan, savePlan } from './mockPlans.ts'
+import { activate, importPlanFile, listPlans, MOCK_PLAN, planFileOf, planOf, removePlan, savePlan, type MockPlan } from './mockPlans.ts'
 
 const DEMO_PICTURE =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23e5e5e5'/><circle cx='32' cy='26' r='12' fill='%23121212'/><path d='M8 64c2-16 14-22 24-22s22 6 24 22z' fill='%23121212'/></svg>"
@@ -37,6 +37,7 @@ type MockState = DiaryState & {
   professional?: Professional
   clients?: Client[]
   nutritionist?: Nutritionist
+  clientPlans?: Record<string, MockPlan[]>
 }
 
 function json(body: unknown, status = 200): Response {
@@ -100,7 +101,32 @@ export function createMockFetch(state: MockState): typeof fetch {
       if (path.endsWith('/lookup')) return json(invited)
       if (state.nutritionist) return problem(400, 'Invalid input', 'You already have a nutritionist')
       state.nutritionist = { ...invited, linkId: 'link-mine', since: `${todayIso()}T12:00:00Z` }
+      state.plans = [
+        ...state.plans.map((plan) => ({ ...plan, active: false })),
+        { ...MOCK_PLAN, id: 'plan-nutri', name: 'Plano da Dra. Paula', active: true, managed: true },
+      ]
       return new Response(null, { status: 204 })
+    }
+    const clientPlanPath = path.match(/^\/api\/care\/clients\/([^/]+)\/plans(?:\/([^/]+?))?(\/activation)?$/)
+    if (clientPlanPath) {
+      const [, clientId, planId, activation] = clientPlanPath
+      const stored = (state.clientPlans ??= {})
+      const client = { ...state, plans: stored[clientId] ?? [] }
+      const answer = () => {
+        if (activation) return found(activate(client, planId))
+        if (!planId && method === 'GET') return json(listPlans(client))
+        if (!planId) {
+          const created = savePlan(client, null, JSON.parse(String(init?.body)) as PlanRequest)!
+          client.plans = client.plans.map((plan) => (plan.id === created.id ? { ...plan, managed: true, active: client.plans.length === 1 } : plan))
+          return json(planOf(client, created.id), 201)
+        }
+        if (method === 'PUT') return found(savePlan(client, planId, JSON.parse(String(init?.body)) as PlanRequest))
+        if (method === 'DELETE') return removePlan(client, planId) ? new Response(null, { status: 204 }) : problem(404, 'Not found', 'Plan not found')
+        return found(planOf(client, planId))
+      }
+      const response = answer()
+      stored[clientId] = client.plans
+      return response
     }
     if (path === '/api/care/clients') return json(state.clients ?? [])
     if (path === '/api/care/nutritionist') return json({ nutritionist: state.nutritionist ?? null })
@@ -229,9 +255,10 @@ export function installMockApi(): void {
     entries: demoEntries(todayIso()),
     weights: demoWeights(todayIso()),
     professional: { crn: '12345', crnRegion: 3 },
+    clientPlans: { 'client-1': [{ ...MOCK_PLAN, id: 'plan-marina', name: 'Plano da Marina', managed: true }] },
     clients: [
-      { linkId: 'link-1', name: 'Marina Costa', since: `${shiftDay(todayIso(), -20)}T12:00:00Z` },
-      { linkId: 'link-2', name: 'Rui Almeida', since: `${shiftDay(todayIso(), -3)}T12:00:00Z` },
+      { linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: `${shiftDay(todayIso(), -20)}T12:00:00Z` },
+      { linkId: 'link-2', clientId: 'client-2', name: 'Rui Almeida', since: `${shiftDay(todayIso(), -3)}T12:00:00Z` },
     ],
   })
 }

@@ -1,89 +1,52 @@
-import { useState } from 'react'
-import { ArrowLeft, Copy, Download, Ellipsis, Trash2 } from 'lucide-react'
-import { ErrorAlert } from '@/components/ErrorAlert'
+import type { ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
-import { Button } from '@/components/ui/button'
+import { ResourceGate } from '@/components/ResourceGate'
 import { Card } from '@/components/ui/card'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Spinner } from '@/components/ui/spinner'
 import { formatFullDate } from '../diary/dates.ts'
 import { formatGrams, formatKcal, formatQuantity } from '../foods/formatNutrients.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
-import { DeletePlanDialog, type PlanActionsProps } from './PlanActions.tsx'
-import { fetchPlan, type Plan, type PlanMeal } from './planApi.ts'
+import { fetchPlan, type Plan, type PlanMeal, type PlanSummary } from './planApi.ts'
 import { planDayTotals, planMealTotals } from './planTotals.ts'
 
-export function PlanDetails(actions: PlanActionsProps) {
-  const { id, name, active } = actions.plan
-  const { resource: plan, reload } = useAsyncResource(`plan:${id}`, (signal) => fetchPlan(id, signal))
-
-  return (
-    <>
-      <a href="#plano" className="flex items-center gap-1.5 self-start rounded-md text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden />
-        Planos
-      </a>
-      <PageHeader title={name} subtitle={active ? 'Plano ativo' : undefined}>
-        {!active && (
-          <Button disabled={actions.isBusy} onClick={actions.onActivate}>
-            Ativar
-          </Button>
-        )}
-        <Button variant="outline" onClick={actions.onEdit}>
-          Editar
-        </Button>
-        <PlanMenu {...actions} />
-      </PageHeader>
-      {plan.status === 'loading' && <Spinner className="mx-auto my-10 size-6 text-muted-foreground" aria-label="Carregando o plano" />}
-      {plan.status === 'error' && (
-        <div className="flex flex-col gap-3">
-          <ErrorAlert title="Não foi possível abrir o plano">{plan.message}</ErrorAlert>
-          <Button variant="outline" onClick={reload}>
-            Tentar de novo
-          </Button>
-        </div>
-      )}
-      {plan.status === 'success' && (
-        <div className="flex animate-in flex-col gap-5 duration-300 fade-in motion-reduce:animate-none">
-          <DayTargets plan={plan.data} />
-          <div className="columns-1 gap-4 xl:columns-2">
-            {plan.data.meals.map((meal, index) => (
-              <MealView key={index} meal={meal} />
-            ))}
-          </div>
-        </div>
-      )}
-    </>
-  )
+type Props = {
+  plan: PlanSummary
+  path: string
+  backHref: string
+  backLabel: string
+  children: ReactNode
 }
 
-function PlanMenu({ plan, isBusy, onDuplicate, isDownloading, onExport, onDelete }: PlanActionsProps) {
-  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
+export function PlanDetails({ plan: { id, name, active, managed }, path, backHref, backLabel, children }: Props) {
+  const { resource: plan, reload } = useAsyncResource(`plan:${id}`, (signal) => fetchPlan(id, signal, path))
+  const note = [active && 'Plano ativo', managed && 'escrito pelo nutricionista'].filter(Boolean).join(', ')
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" aria-label="Mais ações">
-            <Ellipsis aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem onSelect={onDuplicate}>
-            <Copy aria-hidden />
-            Duplicar
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={isDownloading} onSelect={onExport}>
-            <Download aria-hidden />
-            Exportar
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" disabled={isBusy} onSelect={() => setIsConfirmingRemoval(true)}>
-            <Trash2 aria-hidden />
-            Excluir
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <DeletePlanDialog plan={plan} isOpen={isConfirmingRemoval} onOpenChange={setIsConfirmingRemoval} onDelete={onDelete} />
+      <a href={backHref} className="flex items-center gap-1.5 self-start rounded-md text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden />
+        {backLabel}
+      </a>
+      <PageHeader title={name} subtitle={note || undefined}>
+        {children}
+      </PageHeader>
+      <ResourceGate
+        resource={plan}
+        reload={reload}
+        loadingLabel="Carregando o plano"
+        errorTitle="Não foi possível abrir o plano"
+      >
+        {(loaded) => (
+          <div className="flex animate-in flex-col gap-5 duration-300 fade-in motion-reduce:animate-none">
+            <DayTargets plan={loaded} />
+            <div className="columns-1 gap-4 xl:columns-2">
+              {loaded.meals.map((meal, index) => (
+                <MealView key={index} meal={meal} />
+              ))}
+            </div>
+          </div>
+        )}
+      </ResourceGate>
     </>
   )
 }
@@ -100,7 +63,7 @@ function DayTargets({ plan }: { plan: Plan }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <dl aria-label="Metas do dia" className="grid grid-cols-4 gap-3">
+      <dl aria-label="Metas do dia" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {targets.map(({ label, value, note }) => (
           <Card key={label} className="gap-1 px-4">
             <dt className="text-muted-foreground">{label}</dt>

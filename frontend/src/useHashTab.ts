@@ -29,3 +29,7 @@ export function useHashTab(): Tab {
 export function useHashSubpage(): string | null {
   return useSyncExternalStore(subscribe, () => subpageFromHash(window.location.hash))
 }
+
+export function useHashDetail(): string | null {
+  return useSyncExternalStore(subscribe, () => segmentsOf(window.location.hash)[2] ?? null)
+}
