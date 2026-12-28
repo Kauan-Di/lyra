@@ -24,7 +24,7 @@ O nutricionista precisa saber se o cliente segue o plano, sem poder alterar o di
 
 Opção 1. A opção 2 exporia o diário inteiro, dia a dia.
 
-- `GET /api/care/clients/{clientId}/diary?from=&to=` devolve o resumo da [ADR-030](030-diary-summary.md), os itens planejados e os seguidos, e as entradas fora do plano.
+- `GET /api/care/clients/{clientId}/diary?from=&to=` devolve o resumo da [ADR-030](030-diary-summary.md), os itens planejados, os seguidos e quantos dos seguidos foram trocados ou comidos em outra quantidade (`changedItems`), e as entradas fora do plano.
 - `GET /api/care/clients/{clientId}/weights` devolve os pesos.
 - As duas começam no dia do aceite, no fuso `America/Sao_Paulo`. O dia do aceite entra inteiro, inclusive o que foi registrado antes de aceitar. Sem vínculo ativo, respondem `404`.
 - **Adesão** é a parte dos itens do plano marcados como comidos, contando só os dias já terminados em que o cliente comeu ou pulou alguma coisa. Item pulado não conta como seguido. Item trocado por qualquer outro alimento e marcado como comido conta como seguido.
@@ -36,4 +36,4 @@ Opção 1. A opção 2 exporia o diário inteiro, dia a dia.
 - Bom: o número que o nutricionista vê sai das mesmas regras do resumo do cliente.
 - Ruim: um dia sem nada marcado não derruba a adesão, só aparece em "dias marcados".
 - Ruim: o peso de todo o período é lido e filtrado em memória.
-- Ruim: a semana corrente começa vazia na segunda-feira.
+- Neutro: a semana corrente começa vazia na segunda-feira, então a tela abre na semana de ontem.

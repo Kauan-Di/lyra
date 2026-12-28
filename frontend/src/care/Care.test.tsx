@@ -9,8 +9,8 @@ import { restoreKeptInvite } from './pendingInvite.ts'
 const PAULA = { name: 'Paula Reis', crn: '123', crnRegion: 3 }
 const SINCE = '2026-12-08T12:00:00Z'
 
-function serve({ professional = false, accept = 204 } = {}) {
-  let clients = [{ linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: SINCE }]
+function serve({ professional = false, accept = 204, clientSince = '2026-12-01T12:00:00Z' } = {}) {
+  let clients = [{ linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: clientSince }]
   let nutritionist: unknown = { ...PAULA, linkId: 'link-2', since: SINCE }
   fetchMock.mockImplementation(async (url, init) => {
     const path = String(url)
@@ -25,7 +25,7 @@ function serve({ professional = false, accept = 204 } = {}) {
     if (path.includes('/diary?from=')) {
       const zero = { kcal: 0, protein: 0, carbohydrate: 0, fat: 0 }
       const summary = { loggedDays: 0, plannedDays: 0, eatenAverage: zero, plannedAverage: zero, days: [] }
-      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 0, followedItems: 0, changes: [] })
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 0, followedItems: 0, changedItems: 0, changes: [] })
     }
     if (path === '/api/care/nutritionist') return jsonResponse({ nutritionist })
     if (path.startsWith('/api/care/links/')) {
@@ -35,6 +35,11 @@ function serve({ professional = false, accept = 204 } = {}) {
     }
     return jsonResponse([])
   })
+}
+
+async function openPlans(): Promise<HTMLElement> {
+  fireEvent.keyDown(await screen.findByRole('button', { name: /^Planos/ }), { key: 'Enter' })
+  return screen.findByRole('menu')
 }
 
 function openAt(hash: string) {
@@ -184,8 +189,9 @@ describe('the plans of a client', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
 
-    expect(await screen.findByRole('link', { name: /^Cutting da Marina/ })).toHaveAttribute('href', '#consultorio/client-1/plan-1')
-    expect(screen.getByRole('heading', { level: 1, name: 'Marina Costa' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Marina Costa' })).toBeInTheDocument()
+    const plan = within(await openPlans()).getByRole('menuitem', { name: /^Cutting da Marina/ })
+    expect(plan).toHaveAttribute('href', '#consultorio/client-1/plan-1')
   })
 
   it('edits a plan through the routes of the client', async () => {
@@ -232,7 +238,7 @@ describe('the plans of a client', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Excluir' }))
 
-    expect(await screen.findByText('Nenhum plano seu ainda')).toBeInTheDocument()
+    expect(await screen.findByText(/Nenhum plano seu ainda/)).toBeInTheDocument()
     expect(window.location.hash).toBe('#consultorio/client-1')
     expect(screen.queryByText('Não foi possível abrir o plano')).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.filter(([url, init]) => url === `${CLIENT_PLANS}/plan-1` && !init?.method)).toHaveLength(1)
@@ -249,7 +255,7 @@ describe('the plans of a client', () => {
       })
 
     go('#consultorio/client-1')
-    const plan = await screen.findByRole('link', { name: /^Cutting da Marina/ })
+    const plan = await screen.findByRole('button', { name: 'Planos, ativo: Cutting da Marina' })
     expect(plan.closest('.enter-from-right')).not.toBeNull()
 
     go('#consultorio')
@@ -261,15 +267,33 @@ describe('the plans of a client', () => {
     serveClient([{ ...summary(written), id: 'plan-2', name: 'Antigo', active: false }, summary(written)])
     openAt('#consultorio/client-1')
 
-    const list = await screen.findByRole('list', { name: 'Planos do paciente' })
-    expect(within(list).getAllByRole('link')[0]).toHaveTextContent('Cutting da Marina')
+    const plans = within(await openPlans()).getAllByRole('menuitem')
+    expect(plans.map((plan) => plan.textContent)).toEqual(['Cutting da MarinaAtivo', 'Antigo', 'Novo plano'])
+  })
+
+  it('lets the nutritionist try again when the plans do not load', async () => {
+    serveClient()
+    const answer = fetchMock.getMockImplementation()!
+    let isDown = true
+    fetchMock.mockImplementation(async (url, init) => {
+      if (String(url) === CLIENT_PLANS && isDown) return new Response(null, { status: 500 })
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1')
+    await screen.findByText('Não foi possível carregar os planos')
+    isDown = false
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByRole('button', { name: 'Planos, ativo: Cutting da Marina' })).toBeInTheDocument()
   })
 
   it('warns when the client is not using any of them', async () => {
     serveClient([{ ...summary(written), active: false }])
     openAt('#consultorio/client-1')
 
-    expect(await screen.findByText('O paciente não está usando um plano seu agora.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Planos, nenhum ativo' })).toHaveTextContent('Nenhum plano ativo')
+    expect(screen.queryByRole('button', { name: 'Editar plano' })).not.toBeInTheDocument()
   })
 })
 
@@ -300,6 +324,7 @@ describe('the follow-up of a client', () => {
           summary: { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: { ...macros, kcal: 2000 }, days: [] },
           plannedItems,
           followedItems: plannedItems === 0 ? 0 : 6,
+          changedItems: plannedItems === 0 ? 0 : 1,
           changes: plannedItems === 0 ? [] : [entry],
         })
       }
@@ -321,10 +346,27 @@ describe('the follow-up of a client', () => {
     openAt('#consultorio/client-1')
 
     expect(await screen.findByText('75%')).toBeInTheDocument()
-    expect(screen.getByText('6 de 8 itens do plano')).toBeInTheDocument()
-    expect(screen.getByText('3 de 7')).toBeInTheDocument()
-    expect(screen.getByText('Trocou Arroz por Batata (200g)')).toBeInTheDocument()
-    expect(await screen.findByText('-1,5 kg desde o começo')).toBeInTheDocument()
+    expect(screen.getByText('5 como no plano · 1 trocados ou ajustados · 2 pulados ou não marcados')).toBeInTheDocument()
+    expect(screen.getByText('Dias marcados: 3 de 7')).toBeInTheDocument()
+    const deviation = within(screen.getByRole('list', { name: 'O que mais saiu do plano' })).getByRole('button')
+    expect(deviation).toHaveTextContent('Arroz → BatataAlmoço · 100g → 200g1x')
+    expect(screen.getByRole('list', { name: 'Calorias por dia' })).toBeInTheDocument()
+    expect(await screen.findByText('Peso, média de 7 dias')).toBeInTheDocument()
+    expect(screen.getByText('-1,5 kg')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Pesos' })).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('shows the weight of the day under the pointer', async () => {
+    serveWeek()
+    openAt('#consultorio/client-1')
+    const chart = await screen.findByTestId('weight-chart')
+    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 96))
+
+    fireEvent.pointerMove(chart, { clientX: 5, pointerType: 'mouse' })
+    expect(chart).toHaveTextContent('2 dezPeso82 kgMédia82 kg')
+
+    fireEvent.pointerLeave(chart, { pointerType: 'mouse' })
+    expect(chart.textContent).toBe('')
   })
 
   it('asks for the week before when the arrow is pressed', async () => {
@@ -340,24 +382,105 @@ describe('the follow-up of a client', () => {
     expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeEnabled()
   })
 
-  it('shows the latest changes and the rest on demand', async () => {
+  it('shows the most frequent deviations and the rest on demand', async () => {
     serveWeek()
     const answer = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation(async (url, init) => {
       if (!String(url).includes('/diary?from=')) return answer(url, init)
       const changes = Array.from({ length: 7 }, (_, index) => ({ ...entry, id: `e${index}`, foodName: `Comida ${index}` }))
       const summary = { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: macros, days: [] }
-      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 8, followedItems: 6, changes })
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 8, followedItems: 6, changedItems: 1, changes })
     })
     openAt('#consultorio/client-1')
 
-    const list = await screen.findByRole('list', { name: 'Trocas e itens pulados' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Comida 6')
+    const list = await screen.findByRole('list', { name: 'O que mais saiu do plano' })
+    expect(within(list).getAllByRole('button')).toHaveLength(5)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ver todas (7)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todos (7)' }))
 
-    expect(within(list).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(list).getAllByRole('button')).toHaveLength(7)
+  })
+
+  it('opens a deviation to show each day', async () => {
+    serveWeek()
+    openAt('#consultorio/client-1')
+    const deviation = await screen.findByRole('button', { name: /Arroz → Batata/ })
+    expect(screen.queryByRole('list', { name: 'Dias de Arroz → Batata' })).not.toBeInTheDocument()
+
+    fireEvent.click(deviation)
+
+    expect(deviation).toHaveAttribute('aria-expanded', 'true')
+    expect(within(screen.getByRole('list', { name: 'Dias de Arroz → Batata' })).getByRole('listitem')).toHaveTextContent('ter, 8 dez200g')
+
+    fireEvent.click(deviation)
+    expect(screen.queryByRole('list', { name: 'Dias de Arroz → Batata' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the week on screen while the next one loads and slides it in from its side', async () => {
+    serveWeek()
+    const answer = fetchMock.getMockImplementation()!
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let isFirstWeek = true
+    fetchMock.mockImplementation(async (url, init) => {
+      if (!String(url).includes('/diary?from=') || isFirstWeek) {
+        if (String(url).includes('/diary?from=')) isFirstWeek = false
+        return answer(url, init)
+      }
+      await released
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1')
+    const shown = await screen.findByText('75%')
+    expect(shown.closest('.enter-from-left')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+
+    expect(shown).toBeInTheDocument()
+    expect(screen.queryByLabelText('Carregando a semana do paciente')).not.toBeInTheDocument()
+
+    await act(async () => release())
+    await waitFor(() => expect(screen.getByText('75%').closest('.enter-from-left')).not.toBeNull())
+  })
+
+  it('opens on the first week of a client linked on a Monday', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 14, 12))
+    serve({ professional: true, clientSince: '2026-12-14T12:00:00Z' })
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByRole('heading', { name: 'Semana de 14 a 20 de dez.' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Semana anterior' })).toBeDisabled()
+  })
+
+  it('does not go before the link even when a week does not load', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 3, 12))
+    serve({ professional: true })
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) =>
+      String(url).includes('/diary?from=') ? new Response(null, { status: 500 }) : answer(url, init),
+    )
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('Não foi possível carregar a semana')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Semana anterior' })).toBeDisabled()
+  })
+
+  it('says when the person is not a client', async () => {
+    serve({ professional: true })
+    openAt('#consultorio/someone-else')
+
+    expect(await screen.findByText('Você não acompanha essa pessoa.')).toBeInTheDocument()
+  })
+
+  it('opens on the week of yesterday, so a Monday is not empty', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 14, 12))
+    serveWeek()
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByRole('heading', { name: 'Semana de 7 a 13 de dez.' })).toBeInTheDocument()
   })
 
   it('counts only the days that could have been marked', async () => {
@@ -366,7 +489,7 @@ describe('the follow-up of a client', () => {
     serveWeek()
     openAt('#consultorio/client-1')
 
-    expect(await screen.findByText('3 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('Dias marcados: 3 de 2')).toBeInTheDocument()
   })
 
   it('stays on the same week after opening a plan and coming back', async () => {
@@ -403,6 +526,31 @@ describe('the follow-up of a client', () => {
 
     expect(await screen.findByText('Nada fora do plano nesta semana.')).toBeInTheDocument()
     expect(screen.getByText('Sem dados')).toBeInTheDocument()
+  })
+
+  it('says that no day was marked in an empty week', async () => {
+    serve({ professional: true })
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('Nenhum dia marcado')).toBeInTheDocument()
+  })
+
+  it('edits the active plan without opening it', async () => {
+    serveWeek()
+    const answer = fetchMock.getMockImplementation()!
+    const plan = { ...cutting, name: 'Cutting da Marina', managed: true }
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === '/api/care/clients/client-1/plans') return jsonResponse([summary(plan)])
+      if (path === '/api/care/clients/client-1/plans/plan-1') return jsonResponse(plan)
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar plano' }))
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(await screen.findByText(/valem a partir do próximo dia/)).toBeInTheDocument()
   })
 })
 

@@ -45,7 +45,7 @@ class ClientDiaryControllerTest extends SignedInControllerTest {
     void answersTheWeekOfTheClientToTheSignedInNutritionist() throws Exception {
         mvc.perform(get("/api/care/clients/" + UUID.randomUUID() + "/diary?from=2026-12-07&to=2026-12-13"))
                 .andExpect(content().json("""
-                        {"since": "2026-12-07", "plannedItems": 0, "followedItems": 0, "changes": [],
+                        {"since": "2026-12-07", "plannedItems": 0, "followedItems": 0, "changedItems": 0, "changes": [],
                          "summary": {"from": "2026-12-07", "to": "2026-12-13", "loggedDays": 0}}
                         """));
 

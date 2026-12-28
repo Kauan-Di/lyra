@@ -221,6 +221,7 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved, cl
       </EditorHeader>
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 pb-(--sheet-bottom-space) lg:max-w-4xl">
         {error && <ErrorAlert title="Não foi possível salvar o plano">{error}</ErrorAlert>}
+        {clientId && <p className="text-sm text-muted-foreground">As mudanças valem a partir do próximo dia que o paciente abrir.</p>}
         <div className="grid gap-5 lg:grid-cols-2 lg:gap-8">
           <div className="flex flex-col gap-5">
             <Field>

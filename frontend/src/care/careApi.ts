@@ -12,6 +12,7 @@ export type FollowUp = {
   summary: DiarySummary
   plannedItems: number
   followedItems: number
+  changedItems: number
   changes: DiaryEntry[]
 }
 
