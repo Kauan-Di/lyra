@@ -6,6 +6,7 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number]
 
 export const STORAGE_KEY = 'lyra-theme'
 export const DARK_QUERY = '(prefers-color-scheme: dark)'
+export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 export function isThemeChoice(value: string | null): value is ThemeChoice {
   return THEME_CHOICES.some((choice) => choice === value)
@@ -28,6 +29,11 @@ function applyTheme(choice: ThemeChoice) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', background))
 }
 
+function fade(change: () => void) {
+  if (!document.startViewTransition || window.matchMedia(REDUCED_MOTION_QUERY).matches) change()
+  else document.startViewTransition(change).ready.catch(() => {})
+}
+
 export function useTheme(): { choice: ThemeChoice; choose: (choice: ThemeChoice) => void } {
   const [choice, setChoice] = useState<ThemeChoice>(readThemeChoice)
 
@@ -42,7 +48,10 @@ export function useTheme(): { choice: ThemeChoice; choose: (choice: ThemeChoice)
 
   function choose(next: ThemeChoice) {
     localStorage.setItem(STORAGE_KEY, next)
-    setChoice(next)
+    fade(() => {
+      applyTheme(next)
+      setChoice(next)
+    })
   }
 
   return { choice, choose }

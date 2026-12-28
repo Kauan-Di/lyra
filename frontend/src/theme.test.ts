@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import indexHtml from '../index.html?raw'
 import themeScript from '../public/theme.js?raw'
 import { DARK_QUERY, isDark, readThemeChoice, STORAGE_KEY, useTheme } from './theme.ts'
-import { setSystemDark, systemListenerCount } from './mediaQueryTestSupport.ts'
+import { setReducedMotion, setSystemDark, systemListenerCount } from './mediaQueryTestSupport.ts'
 
 describe('isDark', () => {
   it('follows the system only when the choice is system', () => {
@@ -42,7 +42,40 @@ describe('the script that applies the theme before React', () => {
 describe('useTheme', () => {
   beforeEach(() => localStorage.clear())
 
-  afterEach(() => document.documentElement.classList.remove('dark'))
+  afterEach(() => {
+    document.documentElement.classList.remove('dark')
+    Reflect.deleteProperty(document, 'startViewTransition')
+  })
+
+  function fakeViewTransition() {
+    const start = vi.fn((change: () => void) => {
+      change()
+      return { ready: Promise.reject(new DOMException('Transition was skipped', 'AbortError')) }
+    })
+    Object.assign(document, { startViewTransition: start })
+    return start
+  }
+
+  it('fades from one theme to the other', () => {
+    const start = fakeViewTransition()
+    const { result } = renderHook(() => useTheme())
+
+    act(() => result.current.choose('dark'))
+
+    expect(start).toHaveBeenCalledOnce()
+    expect(document.documentElement).toHaveClass('dark')
+  })
+
+  it('changes at once for someone who asked for less motion', () => {
+    const start = fakeViewTransition()
+    setReducedMotion(true)
+    const { result } = renderHook(() => useTheme())
+
+    act(() => result.current.choose('dark'))
+
+    expect(start).not.toHaveBeenCalled()
+    expect(document.documentElement).toHaveClass('dark')
+  })
 
   it('follows the system while the choice is system', () => {
     renderHook(() => useTheme())
