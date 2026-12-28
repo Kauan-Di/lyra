@@ -374,6 +374,179 @@
         }
       }
     },
+    "/api/me/professional" : {
+      "get" : {
+        "tags" : [ "professional-profile-controller" ],
+        "operationId" : "find",
+        "responses" : {
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfessionalProfileResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "professional-profile-controller" ],
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfessionalProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfessionalProfileResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "professional-profile-controller" ],
+        "operationId" : "delete_1",
+        "responses" : {
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/me/picture" : {
       "get" : {
         "tags" : [ "profile-picture-controller" ],
@@ -2487,6 +2660,38 @@
           }
         }
       },
+      "ProfessionalProfileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "crn" : {
+            "type" : "string"
+          },
+          "crnRegion" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ProfessionalProfileResponse" : {
+        "type" : "object",
+        "properties" : {
+          "profile" : {
+            "$ref" : "#/components/schemas/ProfileJson"
+          }
+        }
+      },
+      "ProfileJson" : {
+        "type" : "object",
+        "properties" : {
+          "crn" : {
+            "type" : "string"
+          },
+          "crnRegion" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PlanFileAlternativeJson" : {
         "type" : "object",
         "properties" : {
@@ -2966,6 +3171,9 @@
               "$ref" : "#/components/schemas/ExportWeightJson"
             }
           },
+          "professional" : {
+            "$ref" : "#/components/schemas/ExportProfessionalJson"
+          },
           "measures" : {
             "type" : "array",
             "items" : {
@@ -3216,6 +3424,18 @@
           },
           "measure" : {
             "$ref" : "#/components/schemas/ExportMeasureJson"
+          }
+        }
+      },
+      "ExportProfessionalJson" : {
+        "type" : "object",
+        "properties" : {
+          "crn" : {
+            "type" : "string"
+          },
+          "crnRegion" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
