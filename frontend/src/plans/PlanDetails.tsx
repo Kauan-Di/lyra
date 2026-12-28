@@ -10,14 +10,12 @@ import { formatFullDate } from '../diary/dates.ts'
 import { formatGrams, formatKcal, formatQuantity } from '../foods/formatNutrients.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
 import { DeletePlanDialog, type PlanActionsProps } from './PlanActions.tsx'
-import { fetchPlan, type Plan } from './planApi.ts'
-import { formFromPlan, type AlternativeDraft, type MealDraft } from './planDraft.ts'
-import { dayTotals, mealTotals } from './planTotals.ts'
+import { fetchPlan, type Plan, type PlanMeal } from './planApi.ts'
+import { planDayTotals, planMealTotals } from './planTotals.ts'
 
 export function PlanDetails(actions: PlanActionsProps) {
   const { id, name, active } = actions.plan
   const { resource: plan, reload } = useAsyncResource(`plan:${id}`, (signal) => fetchPlan(id, signal))
-  const meals = plan.status === 'success' ? formFromPlan(plan.data).meals : []
 
   return (
     <>
@@ -47,10 +45,10 @@ export function PlanDetails(actions: PlanActionsProps) {
       )}
       {plan.status === 'success' && (
         <div className="flex animate-in flex-col gap-5 duration-300 fade-in motion-reduce:animate-none">
-          <DayTargets plan={plan.data} meals={meals} />
+          <DayTargets plan={plan.data} />
           <div className="columns-1 gap-4 xl:columns-2">
-            {meals.map((meal) => (
-              <MealView key={meal.key} meal={meal} />
+            {plan.data.meals.map((meal, index) => (
+              <MealView key={index} meal={meal} />
             ))}
           </div>
         </div>
@@ -90,9 +88,9 @@ function PlanMenu({ plan, isBusy, onDuplicate, isDownloading, onExport, onDelete
   )
 }
 
-function DayTargets({ plan, meals }: { plan: Plan; meals: MealDraft[] }) {
+function DayTargets({ plan }: { plan: Plan }) {
   const { kcal, protein, carbohydrate, fat } = plan.targets
-  const totals = dayTotals(meals)
+  const totals = planDayTotals(plan.meals)
   const targets = [
     { label: 'Calorias', value: formatKcal(kcal), note: totals && `As refeições somam ${formatKcal(totals.kcal)}` },
     { label: 'Proteína', value: formatGrams(protein) },
@@ -121,33 +119,29 @@ function DayTargets({ plan, meals }: { plan: Plan; meals: MealDraft[] }) {
   )
 }
 
-function quantityOf({ amount, unit, measure }: AlternativeDraft): string {
-  return formatQuantity({ amount: amount ?? 0, unit }, measure)
-}
-
-function MealView({ meal }: { meal: MealDraft }) {
-  const totals = mealTotals(meal)
+function MealView({ meal }: { meal: PlanMeal }) {
+  const totals = planMealTotals(meal)
 
   return (
     <Card className="mb-4 break-inside-avoid gap-2 px-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="truncate text-base font-semibold">{meal.name}</h2>
         <span className="shrink-0 text-muted-foreground tabular-nums">
-          {[meal.time, totals && formatKcal(totals.kcal)].filter(Boolean).join(' · ')}
+          {[meal.time?.slice(0, 5), totals && formatKcal(totals.kcal)].filter(Boolean).join(' · ')}
         </span>
       </div>
       {meal.notes && <p className="whitespace-pre-line text-muted-foreground">{meal.notes}</p>}
       <ul className="flex flex-col divide-y">
-        {meal.items.map((item) => (
-          <li key={item.key} className="flex flex-col gap-1 py-2">
+        {meal.items.map((item, index) => (
+          <li key={index} className="flex flex-col gap-1 py-2">
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-medium">{item.foodName}</span>
-              <span className="shrink-0 font-medium tabular-nums">{quantityOf(item)}</span>
+              <span className="shrink-0 font-medium tabular-nums">{formatQuantity(item.quantity, item.measure)}</span>
             </div>
-            {item.alternatives.map((alternative) => (
-              <div key={alternative.key} className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+            {item.alternatives.map((alternative, position) => (
+              <div key={position} className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
                 <span>ou {alternative.foodName}</span>
-                <span className="shrink-0 tabular-nums">{quantityOf(alternative)}</span>
+                <span className="shrink-0 tabular-nums">{formatQuantity(alternative.quantity, alternative.measure)}</span>
               </div>
             ))}
           </li>

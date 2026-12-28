@@ -138,6 +138,18 @@ describe('the plans on a wide screen', () => {
     expect(title.closest('.enter-from-right')).not.toBeNull()
   })
 
+  it('keeps the meal cards when the screen renders again', async () => {
+    setWide(true)
+    serveBoth()
+    window.history.replaceState(null, '', '#plano/plan-1')
+    const view = render(<PlansPage />)
+    const lunch = await screen.findByRole('heading', { name: 'Almoço' })
+
+    view.rerender(<PlansPage />)
+
+    expect(screen.getByRole('heading', { name: 'Almoço' })).toBe(lunch)
+  })
+
   it('opens the editor and offers the other actions in a menu', async () => {
     setWide(true)
     serveBoth()
