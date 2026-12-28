@@ -199,7 +199,7 @@ class ConnectorApiTest {
 
         String swapped = text(tool("replace_plan_item", item(planId, rice, ",\"newFoodId\":\"" + beans + "\",\"amount\":80")));
         assertThat(JsonPath.<String>read(swapped, "$.meals[0].items[0].foodId")).isEqualTo(beans);
-        assertThat(JsonPath.<java.util.List<?>>read(swapped, "$.meals[0].items[0].alternatives")).isEmpty();
+        assertThat(JsonPath.<java.util.List<String>>read(swapped, "$.meals[0].items[0].alternatives[*].foodId")).containsExactly(rice);
 
         String added = text(tool("add_plan_item", item(planId, rice, ",\"amount\":50")));
         assertThat(JsonPath.<java.util.List<?>>read(added, "$.meals[0].items")).hasSize(2);

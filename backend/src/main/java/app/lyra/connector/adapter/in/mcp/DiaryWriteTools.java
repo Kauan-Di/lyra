@@ -30,7 +30,8 @@ class DiaryWriteTools {
                                  @McpToolParam(description = "Food id to put in its place") String newFoodId,
                                  @McpToolParam(description = "Amount in the unit of the food: grams, milliliters or portions")
                                  BigDecimal amount) {
-        return ToolCalls.answer(() -> swap(ToolCalls.id(entryId), ToolCalls.id(newFoodId), amount));
+        return ToolCalls.write("swap_today_entry entry=" + entryId,
+                () -> swap(ToolCalls.id(entryId), ToolCalls.id(newFoodId), amount));
     }
 
     private DiaryTools.DayView swap(UUID entryId, UUID foodId, BigDecimal amount) {
