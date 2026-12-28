@@ -51,9 +51,9 @@ O CRN é declarado, não verificado. O risco é alguém se passar por nutricioni
 | **A. O plano é do cliente e o nutricionista escreve nele** | `diet_plan.user_id` continua sendo o cliente; uma coluna nova, `managed_by`, diz quem pode editar | Uma coluna e a regra de quem edita |
 | B. O plano é do nutricionista e o cliente o lê | Toda leitura de plano e de diário passa a olhar o vínculo | Muda as consultas existentes e exige copiar o plano ao encerrar |
 
-**Proposta: A.** O plano vivo sai de graça, porque é a mesma linha que o cliente lê. Diário, preenchimento do dia, offline e exportação não mudam. Ao encerrar o vínculo, `managed_by` fica nulo e o cliente continua com o plano como estava, agora editável.
+**Decidido: A**, como descrito na [ADR-043](../adr/043-live-plan.md). O plano guarda o vínculo pelo qual foi escrito (`care_link_id`), e não o nutricionista: ele é do nutricionista enquanto aquele vínculo estiver ativo, sem nada para desfazer quando termina.
 
-Com `managed_by` preenchido, o cliente não edita nem apaga o plano. Ele pode duplicar e ativar outro.
+Enquanto isso, o cliente não edita nem apaga o plano. Ele pode duplicar e ativar outro. O nutricionista vê e altera só os planos que escreveu pelo vínculo atual.
 
 ### 5.4 O que o "vivo" não alcança
 
@@ -78,7 +78,7 @@ Alimentos personalizados e medidas caseiras próprias são privados. Na primeira
 | `professional_profile` | `user_id`, `crn`, `crn_region`, `created_at` |
 | `care_invite` | `code_hash`, `nutritionist_id`, `expires_at`, `used_at` |
 | `care_link` | `nutritionist_id`, `client_id`, `accepted_at`, `ended_at`; um vínculo ativo por cliente |
-| `diet_plan` | coluna nova `managed_by`, nula, `on delete set null` |
+| `diet_plan` | coluna nova `care_link_id`, nula, `on delete set null` |
 
 Apagar a conta apaga o perfil, os convites e os vínculos. Se o nutricionista apaga a conta, o cliente fica com o plano.
 
