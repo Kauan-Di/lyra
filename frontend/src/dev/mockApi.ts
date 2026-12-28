@@ -1,3 +1,4 @@
+import type { Professional } from '../care/professionalApi.ts'
 import type { EntryChange, NewEntry, NewQuickEntry } from '../diary/diaryApi.ts'
 import type { Measure } from '../foods/foodApi.ts'
 import type { PlanRequest } from '../plans/planApi.ts'
@@ -32,7 +33,7 @@ type MockState = DiaryState & {
   signedIn: boolean
   weights: Weight[]
   customPicture?: string
-  professional?: unknown
+  professional?: Professional
 }
 
 function json(body: unknown, status = 200): Response {
@@ -81,7 +82,7 @@ export function createMockFetch(state: MockState): typeof fetch {
     }
     if (path === '/api/me') return json(state.customPicture ? { ...USER, pictureUrl: state.customPicture, hasCustomPicture: true } : USER)
     if (path === '/api/me/professional') {
-      if (method === 'PUT') state.professional = JSON.parse(String(init?.body))
+      if (method === 'PUT') state.professional = JSON.parse(String(init?.body)) as Professional
       if (method === 'DELETE') {
         state.professional = undefined
         return new Response(null, { status: 204 })
