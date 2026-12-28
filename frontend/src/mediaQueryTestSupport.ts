@@ -1,4 +1,4 @@
-import { DARK_QUERY as DARK } from './theme.ts'
+import { DARK_QUERY as DARK, REDUCED_MOTION_QUERY as REDUCED_MOTION } from './theme.ts'
 import { DESKTOP_QUERY as DESKTOP, WIDE_QUERY as WIDE } from './useIsDesktop.ts'
 
 const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>()
@@ -39,6 +39,11 @@ export function installFakeMatchMedia() {
 export function setSystemDark(dark: boolean) {
   matching.set(DARK, dark)
   notify(DARK)
+}
+
+export function setReducedMotion(reduced: boolean) {
+  matching.set(REDUCED_MOTION, reduced)
+  notify(REDUCED_MOTION)
 }
 
 export function setDesktop(desktop: boolean) {
