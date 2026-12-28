@@ -16,7 +16,8 @@ import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyn
 import { useHashDetail } from '../useHashTab.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { fetchClients } from './careApi.ts'
-import { ClientWeek, ClientWeights } from './ClientWeek.tsx'
+import { ClientWeek } from './ClientWeek.tsx'
+import { ClientWeights } from './ClientWeights.tsx'
 import { ConfirmButton } from './ConfirmButton.tsx'
 
 const OFFICE = '#consultorio'

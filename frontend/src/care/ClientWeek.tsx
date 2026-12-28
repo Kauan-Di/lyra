@@ -8,12 +8,10 @@ import type { DiaryEntry } from '../diary/diaryApi.ts'
 import { formatKcal, formatQuantity } from '../foods/formatNutrients.ts'
 import { datesOf, periodLabel, shiftPeriod, type Period } from '../summary/periods.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
-import type { Weight } from '../weight/weightApi.ts'
-import { formatChange, formatDate, formatKilograms } from '../weight/weightRules.ts'
-import { fetchClientWeights, fetchFollowUp, type FollowUp } from './careApi.ts'
+import { formatDate } from '../weight/weightRules.ts'
+import { fetchFollowUp, type FollowUp } from './careApi.ts'
 
 const SHOWN_CHANGES = 5
-const SHOWN_WEIGHTS = 6
 
 type Props = {
   clientId: string
@@ -124,51 +122,4 @@ function describe({ origin, foodName, quantity, measure, planned }: DiaryEntry):
   if (origin === 'SWAPPED') return `Trocou ${planned?.foodName} por ${foodName} (${amount})`
   if (origin === 'EXTRA') return `Comeu fora do plano: ${foodName} (${amount})`
   return `Mudou a quantidade de ${foodName}: ${amount}`
-}
-
-export function ClientWeights({ clientId }: { clientId: string }) {
-  const weights = useAsyncResource(`client-weights:${clientId}`, (signal) => fetchClientWeights(clientId, signal))
-
-  return (
-    <Card className="gap-2 px-4">
-      <h2 className="font-semibold">Peso</h2>
-      <ResourceGate
-        resource={weights.resource}
-        reload={weights.reload}
-        loadingLabel="Carregando o peso do paciente"
-        errorTitle="Não foi possível carregar o peso"
-      >
-        {(data) => <Weights weights={data} />}
-      </ResourceGate>
-    </Card>
-  )
-}
-
-function Weights({ weights }: { weights: Weight[] }) {
-  if (weights.length === 0) return <p className="text-muted-foreground">Nenhum peso desde o começo do acompanhamento.</p>
-  const latest = weights[weights.length - 1]
-
-  return (
-    <>
-      <p className="flex items-baseline gap-2">
-        <span className="text-2xl font-semibold tracking-tight tabular-nums">{formatKilograms(latest.kilograms)}</span>
-        {weights.length > 1 && (
-          <span className="text-muted-foreground tabular-nums">
-            {formatChange(latest.kilograms - weights[0].kilograms)} kg desde o começo
-          </span>
-        )}
-      </p>
-      <ul aria-label="Últimos pesos" className="flex flex-col divide-y">
-        {weights
-          .slice(-SHOWN_WEIGHTS)
-          .reverse()
-          .map((weight) => (
-            <li key={weight.date} className="flex justify-between gap-3 py-1.5">
-              <span className="text-muted-foreground first-letter:uppercase">{formatDate(weight.date)}</span>
-              <span className="font-medium tabular-nums">{formatKilograms(weight.kilograms)}</span>
-            </li>
-          ))}
-      </ul>
-    </>
-  )
 }

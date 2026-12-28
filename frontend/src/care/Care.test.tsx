@@ -324,7 +324,22 @@ describe('the follow-up of a client', () => {
     expect(screen.getByText('6 de 8 itens do plano')).toBeInTheDocument()
     expect(screen.getByText('3 de 7')).toBeInTheDocument()
     expect(screen.getByText('Trocou Arroz por Batata (200g)')).toBeInTheDocument()
-    expect(await screen.findByText('-1,5 kg desde o começo')).toBeInTheDocument()
+    expect(await screen.findByText('Peso, média de 7 dias')).toBeInTheDocument()
+    expect(screen.getByText('-1,5 kg')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Pesos' })).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('shows the weight of the day under the pointer', async () => {
+    serveWeek()
+    openAt('#consultorio/client-1')
+    const chart = await screen.findByTestId('weight-chart')
+    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 96))
+
+    fireEvent.pointerMove(chart, { clientX: 5, pointerType: 'mouse' })
+    expect(chart).toHaveTextContent('2 dezPeso82 kgMédia82 kg')
+
+    fireEvent.pointerLeave(chart, { pointerType: 'mouse' })
+    expect(chart.textContent).toBe('')
   })
 
   it('asks for the week before when the arrow is pressed', async () => {
