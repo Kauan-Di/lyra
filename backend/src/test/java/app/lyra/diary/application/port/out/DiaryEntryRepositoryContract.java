@@ -372,18 +372,43 @@ public interface DiaryEntryRepositoryContract {
     }
 
     @Test
-    default void findsTheLastDateOnWhichEachUserAteSomething() {
+    default void findsTheLastDateOnWhichEachUserAnswered() {
         UUID foodId = savedFoodId();
-        repository().save(owner(), entry(DATE.minusDays(1), "Almoço", "100", nutrients(null, null)));
         repository().save(owner(), entry(DATE, "Almoço", "100", nutrients(null, null)));
-        repository().save(owner(), planEntry(DATE.plusDays(1), "Almoço", foodId, foodId, 0, "150"));
-        repository().save(owner(), planEntry(DATE.plusDays(2), "Almoço", foodId, foodId, 0, "0").withEaten(true));
-        repository().save(owner(), entry(DATE.plusDays(4), "Almoço", "100", nutrients(null, null)));
+        repository().save(owner(), entry(DATE.plusDays(1), "Almoço", "100", nutrients(null, null)));
+        repository().save(owner(), entry(DATE.plusDays(3), "Almoço", "100", nutrients(null, null)));
         repository().save(otherOwner(), planEntry(DATE, "Almoço", foodId, foodId, 0, "150"));
 
-        assertThat(repository().findLastEatenDates(List.of(owner(), otherOwner()), DATE.plusDays(3)))
-                .containsOnly(Map.entry(owner(), DATE));
-        assertThat(repository().findLastEatenDates(List.of(), DATE)).isEmpty();
+        assertThat(repository().findLastAnsweredDates(List.of(owner(), otherOwner()), DATE.plusDays(2)))
+                .containsOnly(Map.entry(owner(), DATE.plusDays(1)));
+        assertThat(repository().findLastAnsweredDates(List.of(), DATE)).isEmpty();
+    }
+
+    @Test
+    default void agreesWithTheDomainAboutWhichEntriesAreAnswered() {
+        UUID foodId = savedFoodId();
+        UUID otherFoodId = savedFoodId();
+        List<DiaryEntry> everyKind = List.of(
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "150"),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "150").withEaten(true),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "200"),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "200").withEaten(true),
+                planEntry(DATE, "Almoço", otherFoodId, foodId, 0, "150"),
+                planEntry(DATE, "Almoço", otherFoodId, foodId, 0, "150").withEaten(true),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "0"),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "0").withEaten(true),
+                entry(DATE, "Lanche", "50", nutrients(null, null)),
+                entry(DATE, "Lanche", "50", nutrients(null, null)).withEaten(false));
+
+        for (DiaryEntry entry : everyKind) {
+            repository().save(owner(), entry);
+
+            assertThat(repository().findLastAnsweredDates(List.of(owner()), DATE).containsKey(owner()))
+                    .as("%s, eaten: %s", entry.origin(), entry.isEaten())
+                    .isEqualTo(entry.isAnswered());
+
+            repository().deleteById(owner(), entry.getId());
+        }
     }
 
     @Test

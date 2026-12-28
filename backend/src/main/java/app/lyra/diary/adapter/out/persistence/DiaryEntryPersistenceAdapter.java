@@ -110,10 +110,10 @@ class DiaryEntryPersistenceAdapter implements DiaryEntryRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public Map<UserId, LocalDate> findLastEatenDates(List<UserId> users, LocalDate to) {
+    public Map<UserId, LocalDate> findLastAnsweredDates(List<UserId> users, LocalDate to) {
         return entityManager
                 .createQuery("select e.userId, max(e.entryDate) from DiaryEntryJpaEntity e where e.userId in :users"
-                        + " and e.entryDate <= :to and e.eaten = true and e.quantityAmount > 0 group by e.userId", Object[].class)
+                        + " and e.entryDate <= :to and (e.eaten = true or e.quantityAmount = 0) group by e.userId", Object[].class)
                 .setParameter("users", idsOf(users))
                 .setParameter("to", to)
                 .getResultStream()

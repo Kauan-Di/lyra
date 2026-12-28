@@ -146,6 +146,10 @@ public class DiaryEntry {
         return Origin.PLANNED;
     }
 
+    public boolean isAnswered() {
+        return eaten || origin() == Origin.SKIPPED;
+    }
+
     public Macros macros() {
         return macrosOf(nutrients, foodReference, quantity);
     }

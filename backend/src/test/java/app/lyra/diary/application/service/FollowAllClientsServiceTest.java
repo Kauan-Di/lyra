@@ -75,6 +75,19 @@ class FollowAllClientsServiceTest {
     }
 
     @Test
+    void aDayOnWhichEverythingWasSkippedIsARecordWithoutAdherence() {
+        link(nutritionist, client, 30, null);
+        repository.save(client, DiaryEntry.fromPlan(RICE, today.minusDays(1), "Almoço", PORTION, 0, false)
+                .withQuantity(new Quantity(BigDecimal.ZERO, MeasurementUnit.GRAM), null));
+
+        ClientFollowUp found = service.followAll(nutritionist).getFirst();
+
+        assertThat(found.lastLoggedDate()).contains(today.minusDays(1));
+        assertThat(found.lastWeek().plannedItems()).isEqualTo(1);
+        assertThat(found.lastWeek().followedItems()).isZero();
+    }
+
+    @Test
     void showsNothingFromBeforeTheLink() {
         link(nutritionist, client, 2, null);
         plan(client, 3, 0, true);

@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,14 +38,16 @@ class FollowAllClientsService implements FollowAllClientsUseCase {
         LocalDate from = today.minusDays(DAYS);
         LocalDate to = today.minusDays(1);
         Map<UserId, List<DiaryEntry>> entries = diaryEntryRepository.findBetweenByUser(clients, from, to);
-        Map<UserId, LocalDate> lastDates = diaryEntryRepository.findLastEatenDates(clients, today);
+        Map<UserId, LocalDate> lastDates = diaryEntryRepository.findLastAnsweredDates(clients, today);
 
-        return links.stream().map(link -> {
+        List<ClientFollowUp> followUps = new ArrayList<>();
+        for (CareLink link : links) {
             UserId client = link.clientId();
             LocalDate since = AppCalendar.dateOf(link.acceptedAt());
             DiarySummary week = new DiarySummary(from, to, DiaryDay.byDate(entries.getOrDefault(client, List.of())));
             Optional<LocalDate> lastDate = Optional.ofNullable(lastDates.get(client)).filter(date -> !date.isBefore(since));
-            return new ClientFollowUp(client, FollowUp.of(since, today, week), lastDate);
-        }).toList();
+            followUps.add(new ClientFollowUp(client, FollowUp.of(since, today, week), lastDate));
+        }
+        return followUps;
     }
 }

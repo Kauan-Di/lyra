@@ -26,7 +26,7 @@ Opção 1. A opção 2 cria uma dependência circular entre os dois módulos e d
 
 - A rota devolve, para cada paciente com vínculo ativo, `clientId`, `plannedItems`, `followedItems` e `lastLoggedDate`.
 - `plannedItems` e `followedItems` vêm do `FollowUp` da [ADR-044](044-client-follow-up.md), nos sete dias anteriores a hoje.
-- `lastLoggedDate` é o último dia, até hoje, com algum item marcado como comido e não pulado. Sem nenhum desde o vínculo, é `null`.
+- `lastLoggedDate` é o último dia, até hoje, com algum item comido ou pulado, a mesma regra que faz um dia contar na adesão. Sem nenhum desde o vínculo, é `null`.
 - Nada anterior ao dia do aceite entra.
 - O banco recebe três consultas, qualquer que seja o número de pacientes: vínculos, itens da semana e último dia.
 - A tela separa quem precisa de atenção: três dias ou mais sem registro, contados do vínculo quando não há nenhum, ou adesão abaixo de 70%. Os dois limites ficam no frontend, em `clientAttention.ts`.
@@ -37,5 +37,6 @@ Opção 1. A opção 2 cria uma dependência circular entre os dois módulos e d
 - Bom: `GET /api/care/clients` não muda, e a lista aparece mesmo quando a adesão não carrega.
 - Ruim: a tela faz duas chamadas e junta as respostas pelo `clientId`.
 - Ruim: a porcentagem da lista cobre os últimos sete dias, e a da página do paciente cobre a semana do calendário. As duas podem ser diferentes.
-- Ruim: a consulta do último dia repete em JPQL o que conta como dia marcado. O teste de contrato do repositório cobre essa regra.
+- Ruim: a consulta do último dia repete em JPQL a regra de `DiaryEntry.isAnswered`. O teste de contrato do repositório compara as duas para cada tipo de item.
+- Neutro: um dia só com itens pulados conta como registro na lista, mas não em "Dias marcados" na página do paciente, que segue a [ADR-030](030-diary-summary.md).
 - Neutro: os limites de atenção são iguais para todos os pacientes.

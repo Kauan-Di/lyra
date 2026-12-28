@@ -25,7 +25,7 @@ public interface DiaryEntryRepository {
 
     Map<UserId, List<DiaryEntry>> findBetweenByUser(List<UserId> users, LocalDate from, LocalDate to);
 
-    Map<UserId, LocalDate> findLastEatenDates(List<UserId> users, LocalDate to);
+    Map<UserId, LocalDate> findLastAnsweredDates(List<UserId> users, LocalDate to);
 
     List<DiaryEntry> findAll(UserId user);
 

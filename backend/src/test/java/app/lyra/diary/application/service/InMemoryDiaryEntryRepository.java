@@ -2,7 +2,6 @@ package app.lyra.diary.application.service;
 
 import app.lyra.diary.application.port.out.DiaryEntryRepository;
 import app.lyra.diary.domain.DiaryEntry;
-import app.lyra.diary.domain.Origin;
 import app.lyra.shared.domain.UserId;
 
 import java.time.LocalDate;
@@ -75,11 +74,11 @@ class InMemoryDiaryEntryRepository implements DiaryEntryRepository {
     }
 
     @Override
-    public Map<UserId, LocalDate> findLastEatenDates(List<UserId> users, LocalDate to) {
+    public Map<UserId, LocalDate> findLastAnsweredDates(List<UserId> users, LocalDate to) {
         Map<UserId, LocalDate> dates = new HashMap<>();
         for (UserId user : users) {
             findAll(user).stream()
-                    .filter(entry -> entry.isEaten() && entry.origin() != Origin.SKIPPED && !entry.getDate().isAfter(to))
+                    .filter(entry -> entry.isAnswered() && !entry.getDate().isAfter(to))
                     .forEach(entry -> dates.put(user, entry.getDate()));
         }
         return dates;
