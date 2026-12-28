@@ -163,6 +163,19 @@ describe('the plans on a wide screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(await screen.findByRole('form', { name: 'Plano' })).toBeInTheDocument()
   })
+
+  it('shows the name of a meal and its time only when asked to edit them', async () => {
+    setWide(true)
+    serveBoth()
+    await openPlan('Bulking', 'plan-2')
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    expect(within(form).queryByLabelText('Refeição 1')).not.toBeInTheDocument()
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Editar nome e horário de Ceia' }))
+
+    expect(within(form).getByLabelText('Refeição 1')).toHaveValue('Ceia')
+  })
 })
 
 describe('the plan editor', () => {
@@ -508,4 +521,23 @@ describe('exporting and importing a plan', () => {
     expect(await within(form).findByText('There is no TACO food with the number 9999')).toBeInTheDocument()
     expect(within(form).getByLabelText('Ou cole o texto do plano')).toHaveValue('{"version": 1}')
   })
+})
+
+describe('the plan editor on a wide screen', () => {
+  it('says what is missing only after trying to save', async () => {
+    setWide(true)
+    serve([])
+    render(<PlansPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Novo plano' }))
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    expect(within(form).queryByRole('list', { name: 'O que falta' })).not.toBeInTheDocument()
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Salvar plano' }))
+
+    expect(within(form).getByRole('list', { name: 'O que falta' })).toHaveTextContent('Dê um nome ao plano')
+    expect(within(form).getByLabelText('Nome do plano')).toHaveAttribute('aria-invalid', 'true')
+    expect(within(form).getByLabelText('Calorias (kcal)')).toHaveAttribute('aria-invalid', 'true')
+    expect(calls('/api/plans', 'POST')).toHaveLength(0)
+  })
+
 })

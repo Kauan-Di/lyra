@@ -1,9 +1,10 @@
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { unitLabels } from '../foods/formatNutrients.ts'
+import { formatKcal, unitLabels } from '../foods/formatNutrients.ts'
 import { MeasurePicker } from '../foods/MeasurePicker.tsx'
 import { MeasureWeight } from '../foods/MeasureWeight.tsx'
+import { scaleMacros } from '../foods/scaleMacros.ts'
 import { useMeasuredAmount } from '../foods/useMeasuredAmount.ts'
 import type { AlternativeDraft } from './planDraft.ts'
 
@@ -19,14 +20,16 @@ export function AmountRow({ draft, prefix, onChange, onRemove }: AmountRowProps)
     onChange({ amount, measure }),
   )
   const label = measure ? measure.pluralName : unitLabels[draft.unit]
+  const { nutrients, referenceAmount } = draft
+  const kcal = nutrients && referenceAmount ? scaleMacros(nutrients, referenceAmount.amount, amount ?? 0).kcal : null
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex basis-full items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+      <div className="flex basis-full items-center gap-2 lg:contents">
         <p className="min-w-0 flex-1 text-sm">
           {prefix && <span className="mr-2 text-xs text-muted-foreground">{prefix}</span>}
           {draft.foodName}
         </p>
-        <Button type="button" variant="ghost" size="icon-lg" aria-label={`Remover ${draft.foodName}`} onClick={onRemove}>
+        <Button type="button" variant="ghost" size="icon-lg" className="lg:order-last" aria-label={`Remover ${draft.foodName}`} onClick={onRemove}>
           <X aria-hidden />
         </Button>
       </div>
@@ -48,7 +51,10 @@ export function AmountRow({ draft, prefix, onChange, onRemove }: AmountRowProps)
         value={measure}
         onChange={changeMeasure}
       />
-      <MeasureWeight amount={amount} unit={draft.unit} measure={measure} />
+      <div className="lg:w-28 lg:shrink-0 lg:text-right">
+        <MeasureWeight amount={amount} unit={draft.unit} measure={measure} />
+        {kcal !== null && <p className="hidden text-xs text-muted-foreground tabular-nums lg:block">{formatKcal(kcal)}</p>}
+      </div>
     </div>
   )
 }

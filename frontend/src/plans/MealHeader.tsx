@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -9,10 +9,11 @@ type Props = {
   count: number
   isOpen: boolean
   onToggle: () => void
+  onRename?: () => void
   onMove: (step: -1 | 1) => void
 }
 
-export function MealHeader({ label, summary, position, count, isOpen, onToggle, onMove }: Props) {
+export function MealHeader({ label, summary, position, count, isOpen, onToggle, onRename, onMove }: Props) {
   return (
     <div className="flex items-center gap-1">
       <button
@@ -27,6 +28,11 @@ export function MealHeader({ label, summary, position, count, isOpen, onToggle, 
           <span className="text-xs text-muted-foreground tabular-nums">{summary}</span>
         </span>
       </button>
+      {isOpen && onRename && (
+        <Button type="button" variant="ghost" size="icon" aria-label={`Editar nome e horário de ${label}`} onClick={onRename}>
+          <Pencil aria-hidden />
+        </Button>
+      )}
       {count > 1 && (
         <>
           <Button type="button" variant="ghost" size="icon" aria-label={`Subir ${label}`} disabled={position === 1} onClick={() => onMove(-1)}>

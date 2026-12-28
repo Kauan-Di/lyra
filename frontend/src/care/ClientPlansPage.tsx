@@ -147,7 +147,7 @@ export function ClientPlansPage({ clientId, pickedWeek, onWeekChange }: Props) {
           </ResourceGate>
         </>
       )}
-      <PlanEditor clientId={clientId} target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
+      <PlanEditor clientId={clientId} clientName={client?.name} target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
     </div>
   )
 }

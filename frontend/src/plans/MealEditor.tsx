@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Plus, Trash2 } from 'lucide-react'
+import { Copy, NotebookPen, Plus, Trash2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,7 @@ import { MealHeader } from './MealHeader.tsx'
 import { newKey, type AlternativeDraft, type ItemDraft, type MealDraft } from './planDraft.ts'
 import { mealTotals } from './planTotals.ts'
 import { TimeSelect } from './TimeSelect.tsx'
+import { useIsWide } from '../useIsDesktop.ts'
 
 type Props = {
   meal: MealDraft
@@ -52,6 +53,11 @@ function draftOf(food: Food): AlternativeDraft {
 export function MealEditor({ meal, position, count, onChange, onRemove, onDuplicate, onMove, sharedFoodsOnly }: Props) {
   const [isOpen, setIsOpen] = useState(() => count === 1 || meal.items.length === 0)
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
+  const isWide = useIsWide()
+  const [isRenaming, setIsRenaming] = useState(() => meal.name.trim() === '')
+  const [isNoting, setIsNoting] = useState(false)
+  const showsName = !isWide || isRenaming
+  const showsNotes = !isWide || isNoting || meal.notes !== ''
   const label = meal.name.trim() || `Refeição ${position}`
   const totals = mealTotals(meal)
   const summary = [meal.time, meal.items.length === 1 ? '1 alimento' : `${meal.items.length} alimentos`, totals && formatKcal(totals.kcal)]
@@ -87,6 +93,19 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
     updateItem(itemKey, (item) => ({ ...item, alternatives: item.alternatives.filter((alternative) => alternative.key !== key) }))
   }
 
+  const picker = pickingFor && (
+    <div className="flex flex-col gap-2">
+      {pickingFor !== 'item' && <p className="text-sm text-muted-foreground">Substituição de {pickingFor.foodName}</p>}
+      <FoodPicker
+        onSelect={addFood}
+        whenEmpty={<p className="text-sm text-muted-foreground">Nenhum alimento encontrado.</p>}
+        backLabel="Cancelar"
+        sharedOnly={sharedFoodsOnly}
+        onBack={() => setPickingFor(null)}
+      />
+    </div>
+  )
+
   return (
     <Card className="gap-0 px-4">
       <MealHeader
@@ -97,10 +116,11 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
         isOpen={isOpen}
         onToggle={() => setIsOpen(!isOpen)}
         onMove={onMove}
+        onRename={showsName ? undefined : () => setIsRenaming(true)}
       />
       <Reveal open={isOpen}>
         <div className="flex flex-col gap-3 px-0.5 pt-3 pb-0.5">
-          <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+          {showsName && <div className="grid grid-cols-[1fr_auto] items-end gap-3">
             <Field>
               <FieldLabel htmlFor={`meal-name-${meal.key}`}>Refeição {position}</FieldLabel>
               <Input
@@ -117,7 +137,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
               <FieldLabel htmlFor={`meal-time-${meal.key}`}>Horário</FieldLabel>
               <TimeSelect id={`meal-time-${meal.key}`} value={meal.time} onChange={(time) => onChange((current) => ({ ...current, time }))} />
             </Field>
-          </div>
+          </div>}
           {meal.items.length > 0 && (
             <ul className="flex flex-col divide-y rounded-lg border">
               {meal.items.map((item) => (
@@ -155,7 +175,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
               ))}
             </ul>
           )}
-          <Field>
+          {showsNotes && <Field>
             <FieldLabel htmlFor={`meal-notes-${meal.key}`}>Observações</FieldLabel>
             <Textarea
               id={`meal-notes-${meal.key}`}
@@ -167,26 +187,21 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
                 onChange((current) => ({ ...current, notes }))
               }}
             />
-          </Field>
+          </Field>}
           {pickingFor ? (
-            <div className="flex flex-col gap-2">
-              {pickingFor !== 'item' && (
-                <p className="text-sm text-muted-foreground">Substituição de {pickingFor.foodName}</p>
-              )}
-              <FoodPicker
-                onSelect={addFood}
-                whenEmpty={<p className="text-sm text-muted-foreground">Nenhum alimento encontrado.</p>}
-                backLabel="Cancelar"
-                sharedOnly={sharedFoodsOnly}
-                onBack={() => setPickingFor(null)}
-              />
-            </div>
+            picker
           ) : (
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" onClick={() => setPickingFor('item')}>
                 <Plus aria-hidden />
                 Adicionar alimento
               </Button>
+              {!showsNotes && (
+                <Button type="button" variant="ghost" onClick={() => setIsNoting(true)}>
+                  <NotebookPen aria-hidden />
+                  Observação
+                </Button>
+              )}
               <Button type="button" variant="ghost" onClick={onDuplicate}>
                 <Copy aria-hidden />
                 Duplicar
