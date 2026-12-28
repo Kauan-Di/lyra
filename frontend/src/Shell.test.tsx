@@ -13,6 +13,7 @@ beforeEach(() => {
     if (path === '/api/me' && init?.method === 'DELETE') return new Response(null, { status: 204 })
     if (path === '/api/me') return jsonResponse(USER)
     if (path === '/api/me/export') return new Response('{}')
+    if (path === '/api/me/professional') return jsonResponse({ profile: null })
     return jsonResponse([])
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -237,6 +238,87 @@ describe('the account menu on a desktop', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Excluir para sempre' }))
 
     await waitFor(() => expect(calls('/api/me', 'DELETE')).toHaveLength(1))
+  })
+})
+
+describe('the professional mode', () => {
+  function serveProfessional(profile: unknown) {
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === '/api/me') return jsonResponse(USER)
+      if (path === '/api/me/professional') {
+        return jsonResponse({ profile: init?.method === 'PUT' ? JSON.parse(String(init.body)) : profile })
+      }
+      return jsonResponse([])
+    })
+  }
+
+  it('shows the office only to a professional', async () => {
+    setDesktop(true)
+    serveProfessional({ crn: '123', crnRegion: 3 })
+    window.history.replaceState(null, '', '/#consultorio')
+    render(<App />)
+
+    expect(await screen.findByText('Nenhum paciente ainda')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Consultório' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('link', { name: 'Pacientes' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Registrar alimento' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Peso' })).not.toBeInTheDocument()
+  })
+
+  it('has no area switch for someone who is not a professional', async () => {
+    setDesktop(true)
+    serveProfessional(null)
+    render(<App />)
+    await screen.findByRole('navigation', { name: 'Principal' })
+
+    expect(screen.queryByRole('navigation', { name: 'Áreas' })).not.toBeInTheDocument()
+  })
+
+  it('fills the form with the saved data when the page is opened directly', async () => {
+    serveProfessional({ crn: '123', crnRegion: 3 })
+    window.history.replaceState(null, '', '/#perfil/profissional')
+    render(<App />)
+
+    expect(await screen.findByLabelText('Número do CRN')).toHaveValue('123')
+  })
+
+  it('offers to try again instead of hiding the mode when the profile cannot be loaded', async () => {
+    let fails = true
+    fetchMock.mockImplementation(async (url) => {
+      const path = String(url)
+      if (path === '/api/me') return jsonResponse(USER)
+      if (path === '/api/me/professional') {
+        return fails ? new Response(null, { status: 500 }) : jsonResponse({ profile: { crn: '123', crnRegion: 3 } })
+      }
+      return jsonResponse([])
+    })
+    window.history.replaceState(null, '', '/#consultorio')
+    render(<App />)
+    expect(await screen.findByText('Não foi possível carregar o perfil profissional')).toBeInTheDocument()
+    expect(screen.queryByText('Modo profissional desativado')).not.toBeInTheDocument()
+
+    fails = false
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByText('Nenhum paciente ainda')).toBeInTheDocument()
+  })
+
+  it('turns the mode on from the profile with the CRN', async () => {
+    serveProfessional(null)
+    window.history.replaceState(null, '', '/#perfil/profissional')
+    render(<App />)
+    const form = await screen.findByRole('form', { name: 'Dados profissionais' })
+    const activate = within(form).getByRole('button', { name: 'Ativar modo profissional' })
+    expect(activate).toBeDisabled()
+
+    fireEvent.keyDown(within(form).getByRole('combobox', { name: 'Região do CRN' }), { key: 'ArrowDown' })
+    fireEvent.click(await screen.findByRole('option', { name: 'CRN-3' }))
+    fireEvent.change(within(form).getByLabelText('Número do CRN'), { target: { value: '123' } })
+    fireEvent.click(activate)
+
+    expect(await screen.findByText('Modo profissional ativo: CRN-3 123')).toBeInTheDocument()
+    expect(JSON.parse(String(calls('/api/me/professional', 'PUT')[0][1]?.body))).toEqual({ crn: '123', crnRegion: 3 })
   })
 })
 

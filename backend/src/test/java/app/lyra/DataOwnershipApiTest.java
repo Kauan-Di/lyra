@@ -159,6 +159,19 @@ class DataOwnershipApiTest {
     }
 
     @Test
+    void theProfessionalProfileOfAnotherUserIsNeitherReadNorRemoved() throws Exception {
+        perform(ana, put("/api/me/professional").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"crn\": \"123\", \"crnRegion\": 3}"))
+                .andExpect(status().isOk());
+
+        perform(bruno, get("/api/me/professional")).andExpect(jsonPath("$.profile").isEmpty());
+        perform(bruno, delete("/api/me/professional")).andExpect(status().isNoContent());
+
+        perform(ana, get("/api/me/professional")).andExpect(jsonPath("$.profile.crn").value("123"));
+        perform(ana, get("/api/me/export")).andExpect(jsonPath("$.professional.crnRegion").value(3));
+    }
+
+    @Test
     void fillingTheDayUsesOnlyThePlanOfWhoAsks() throws Exception {
         perform(bruno, post(DAY + "/plan")).andExpect(status().isNotFound());
 

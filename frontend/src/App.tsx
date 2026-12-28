@@ -3,6 +3,9 @@ import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Spinner } from '@/components/ui/spinner'
+import { ClientsPage } from './care/ClientsPage.tsx'
+import { ProfessionalGate } from './care/ProfessionalGate.tsx'
+import { professionalOf, useProfessional } from './care/useProfessional.ts'
 import { TodayPage } from './diary/TodayPage.tsx'
 import { useOpenDayPage } from './diary/useDayPage.ts'
 import { AppSidebar, BottomNav } from './Navigation.tsx'
@@ -33,6 +36,7 @@ function App() {
   const isOnline = useOnline()
   const isWide = useIsWide()
   const [sidebarChoice, setSidebarChoice] = useState(savedSidebarChoice)
+  const professional = useProfessional(session.status === 'signed-in')
 
   if (session.status === 'loading') {
     return (
@@ -58,6 +62,7 @@ function App() {
       {isDesktop ? (
         <AppSidebar
           tab={tab}
+          isProfessional={professionalOf(professional) !== null}
           user={session.user}
           theme={theme.choice}
           onThemeChange={theme.choose}
@@ -78,6 +83,9 @@ function App() {
           {tab === 'resumo' && <SummaryPage />}
           {tab === 'plano' && <PlansPage />}
           {tab === 'peso' && <WeightPage />}
+          {tab === 'consultorio' && (
+            <ProfessionalGate state={professional}>{(profile) => <ClientsPage professional={profile} />}</ProfessionalGate>
+          )}
           {tab === 'perfil' && (
             <ProfilePage
               user={session.user}
@@ -86,6 +94,7 @@ function App() {
               refreshUser={refreshUser}
               signOut={signOut}
               deleteAccount={deleteAccount}
+              professional={professional}
             />
           )}
         </div>

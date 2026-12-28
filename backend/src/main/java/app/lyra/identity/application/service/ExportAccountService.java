@@ -1,5 +1,6 @@
 package app.lyra.identity.application.service;
 
+import app.lyra.care.application.port.in.FindProfessionalProfileUseCase;
 import app.lyra.diary.application.port.in.ListDiaryEntriesUseCase;
 import app.lyra.food.application.port.in.ListCustomFoodsUseCase;
 import app.lyra.food.application.port.in.ListOwnMeasuresUseCase;
@@ -25,6 +26,7 @@ class ExportAccountService implements ExportAccountUseCase {
     private final ListPlansUseCase listPlans;
     private final ListDiaryEntriesUseCase listDiaryEntries;
     private final ListWeightsUseCase listWeights;
+    private final FindProfessionalProfileUseCase findProfessionalProfile;
 
     @Override
     public AccountExport export(UserId userId) {
@@ -36,6 +38,7 @@ class ExportAccountService implements ExportAccountUseCase {
                 listOwnMeasures.listOwnMeasures(userId),
                 listPlans.listPlans(userId),
                 listDiaryEntries.listEntries(userId),
-                listWeights.listWeights(userId));
+                listWeights.listWeights(userId),
+                findProfessionalProfile.findProfile(userId));
     }
 }
