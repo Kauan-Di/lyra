@@ -78,6 +78,9 @@ Segunda entrega, escrita:
 | Mudar item do plano | Troca, acrescenta ou remove um item de uma refeição, mantendo o resto |
 | Trocar item de hoje | Troca o alimento de uma entrada do dia de hoje |
 
+- As ferramentas de escrita recebem a quantidade na unidade do alimento (grama, mililitro ou porção). Um item novo entra sem medida caseira.
+- Trocar o alimento de um item mantém as substituições dele, menos a que for o próprio alimento novo.
+- As mudanças de item são feitas uma de cada vez, porque o Claude pode chamar duas ferramentas ao mesmo tempo e uma apagaria a outra.
 - As datas seguem o fuso `America/Sao_Paulo`.
 - Ler nunca preenche um dia ([ADR-011](011-diet-plan-and-diary-from-plan.md)).
 - As ferramentas de escrita se declaram como escrita, para o app do Claude poder pedir aprovação. Essa aprovação é uma configuração do Claude, o servidor não a garante.
