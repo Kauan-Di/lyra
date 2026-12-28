@@ -2,7 +2,7 @@
 	tls /certs/origin.pem /certs/origin.key
 	encode zstd gzip
 
-	@backend path /api/* /oauth2/* /login/*
+	@backend path /api/* /oauth2/* /login/* /mcp /mcp/*
 	handle @backend {
 		request_body {
 			max_size 1MB
