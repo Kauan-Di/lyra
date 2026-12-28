@@ -23,9 +23,10 @@ class ClientPlansServiceTest {
     private final InMemoryPlanRepository repository = new InMemoryPlanRepository();
     private final FakeCareAccess care = new FakeCareAccess();
     private final PlanFoodChecker checker = new PlanFoodChecker((userId, ids) -> Map.of(RICE.getId(), RICE), PlanTestData.NO_MEASURES);
-    private final ClientPlansService service = new ClientPlansService(repository, checker, new PlanActivation(repository), care);
-    private final ReplacePlanService ownReplace = new ReplacePlanService(repository, checker, care);
-    private final DeletePlanService ownDelete = new DeletePlanService(repository, care);
+    private final PlanWriter writer = new PlanWriter(repository, checker, care);
+    private final ClientPlansService service = new ClientPlansService(repository, writer, new PlanActivation(repository), care);
+    private final ReplacePlanService ownReplace = new ReplacePlanService(repository, writer);
+    private final DeletePlanService ownDelete = new DeletePlanService(repository, writer);
 
     private DietPlan written(String name) {
         return service.create(nutritionist, client, name, targets(), lunchAndDinner(), null);

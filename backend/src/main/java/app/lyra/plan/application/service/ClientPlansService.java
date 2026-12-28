@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 class ClientPlansService implements ClientPlansUseCase {
 
     private final PlanRepository planRepository;
-    private final PlanFoodChecker foodChecker;
+    private final PlanWriter writer;
     private final PlanActivation activation;
     private final CareAccessUseCase careAccess;
 
@@ -43,9 +43,8 @@ class ClientPlansService implements ClientPlansUseCase {
         planRepository.lockPlanChanges(clientId);
         boolean isFirst = list(nutritionistId, clientId).isEmpty();
         DietPlan plan = DietPlan.create(name, targets, meals).withPeriod(period).managedThrough(link);
-        DietPlan checked = foodChecker.checked(clientId, plan, foodId -> List.of());
-        planRepository.save(clientId, checked);
-        return isFirst ? activation.activate(clientId, checked) : checked;
+        DietPlan written = writer.write(clientId, plan, foodId -> List.of());
+        return isFirst ? activation.activate(clientId, written) : written;
     }
 
     @Override
@@ -55,10 +54,7 @@ class ClientPlansService implements ClientPlansUseCase {
         UUID link = careAccess.requireLink(nutritionistId, clientId);
         planRepository.lockPlanChanges(clientId);
         DietPlan plan = managed(link, clientId, planId);
-        DietPlan changed = foodChecker.checked(clientId, plan.withContent(name, targets, meals).withPeriod(period),
-                plan::storedMeasuresOf);
-        planRepository.save(clientId, changed);
-        return changed;
+        return writer.write(clientId, plan.withContent(name, targets, meals).withPeriod(period), plan::storedMeasuresOf);
     }
 
     @Override
