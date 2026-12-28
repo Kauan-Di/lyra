@@ -43,7 +43,7 @@ Servidor MCP no backend, com um token fixo, agindo como o próprio dono.
 
 ### Módulo e protocolo
 
-- Módulo novo `app.lyra.connector`, só com `adapter.in`. Ele chama `food`, `plan`, `diary` e `weight` pelas portas de entrada, como as regras de arquitetura já exigem. Não há regra de negócio nem tabela nova.
+- Módulo novo `app.lyra.connector`, só com `adapter.in`. Ele chama `food`, `plan`, `diary` e `weight` pelas portas de entrada, como as regras de arquitetura já exigem. Ele não tem regra de negócio nem tabela própria.
 - Dependência nova: `org.springframework.ai:spring-ai-starter-mcp-server-webmvc` (Spring AI 2.1, que pede Spring Boot 4.2). Escrever o protocolo MCP à mão seria mais código e mais risco.
 - Transporte Streamable HTTP sem sessão (`STATELESS`), na rota `/mcp`.
 - A API REST e o `docs/api/openapi.json` não mudam.
@@ -78,6 +78,11 @@ Segunda entrega, escrita:
 | Mudar item do plano | Troca, acrescenta ou remove um item de uma refeição, mantendo o resto |
 | Trocar item de hoje | Troca o alimento de uma entrada do dia de hoje |
 
+- As ferramentas de escrita recebem a quantidade na unidade do alimento (grama, mililitro ou porção). Um item novo entra sem medida caseira.
+- Trocar um item por uma das substituições dele faz os dois trocarem de lugar, cada um com a sua quantidade e medida. Trocar por um alimento de fora mantém as substituições. Mudar só a quantidade mantém a medida caseira, arredondada em meias unidades como no app.
+- Uma refeição não recebe pelo conector um alimento que já tem, porque depois não daria para dizer qual dos dois mudar.
+- A regra de mudança de item fica no domínio de `plan`, e o caso de uso `EditPlanUseCase` trava, lê e grava numa transação só.
+- Cada escrita que dá certo vai para o log, com o plano e a refeição ou a entrada.
 - As datas seguem o fuso `America/Sao_Paulo`.
 - Ler nunca preenche um dia ([ADR-011](011-diet-plan-and-diary-from-plan.md)).
 - As ferramentas de escrita se declaram como escrita, para o app do Claude poder pedir aprovação. Essa aprovação é uma configuração do Claude, o servidor não a garante.

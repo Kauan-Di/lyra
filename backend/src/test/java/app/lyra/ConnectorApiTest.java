@@ -89,14 +89,15 @@ class ConnectorApiTest {
     }
 
     @Test
-    void theToolsAreListedAsReadOnly() throws Exception {
+    void onlyTheToolsThatChangeSomethingSayTheyWrite() throws Exception {
         String body = body(call(rpc("tools/list", "{}")));
 
-        assertThat(JsonPath.<java.util.List<String>>read(body, "$.result.tools[*].name")).containsExactlyInAnyOrder(
-                "get_active_plan", "list_plans", "get_plan", "get_diary_day", "get_diary_summary", "list_weights",
-                "search_foods");
-        assertThat(JsonPath.<java.util.List<Boolean>>read(body, "$.result.tools[*].annotations.readOnlyHint"))
-                .containsOnly(true);
+        assertThat(JsonPath.<java.util.List<String>>read(body, "$.result.tools[?(@.annotations.readOnlyHint == true)].name"))
+                .containsExactlyInAnyOrder("get_active_plan", "list_plans", "get_plan", "get_diary_day",
+                        "get_diary_summary", "list_weights", "search_foods");
+        assertThat(JsonPath.<java.util.List<String>>read(body, "$.result.tools[?(@.annotations.readOnlyHint == false)].name"))
+                .containsExactlyInAnyOrder("create_plan", "activate_plan", "replace_plan_item", "add_plan_item",
+                        "remove_plan_item", "swap_today_entry");
     }
 
     @Test
@@ -135,7 +136,7 @@ class ConnectorApiTest {
         try (McpSyncClient client = McpClient.sync(transport).build()) {
             client.initialize();
 
-            assertThat(client.listTools().tools()).hasSize(7);
+            assertThat(client.listTools().tools()).hasSize(13);
             var result = client.callTool(McpSchema.CallToolRequest.builder("list_weights")
                     .arguments(Map.of("from", "2026-11-01", "to", "2026-11-30"))
                     .build());
@@ -178,6 +179,87 @@ class ConnectorApiTest {
     void invalidInputIsExplainedToTheCaller() throws Exception {
         assertThat(errorOf("get_diary_day", "{\"date\":\"ontem\"}")).contains("yyyy-MM-dd");
         assertThat(errorOf("get_plan", "{\"planId\":\"abc\"}")).contains("The id is not valid");
+    }
+
+    @Test
+    void aPlanIsCreatedChangedAndActivated() throws Exception {
+        String rice = riceId();
+        String beans = foodId("feijao carioca cozido");
+
+        String created = text(tool("create_plan", """
+                {"name": "Novo", "dailyTargets": {"kcal": 2000, "protein": 150, "carbohydrate": 200, "fat": 60},
+                 "meals": [{"name": "Almoço", "time": "12:30",
+                            "items": [{"foodId": "%s", "amount": 100,
+                                       "alternatives": [{"foodId": "%s", "amount": 150}]}]}]}
+                """.formatted(rice, beans)));
+        String planId = JsonPath.read(created, "$.id");
+        assertThat(JsonPath.<Boolean>read(created, "$.active")).isFalse();
+        assertThat(JsonPath.<Boolean>read(text(tool("activate_plan", "{\"planId\":\"" + planId + "\"}")), "$.active"))
+                .isTrue();
+
+        String swapped = text(tool("replace_plan_item", item(planId, rice, ",\"newFoodId\":\"" + beans + "\",\"amount\":80")));
+        assertThat(JsonPath.<String>read(swapped, "$.meals[0].items[0].foodId")).isEqualTo(beans);
+        assertThat(JsonPath.<java.util.List<String>>read(swapped, "$.meals[0].items[0].alternatives[*].foodId")).containsExactly(rice);
+
+        String added = text(tool("add_plan_item", item(planId, rice, ",\"amount\":50")));
+        assertThat(JsonPath.<java.util.List<?>>read(added, "$.meals[0].items")).hasSize(2);
+
+        String removed = text(tool("remove_plan_item", item(planId, rice, "")));
+        assertThat(JsonPath.<java.util.List<?>>read(removed, "$.meals[0].items")).hasSize(1);
+        assertThat(errorOf("remove_plan_item", item(planId, rice, ""))).contains("no item with this food");
+        assertThat(errorOf("add_plan_item", item(planId, "00000000-0000-0000-0000-000000000000", ",\"amount\":50")))
+                .contains("Food not found");
+        assertThat(errorOf("add_plan_item", item(planId, rice, ",\"amount\":50").replace("Almoço", "Ceia")))
+                .contains("no meal named");
+    }
+
+    @Test
+    void theWritesStopAtThePlanOfTheNutritionistAndAtOtherUsers() throws Exception {
+        String rice = riceId();
+        String othersPlan = createActivePlan(other, "Plano alheio", rice);
+        assertThat(errorOf("add_plan_item", item(othersPlan, rice, ",\"amount\":50"))).contains("Plan not found");
+        assertThat(errorOf("activate_plan", "{\"planId\":\"" + othersPlan + "\"}")).contains("Plan not found");
+
+        mvc.perform(put("/api/me/professional").with(TestSessions.of(other))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"crn\":\"123\",\"crnRegion\":3}"))
+                .andExpect(status().isOk());
+        String code = JsonPath.read(api(other, "/api/care/invites", ""), "$.code");
+        api(owner, "/api/care/invites/accept", "{\"code\":\"" + code + "\"}");
+        String managed = JsonPath.read(
+                api(other, "/api/care/clients/" + OWNER + "/plans", planJson("Da nutricionista", rice)), "$.id");
+
+        assertThat(errorOf("add_plan_item", item(managed, rice, ",\"amount\":50"))).contains("managed by your nutritionist");
+    }
+
+    @Test
+    void onlyAnEntryOfTodayIsSwappedAndThePlanStays() throws Exception {
+        String rice = riceId();
+        String beans = foodId("feijao carioca cozido");
+        createActivePlan(owner, "Cutting", rice);
+        String today = app.lyra.shared.domain.AppCalendar.today().toString();
+        api(owner, "/api/diary/" + today + "/plan", "");
+        api(owner, "/api/diary/2026-11-19/plan", "");
+        String entry = JsonPath.read(text(tool("get_diary_day", "{\"date\":\"" + today + "\"}")),
+                "$.meals[0].entries[0].entryId");
+        String oldEntry = JsonPath.read(text(tool("get_diary_day", "{\"date\":\"2026-11-19\"}")),
+                "$.meals[0].entries[0].entryId");
+
+        String day = text(tool("swap_today_entry",
+                "{\"entryId\":\"" + entry + "\",\"newFoodId\":\"" + beans + "\",\"amount\":90}"));
+
+        assertThat(JsonPath.<String>read(day, "$.meals[0].entries[0].origin")).isEqualTo("SWAPPED");
+        assertThat(text(tool("get_active_plan", "{}"))).contains(rice).doesNotContain(beans);
+        assertThat(errorOf("swap_today_entry",
+                "{\"entryId\":\"" + oldEntry + "\",\"newFoodId\":\"" + beans + "\",\"amount\":90}"))
+                .contains("Only an entry of today");
+    }
+
+    private static String item(String planId, String foodId, String more) {
+        return "{\"planId\":\"" + planId + "\",\"mealName\":\"Almoço\",\"foodId\":\"" + foodId + "\"" + more + "}";
+    }
+
+    private String foodId(String query) throws Exception {
+        return JsonPath.read(text(tool("search_foods", "{\"query\":\"" + query + "\"}")), "$[0].foodId");
     }
 
     private String errorOf(String name, String arguments) throws Exception {

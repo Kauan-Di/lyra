@@ -26,6 +26,12 @@ final class ToolCalls {
         }
     }
 
+    static <T> T write(String change, Supplier<T> call) {
+        T result = answer(call);
+        log.info("Claude changed: {}", change.replaceAll("\\R", " "));
+        return result;
+    }
+
     static LocalDate date(String value) {
         try {
             return LocalDate.parse(value);

@@ -62,7 +62,7 @@ class PlanTools {
         return ToolCalls.answer(() -> view(getPlan.getPlan(settings.owner(), ToolCalls.id(planId))));
     }
 
-    private PlanView view(DietPlan plan) {
+    PlanView view(DietPlan plan) {
         Map<UUID, Food> foods = findFoods.findByIds(settings.owner(), plan.foodIds());
         boolean managed = plan.isManagedThrough(careAccess.activeLinkOfClient(settings.owner()));
         return new PlanView(plan.getId(), plan.getName(), plan.isActive(), managed, plan.getPeriod(), plan.getTargets(),
