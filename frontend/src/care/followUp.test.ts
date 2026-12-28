@@ -22,30 +22,17 @@ function entry(origin: Origin, date: string, change: Partial<DiaryEntry> = {}): 
   }
 }
 
-function followUp(plannedItems: number, followedItems: number, changes: DiaryEntry[]): FollowUp {
-  return { plannedItems, followedItems, changes } as FollowUp
+function followUp(plannedItems: number, followedItems: number, changedItems: number): FollowUp {
+  return { plannedItems, followedItems, changedItems } as FollowUp
 }
 
 describe('adherenceOf', () => {
   it('separates what was eaten as planned from what was changed', () => {
-    const changes = [
-      entry('ADJUSTED', '2026-12-21'),
-      entry('SWAPPED', '2026-12-22'),
-      entry('SKIPPED', '2026-12-22'),
-      entry('EXTRA', '2026-12-22'),
-    ]
-
-    expect(adherenceOf(followUp(10, 9, changes), '2026-12-28')).toEqual({ percent: 90, asPlanned: 7, changed: 2, missed: 1 })
-  })
-
-  it('leaves out today and what was not eaten, as the server does', () => {
-    const changes = [entry('ADJUSTED', '2026-12-28'), entry('SWAPPED', '2026-12-27', { eaten: false })]
-
-    expect(adherenceOf(followUp(10, 8, changes), '2026-12-28')).toMatchObject({ asPlanned: 8, changed: 0 })
+    expect(adherenceOf(followUp(10, 9, 2))).toEqual({ percent: 90, asPlanned: 7, changed: 2, missed: 1 })
   })
 
   it('has nothing to say without planned items', () => {
-    expect(adherenceOf(followUp(0, 0, []), '2026-12-28')).toBeNull()
+    expect(adherenceOf(followUp(0, 0, 0))).toBeNull()
   })
 })
 

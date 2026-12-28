@@ -13,15 +13,12 @@ export type Deviation = {
 
 export type Adherence = { percent: number; asPlanned: number; changed: number; missed: number }
 
-export function adherenceOf({ plannedItems, followedItems, changes }: FollowUp, today: string): Adherence | null {
+export function adherenceOf({ plannedItems, followedItems, changedItems }: FollowUp): Adherence | null {
   if (plannedItems === 0) return null
-  const changed = changes.filter(
-    (entry) => entry.date < today && entry.eaten && (entry.origin === 'SWAPPED' || entry.origin === 'ADJUSTED'),
-  ).length
   return {
     percent: Math.round((followedItems / plannedItems) * 100),
-    asPlanned: followedItems - changed,
-    changed,
+    asPlanned: followedItems - changedItems,
+    changed: changedItems,
     missed: plannedItems - followedItems,
   }
 }

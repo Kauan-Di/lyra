@@ -120,7 +120,7 @@ function possibleDays(week: Period, since: string): number {
 }
 
 function AdherenceCard({ week, followUp }: { week: Period; followUp: FollowUp }) {
-  const adherence = adherenceOf(followUp, todayIso())
+  const adherence = adherenceOf(followUp)
 
   return (
     <Card className="gap-1 px-5">

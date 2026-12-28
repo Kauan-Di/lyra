@@ -25,7 +25,7 @@ function serve({ professional = false, accept = 204 } = {}) {
     if (path.includes('/diary?from=')) {
       const zero = { kcal: 0, protein: 0, carbohydrate: 0, fat: 0 }
       const summary = { loggedDays: 0, plannedDays: 0, eatenAverage: zero, plannedAverage: zero, days: [] }
-      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 0, followedItems: 0, changes: [] })
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 0, followedItems: 0, changedItems: 0, changes: [] })
     }
     if (path === '/api/care/nutritionist') return jsonResponse({ nutritionist })
     if (path.startsWith('/api/care/links/')) {
@@ -307,6 +307,7 @@ describe('the follow-up of a client', () => {
           summary: { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: { ...macros, kcal: 2000 }, days: [] },
           plannedItems,
           followedItems: plannedItems === 0 ? 0 : 6,
+          changedItems: plannedItems === 0 ? 0 : 1,
           changes: plannedItems === 0 ? [] : [entry],
         })
       }
@@ -371,7 +372,7 @@ describe('the follow-up of a client', () => {
       if (!String(url).includes('/diary?from=')) return answer(url, init)
       const changes = Array.from({ length: 7 }, (_, index) => ({ ...entry, id: `e${index}`, foodName: `Comida ${index}` }))
       const summary = { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: macros, days: [] }
-      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 8, followedItems: 6, changes })
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 8, followedItems: 6, changedItems: 1, changes })
     })
     openAt('#consultorio/client-1')
 

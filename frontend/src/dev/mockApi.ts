@@ -144,6 +144,7 @@ export function createMockFetch(state: MockState): typeof fetch {
         summary,
         plannedItems: counted.filter((entry) => entry.planned).length,
         followedItems: counted.filter((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED').length,
+        changedItems: counted.filter((entry) => entry.eaten && (entry.origin === 'SWAPPED' || entry.origin === 'ADJUSTED')).length,
         changes: entries.filter((entry) => entry.origin !== 'PLANNED'),
       })
     }
