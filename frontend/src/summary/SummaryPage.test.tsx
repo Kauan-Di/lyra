@@ -50,6 +50,13 @@ afterEach(() => {
 })
 
 describe('summary page', () => {
+  it('shows a skeleton while the summary loads', () => {
+    fetchMock.mockImplementation(() => new Promise(() => {}))
+    render(<SummaryPage />)
+
+    expect(screen.getByRole('status', { name: 'Carregando o resumo' })).toBeInTheDocument()
+  })
+
   it('opens on the current week with the average, the total and each day', async () => {
     serve()
     render(<SummaryPage />)

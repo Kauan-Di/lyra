@@ -67,6 +67,14 @@ async function openHistory() {
 }
 
 describe('WeightPage', () => {
+  it('shows a skeleton while the weights load, with the form ready', () => {
+    fetchMock.mockImplementation(() => new Promise(() => {}))
+    render(<WeightPage />)
+
+    expect(screen.getByRole('status', { name: 'Carregando os pesos' })).toBeInTheDocument()
+    expect(saveButton()).toBeInTheDocument()
+  })
+
   it('invites to record the first weight when there is none', async () => {
     serveWeights([])
     render(<WeightPage />)

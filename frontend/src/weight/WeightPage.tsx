@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { WeightCalendar } from './WeightCalendar.tsx'
+import { WeightCalendarSkeleton, WeightHistorySkeleton } from './WeightSkeleton.tsx'
 import { PageHeader } from '@/components/PageHeader'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Field, FieldDescription, FieldError } from '@/components/ui/field'
-import { Spinner } from '@/components/ui/spinner'
 import { todayIso } from '../diary/dates.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
 import { useIsWide } from '../useIsDesktop.ts'
@@ -73,8 +73,11 @@ export function WeightPage() {
     })
   }
 
-  const calendar = weights.status === 'success' && weights.data.length > 0 && (
-    <WeightCalendar weights={weights.data} alwaysOpen={isWide} />
+  const isLoadingWeights = weights.status === 'loading'
+  const calendar = isLoadingWeights ? (
+    <WeightCalendarSkeleton />
+  ) : (
+    weights.status === 'success' && weights.data.length > 0 && <WeightCalendar weights={weights.data} alwaysOpen={isWide} />
   )
   const form = (
     <form onSubmit={submit} aria-label="Registrar peso" className="flex flex-col gap-4">
@@ -110,11 +113,8 @@ export function WeightPage() {
     </form>
   )
   const removeError = remove.error && <ErrorAlert title="Não foi possível apagar o peso">{remove.error}</ErrorAlert>
-  const listState = weights.status !== 'success' || weights.data.length === 0 ? (
+  const listState = weights.status === 'error' || (weights.status === 'success' && weights.data.length === 0) ? (
     <div>
-      {weights.status === 'loading' && (
-        <Spinner className="mx-auto size-6 text-muted-foreground" aria-label="Carregando os pesos" />
-      )}
       {weights.status === 'error' && (
         <div className="flex flex-col gap-3">
           <ErrorAlert title="Não foi possível carregar os pesos">{weights.message}</ErrorAlert>
@@ -149,6 +149,7 @@ export function WeightPage() {
         {listState}
       </div>
       {removeError}
+      {isLoadingWeights && <WeightHistorySkeleton />}
       {historyList}
     </div>
   )

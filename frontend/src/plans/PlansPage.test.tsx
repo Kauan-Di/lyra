@@ -47,6 +47,13 @@ afterEach(() => {
 })
 
 describe('the list of plans', () => {
+  it('shows a skeleton while the plans load', () => {
+    fetchMock.mockImplementation(() => new Promise(() => {}))
+    render(<PlansPage />)
+
+    expect(screen.getByRole('status', { name: 'Carregando os planos' })).toBeInTheDocument()
+  })
+
   it('shows the active plan first and marks it', async () => {
     serve()
     render(<PlansPage />)
