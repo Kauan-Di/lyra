@@ -33,12 +33,11 @@ export function TodayPage() {
   const [selected, setSelected] = useState<DiaryEntry | null>(null)
   const [isEditing, setIsEditing] = useState(false)
   const [swap, setSwap] = useState<PickedSwap | null>(null)
-  const [addingTo, setAddingTo] = useState('')
   const { day, reload, fill } = useDiaryDay(date)
   const marking = useSubmit()
   const isWide = useIsWide()
   const isDesktop = useIsDesktop()
-  const { openPage, open, close } = useDayPage()
+  const { openPage, askedMeal, open, close } = useDayPage()
   const hasNothingToSwap = openPage === 'trocar' && !isEditing
   const isToday = date === todayIso()
   const isLoading = day.status === 'loading'
@@ -68,17 +67,11 @@ export function TodayPage() {
   }
 
   function add(mealName: string) {
-    setAddingTo(mealName)
-    open('adicionar', isDesktop)
-  }
-
-  function closeAdd() {
-    setAddingTo('')
-    close()
+    open('adicionar', { isOverlay: isDesktop, meal: mealName })
   }
 
   function showAdded() {
-    closeAdd()
+    close()
     reload()
   }
 
@@ -98,7 +91,7 @@ export function TodayPage() {
   }
 
   if (openPage === 'adicionar' && !isDesktop) {
-    return <AddPage date={date} mealName={addingTo} mealNames={mealNames} onBack={closeAdd} onAdded={showAdded} />
+    return <AddPage date={date} mealName={askedMeal} mealNames={mealNames} onBack={close} onAdded={showAdded} />
   }
 
   if (openPage === 'trocar' && isEditing && selected) {
@@ -190,10 +183,10 @@ export function TodayPage() {
       />
       <AddSheet
         date={date}
-        mealName={addingTo}
+        mealName={askedMeal}
         isOpen={isDesktop && openPage === 'adicionar'}
         mealNames={mealNames}
-        onClose={closeAdd}
+        onClose={close}
         onAdded={showAdded}
       />
     </div>
