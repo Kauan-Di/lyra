@@ -37,6 +37,11 @@ function serve({ professional = false, accept = 204 } = {}) {
   })
 }
 
+async function openPlans(): Promise<HTMLElement> {
+  fireEvent.keyDown(await screen.findByRole('button', { name: /^Planos/ }), { key: 'Enter' })
+  return screen.findByRole('menu')
+}
+
 function openAt(hash: string) {
   window.history.replaceState(null, '', `/${hash}`)
   render(<App />)
@@ -184,8 +189,9 @@ describe('the plans of a client', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
 
-    expect(await screen.findByRole('link', { name: /^Cutting da Marina/ })).toHaveAttribute('href', '#consultorio/client-1/plan-1')
-    expect(screen.getByRole('heading', { level: 1, name: 'Marina Costa' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Marina Costa' })).toBeInTheDocument()
+    const plan = within(await openPlans()).getByRole('menuitem', { name: /^Cutting da Marina/ })
+    expect(plan).toHaveAttribute('href', '#consultorio/client-1/plan-1')
   })
 
   it('edits a plan through the routes of the client', async () => {
@@ -232,7 +238,7 @@ describe('the plans of a client', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Excluir' }))
 
-    expect(await screen.findByText('Nenhum plano seu ainda')).toBeInTheDocument()
+    expect(await screen.findByText(/Nenhum plano seu ainda/)).toBeInTheDocument()
     expect(window.location.hash).toBe('#consultorio/client-1')
     expect(screen.queryByText('Não foi possível abrir o plano')).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.filter(([url, init]) => url === `${CLIENT_PLANS}/plan-1` && !init?.method)).toHaveLength(1)
@@ -249,7 +255,7 @@ describe('the plans of a client', () => {
       })
 
     go('#consultorio/client-1')
-    const plan = await screen.findByRole('link', { name: /^Cutting da Marina/ })
+    const plan = await screen.findByRole('button', { name: 'Planos, ativo: Cutting da Marina' })
     expect(plan.closest('.enter-from-right')).not.toBeNull()
 
     go('#consultorio')
@@ -261,8 +267,8 @@ describe('the plans of a client', () => {
     serveClient([{ ...summary(written), id: 'plan-2', name: 'Antigo', active: false }, summary(written)])
     openAt('#consultorio/client-1')
 
-    const list = await screen.findByRole('list', { name: 'Planos do paciente' })
-    expect(within(list).getAllByRole('link')[0]).toHaveTextContent('Cutting da Marina')
+    const plans = within(await openPlans()).getAllByRole('menuitem')
+    expect(plans.map((plan) => plan.textContent)).toEqual(['Cutting da MarinaAtivo', 'Antigo', 'Novo plano'])
   })
 
   it('warns when the client is not using any of them', async () => {
@@ -270,6 +276,7 @@ describe('the plans of a client', () => {
     openAt('#consultorio/client-1')
 
     expect(await screen.findByText('O paciente não está usando um plano seu agora.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar plano' })).not.toBeInTheDocument()
   })
 })
 
@@ -453,6 +460,24 @@ describe('the follow-up of a client', () => {
     openAt('#consultorio/client-1')
 
     expect(await screen.findByText('Nenhum dia marcado')).toBeInTheDocument()
+  })
+
+  it('edits the active plan without opening it', async () => {
+    serveWeek()
+    const answer = fetchMock.getMockImplementation()!
+    const plan = { ...cutting, name: 'Cutting da Marina', managed: true }
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === '/api/care/clients/client-1/plans') return jsonResponse([summary(plan)])
+      if (path === '/api/care/clients/client-1/plans/plan-1') return jsonResponse(plan)
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar plano' }))
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(await screen.findByText(/valem a partir do próximo dia/)).toBeInTheDocument()
   })
 })
 

@@ -1,21 +1,18 @@
 import { useState } from 'react'
-import { ArrowLeft, ChevronRight, Plus } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { PageHeader } from '@/components/PageHeader'
-import { ResourceGate } from '@/components/ResourceGate'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { PlanDetails } from '../plans/PlanDetails.tsx'
 import { PlanEditor } from '../plans/PlanEditor.tsx'
-import { activatePlan, deletePlan, fetchPlans, plansPath, type PlanSummary } from '../plans/planApi.ts'
+import { activatePlan, deletePlan, fetchPlans, plansPath } from '../plans/planApi.ts'
 import type { PlanTarget } from '../plans/planDraft.ts'
 import type { Period } from '../summary/periods.ts'
 import { forgetResource, reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
 import { useHashDetail } from '../useHashTab.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { fetchClients } from './careApi.ts'
+import { ClientPlanMenu } from './ClientPlanMenu.tsx'
 import { ClientWeek } from './ClientWeek.tsx'
 import { ClientWeights } from './ClientWeights.tsx'
 import { ConfirmButton } from './ConfirmButton.tsx'
@@ -99,74 +96,32 @@ export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
             <ArrowLeft className="size-4" aria-hidden />
             Pacientes
           </a>
-          <PageHeader title={client?.name ?? 'Paciente'} subtitle={client && `Acompanhando desde ${formatSince(client.since)}`} />
+          <PageHeader title={client?.name ?? 'Paciente'} subtitle={client && `Acompanhando desde ${formatSince(client.since)}`}>
+            {plans.resource.status === 'success' && (
+              <ClientPlanMenu plans={plans.resource.data} hrefOf={(planId) => `${OFFICE}/${clientId}/${planId}`} onEdit={edit} />
+            )}
+          </PageHeader>
+          {plans.resource.status === 'error' && (
+            <div className="flex flex-col gap-3">
+              <ErrorAlert title="Não foi possível carregar os planos">{plans.resource.message}</ErrorAlert>
+              <Button asChild variant="outline">
+                <a href={OFFICE}>Voltar para os pacientes</a>
+              </Button>
+            </div>
+          )}
+          {plans.resource.status === 'success' && !written.some((plan) => plan.active) && (
+            <p role="status" className="rounded-xl border bg-card px-5 py-3 text-sm">
+              {written.length === 0
+                ? 'Nenhum plano seu ainda. O primeiro que você criar já fica ativo para o paciente.'
+                : 'O paciente não está usando um plano seu agora.'}
+            </p>
+          )}
           <ClientWeek clientId={clientId} week={week} onWeekChange={onWeekChange}>
-            <section aria-label="Planos" className="flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <h2 className="flex-1 text-base font-semibold">Planos</h2>
-                <Button onClick={() => edit({ kind: 'new' })}>
-                  <Plus aria-hidden />
-                  Novo plano
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">As mudanças valem a partir do próximo dia que o paciente abrir.</p>
-              <ResourceGate
-                resource={plans.resource}
-                reload={plans.reload}
-                loadingLabel="Carregando os planos do paciente"
-                errorTitle="Não foi possível carregar os planos"
-                errorAction={
-                  <Button asChild variant="outline">
-                    <a href={OFFICE}>Voltar para os pacientes</a>
-                  </Button>
-                }
-              >
-                {(loaded) => <ClientPlanList clientId={clientId} plans={loaded} />}
-              </ResourceGate>
-            </section>
             <ClientWeights clientId={clientId} />
           </ClientWeek>
         </>
       )}
       <PlanEditor clientId={clientId} target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
     </div>
-  )
-}
-
-function ClientPlanList({ clientId, plans }: { clientId: string; plans: PlanSummary[] }) {
-  const activeFirst = [...plans].sort((a, b) => Number(b.active) - Number(a.active))
-
-  if (plans.length === 0) {
-    return (
-      <Empty className="rounded-xl border bg-card">
-        <EmptyHeader>
-          <EmptyTitle>Nenhum plano seu ainda</EmptyTitle>
-          <EmptyDescription>O primeiro que você criar já fica ativo para o paciente.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    )
-  }
-
-  return (
-    <>
-      {!plans.some((plan) => plan.active) && (
-        <p role="status" className="text-sm text-muted-foreground">
-          O paciente não está usando um plano seu agora.
-        </p>
-      )}
-      <ul aria-label="Planos do paciente" className="flex flex-col gap-3">
-        {activeFirst.map((plan) => (
-          <li key={plan.id}>
-            <a href={`${OFFICE}/${clientId}/${plan.id}`} className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <Card className="flex-row items-center gap-3 px-4 hover:bg-muted">
-                <span className="truncate text-base font-semibold">{plan.name}</span>
-                {plan.active && <Badge>Ativo</Badge>}
-                <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />
-              </Card>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </>
   )
 }
