@@ -5,6 +5,7 @@ import { shiftDay, todayIso } from '../diary/dates.ts'
 import { jsonResponse } from '../diary/testSupport.ts'
 import { cutting, summary } from '../plans/testSupport.ts'
 import { calls, fetchMock, USER } from '../session/testSupport.ts'
+import { setWide } from '../mediaQueryTestSupport.ts'
 import { restoreKeptInvite } from './pendingInvite.ts'
 
 const PAULA = { name: 'Paula Reis', crn: '123', crnRegion: 3 }
@@ -230,6 +231,8 @@ describe('the plans of a client', () => {
   const CLIENT_PLANS = '/api/care/clients/client-1/plans'
   const written = { ...cutting, name: 'Cutting da Marina', managed: true }
 
+  beforeEach(() => setWide(true))
+
   function serveClient(plans = [summary(written)]) {
     serve({ professional: true })
     const answer = fetchMock.getMockImplementation()!
@@ -355,6 +358,22 @@ describe('the plans of a client', () => {
 
     expect(await screen.findByRole('button', { name: 'Planos, nenhum ativo' })).toHaveTextContent('Nenhum plano ativo')
     expect(screen.queryByRole('button', { name: 'Editar plano' })).not.toBeInTheDocument()
+  })
+
+  it('leaves creating and editing to the computer on a phone', async () => {
+    setWide(false)
+    serveClient()
+    openAt('#consultorio/client-1')
+    expect(within(await openPlans()).queryByRole('menuitem', { name: 'Novo plano' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar plano', hidden: true })).not.toBeInTheDocument()
+
+    act(() => {
+      window.location.hash = '#consultorio/client-1/plan-1'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+
+    expect(await screen.findByText('Para criar ou editar o plano, use o computador.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar', hidden: true })).not.toBeInTheDocument()
   })
 })
 
@@ -554,6 +573,7 @@ describe('the follow-up of a client', () => {
   })
 
   it('stays on the same week after opening a plan and coming back', async () => {
+    setWide(true)
     serveWeek()
     const answer = fetchMock.getMockImplementation()!
     const plan = { ...cutting, name: 'Cutting da Marina', managed: true }
@@ -606,6 +626,7 @@ describe('the follow-up of a client', () => {
       if (path === '/api/care/clients/client-1/plans/plan-1') return jsonResponse(plan)
       return answer(url, init)
     })
+    setWide(true)
     openAt('#consultorio/client-1')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar plano' }))

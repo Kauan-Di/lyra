@@ -14,6 +14,7 @@ import { Spinner } from '@/components/ui/spinner'
 import type { PlanSummary } from '../plans/planApi.ts'
 import type { PlanTarget } from '../plans/planDraft.ts'
 import type { Resource } from '../useAsyncResource.ts'
+import { useIsWide } from '../useIsDesktop.ts'
 
 type Props = {
   resource: Resource<PlanSummary[]>
@@ -23,6 +24,7 @@ type Props = {
 }
 
 export function ClientPlanMenu({ resource, reload, hrefOf, onEdit }: Props) {
+  const isWide = useIsWide()
   if (resource.status === 'error') {
     return (
       <div className="flex flex-col gap-2">
@@ -38,6 +40,10 @@ export function ClientPlanMenu({ resource, reload, hrefOf, onEdit }: Props) {
   const plans = resource.data
   const active = plans.find((plan) => plan.active)
   const activeFirst = [...plans].sort((a, b) => Number(b.active) - Number(a.active))
+
+  if (plans.length === 0 && !isWide) {
+    return <p className="text-sm text-muted-foreground">Nenhum plano seu ainda. Para criar ou editar o plano, use o computador.</p>
+  }
 
   if (plans.length === 0) {
     return (
@@ -70,14 +76,18 @@ export function ClientPlanMenu({ resource, reload, hrefOf, onEdit }: Props) {
               </a>
             </DropdownMenuItem>
           ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => onEdit({ kind: 'new' })}>
-            <Plus aria-hidden />
-            Novo plano
-          </DropdownMenuItem>
+          {isWide && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => onEdit({ kind: 'new' })}>
+                <Plus aria-hidden />
+                Novo plano
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {active && <Button onClick={() => onEdit({ kind: 'existing', planId: active.id })}>Editar plano</Button>}
+      {isWide && active && <Button onClick={() => onEdit({ kind: 'existing', planId: active.id })}>Editar plano</Button>}
     </>
   )
 }
