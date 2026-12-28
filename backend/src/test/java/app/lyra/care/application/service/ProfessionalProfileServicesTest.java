@@ -15,7 +15,7 @@ class ProfessionalProfileServicesTest {
         new SaveProfessionalProfileService(repository).saveProfile(user, "123", 3);
 
         assertThat(new FindProfessionalProfileService(repository).findProfile(user)).contains(new ProfessionalProfile("123", 3));
-        new DeleteProfessionalProfileService(repository).deleteProfile(user);
+        new DeleteProfessionalProfileService(repository, new InMemoryCareRepository()).deleteProfile(user);
         assertThat(repository.find(user)).isEmpty();
     }
 }

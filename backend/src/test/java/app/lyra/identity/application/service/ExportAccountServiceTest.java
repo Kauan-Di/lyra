@@ -54,7 +54,7 @@ class ExportAccountServiceTest {
         repository.save(ana);
         ExportAccountService service = new ExportAccountService(
                 repository, pictures, user -> List.of(CAKE), user -> List.of(SLICE), user -> List.of(PLAN), user -> List.of(ENTRY),
-                user -> List.of(WEIGHT), user -> Optional.of(PROFILE));
+                user -> List.of(WEIGHT), user -> Optional.of(PROFILE), user -> List.of());
 
         AccountExport export = service.export(ana.getId());
 
@@ -79,7 +79,8 @@ class ExportAccountServiceTest {
                 user -> user.equals(ana.getId()) ? List.of(PLAN) : List.of(),
                 user -> user.equals(ana.getId()) ? List.of(ENTRY) : List.of(),
                 user -> user.equals(ana.getId()) ? List.of(WEIGHT) : List.of(),
-                user -> user.equals(ana.getId()) ? Optional.of(PROFILE) : Optional.empty());
+                user -> user.equals(ana.getId()) ? Optional.of(PROFILE) : Optional.empty(),
+                user -> List.of());
 
         AccountExport export = service.export(ana.getId());
 
@@ -95,7 +96,7 @@ class ExportAccountServiceTest {
     void failsWhenThereIsNoUserWithThatId() {
         UserId unknown = UserId.random();
         ExportAccountService service = new ExportAccountService(repository, pictures, user -> List.of(), user -> List.of(),
-                user -> List.of(), user -> List.of(), user -> List.of(), user -> Optional.empty());
+                user -> List.of(), user -> List.of(), user -> List.of(), user -> Optional.empty(), user -> List.of());
 
         assertThatThrownBy(() -> service.export(unknown))
                 .isInstanceOf(UserNotFoundException.class)
@@ -107,7 +108,7 @@ class ExportAccountServiceTest {
         User ana = User.create(AuthProvider.GOOGLE, "sub-1", "ana@example.com", "Ana");
         repository.save(ana);
         ExportAccountService service = new ExportAccountService(
-                repository, pictures, user -> List.of(), user -> List.of(), user -> List.of(), user -> List.of(), user -> List.of(), user -> Optional.empty());
+                repository, pictures, user -> List.of(), user -> List.of(), user -> List.of(), user -> List.of(), user -> List.of(), user -> Optional.empty(), user -> List.of());
         assertThat(service.export(ana.getId()).picture()).isEmpty();
 
         byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3};

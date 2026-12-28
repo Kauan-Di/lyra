@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { restoreKeptInvite } from './care/pendingInvite.ts'
 import { flushPendingWrites } from './offline/pendingWrites.ts'
 import { reloadOnceOnPreloadError } from './preloadRecovery.ts'
 import { trackVisualViewport } from './keyboardInset.ts'
@@ -16,6 +17,7 @@ if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('mock
 }
 
 trackVisualViewport()
+restoreKeptInvite()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

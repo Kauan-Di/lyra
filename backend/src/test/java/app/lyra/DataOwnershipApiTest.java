@@ -172,6 +172,53 @@ class DataOwnershipApiTest {
     }
 
     @Test
+    void anInviteLinksOnlyTheTwoAccountsAndAStrangerSeesAndChangesNothing() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        String code = inviteOf(ana);
+
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(code))
+                .andExpect(status().isNoContent());
+
+        perform(ana, get("/api/care/clients")).andExpect(jsonPath("$", hasSize(1)));
+        perform(bruno, get("/api/care/nutritionist")).andExpect(jsonPath("$.nutritionist.crn").value("123"));
+        String link = JsonPath.read(perform(ana, get("/api/care/clients")).andReturn().getResponse().getContentAsString(), "$[0].linkId");
+        perform(carla, post("/api/care/invites/lookup").contentType(MediaType.APPLICATION_JSON).content(code))
+                .andExpect(status().isNotFound());
+        perform(carla, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(code))
+                .andExpect(status().isNotFound());
+        perform(carla, get("/api/care/clients")).andExpect(jsonPath("$", hasSize(0)));
+        perform(carla, get("/api/care/nutritionist")).andExpect(jsonPath("$.nutritionist").isEmpty());
+        perform(carla, delete("/api/care/links/" + link)).andExpect(status().isNotFound());
+        perform(carla, get("/api/me/export")).andExpect(jsonPath("$.careLinks", hasSize(0)));
+        perform(bruno, get("/api/me/export")).andExpect(jsonPath("$.careLinks[0].role").value("CLIENT"));
+
+        perform(bruno, delete("/api/care/links/" + link)).andExpect(status().isNoContent());
+        perform(ana, get("/api/care/clients")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void aSecondNutritionistIsRefusedAndTheInviteStaysOpen() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(ana)))
+                .andExpect(status().isNoContent());
+        String second = inviteOf(carla);
+
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(second))
+                .andExpect(status().isBadRequest());
+
+        perform(ana, post("/api/care/invites/lookup").contentType(MediaType.APPLICATION_JSON).content(second))
+                .andExpect(status().isOk());
+    }
+
+    private String inviteOf(UserId nutritionist) throws Exception {
+        perform(nutritionist, put("/api/me/professional").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"crn\": \"123\", \"crnRegion\": 3}"))
+                .andExpect(status().isOk());
+        String body = perform(nutritionist, post("/api/care/invites")).andReturn().getResponse().getContentAsString();
+        return "{\"code\": \"" + JsonPath.<String>read(body, "$.code") + "\"}";
+    }
+
+    @Test
     void fillingTheDayUsesOnlyThePlanOfWhoAsks() throws Exception {
         perform(bruno, post(DAY + "/plan")).andExpect(status().isNotFound());
 

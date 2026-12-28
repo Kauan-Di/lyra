@@ -1,0 +1,34 @@
+package app.lyra.care.application.service;
+
+import app.lyra.care.application.port.in.AcceptInviteUseCase;
+import app.lyra.care.application.port.out.CareRepository;
+import app.lyra.care.domain.CareInviteNotFoundException;
+import app.lyra.care.domain.CareLink;
+import app.lyra.shared.domain.InvalidInputException;
+import app.lyra.shared.domain.UserId;
+import java.time.Instant;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+class AcceptInviteService implements AcceptInviteUseCase {
+
+    private final CareRepository careRepository;
+    private final OpenInviteFinder openInvites;
+
+    @Override
+    @Transactional
+    public void acceptInvite(UserId clientId, String code) {
+        OpenInviteFinder.OpenInvite invite = openInvites.find(clientId, code);
+        Instant now = Instant.now();
+        CareLink link = CareLink.start(invite.nutritionistId(), clientId, now);
+        if (!careRepository.useInvite(invite.codeHash(), now)) {
+            throw new CareInviteNotFoundException();
+        }
+        if (!careRepository.startLink(link)) {
+            throw new InvalidInputException("You already have a nutritionist. End that link before accepting another");
+        }
+    }
+}

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const TABS = ['hoje', 'resumo', 'plano', 'peso', 'perfil', 'consultorio'] as const
+export const TABS = ['hoje', 'resumo', 'plano', 'peso', 'perfil', 'consultorio', 'convite'] as const
 
 export type Tab = (typeof TABS)[number]
 
