@@ -8,22 +8,16 @@ import { useAsyncResource } from '../useAsyncResource.ts'
 import { useHashSubpage } from '../useHashTab.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { acceptInvite, viewInvite } from './careApi.ts'
-import { forgetInvite } from './pendingInvite.ts'
 
 export function InvitePage() {
   const code = useHashSubpage() ?? ''
   const { resource: invite } = useAsyncResource(`invite:${code}`, (signal) => viewInvite(code, signal))
   const accept = useSubmit()
 
-  function leave(hash: string) {
-    forgetInvite()
-    window.location.hash = hash
-  }
-
   function confirm() {
     void accept.run(async () => {
       await acceptInvite(code)
-      leave(profileHash(NUTRITIONIST_PAGE))
+      window.location.hash = profileHash(NUTRITIONIST_PAGE)
     })
   }
 
@@ -36,7 +30,7 @@ export function InvitePage() {
       {invite.status === 'error' && (
         <>
           <ErrorAlert title="Não foi possível abrir o convite">{invite.message}</ErrorAlert>
-          <Button variant="outline" onClick={() => leave('#hoje')}>
+          <Button variant="outline" onClick={() => (window.location.hash = '#hoje')}>
             Ir para o meu diário
           </Button>
         </>
@@ -57,7 +51,7 @@ export function InvitePage() {
           <p className="text-muted-foreground">Você pode encerrar o vínculo quando quiser, em Perfil. O CRN é informado pelo profissional e não é verificado.</p>
           {accept.error && <ErrorAlert title="Não foi possível aceitar">{accept.error}</ErrorAlert>}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="outline" disabled={accept.isRunning} onClick={() => leave('#hoje')}>
+            <Button variant="outline" disabled={accept.isRunning} onClick={() => (window.location.hash = '#hoje')}>
               Recusar
             </Button>
             <Button disabled={accept.isRunning} onClick={confirm}>

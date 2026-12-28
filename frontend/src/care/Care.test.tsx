@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
 import { jsonResponse } from '../diary/testSupport.ts'
 import { calls, fetchMock, USER } from '../session/testSupport.ts'
-import { keepInviteThroughSignIn } from './pendingInvite.ts'
+import { restoreKeptInvite } from './pendingInvite.ts'
 
 const PAULA = { name: 'Paula Reis', crn: '123', crnRegion: 3 }
 const SINCE = '2026-12-08T12:00:00Z'
@@ -79,20 +79,30 @@ describe('the invite', () => {
     expect(await screen.findByText(/Você já tem um nutricionista/)).toBeInTheDocument()
   })
 
-  it('is kept while the person signs in and forgotten once refused', async () => {
-    window.history.replaceState(null, '', '/#convite/abc')
-    keepInviteThroughSignIn()
+  it('is kept while the person signs in and brought back only once', async () => {
+    serve()
+    fetchMock.mockImplementation(async () => new Response(null, { status: 401 }))
+    openAt('#convite/abc')
+    await screen.findByRole('link', { name: 'Continuar com Google' })
     window.history.replaceState(null, '', '/')
 
-    keepInviteThroughSignIn()
+    restoreKeptInvite()
     expect(window.location.hash).toBe('#convite/abc')
 
-    serve()
-    render(<App />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Recusar' }))
     window.history.replaceState(null, '', '/')
-    keepInviteThroughSignIn()
+    restoreKeptInvite()
     expect(window.location.hash).toBe('')
+  })
+
+  it('does not pull back someone who is signed in and moved on', async () => {
+    serve()
+    openAt('#convite/abc')
+    await screen.findByText('Paula Reis')
+    window.history.replaceState(null, '', '/#peso')
+
+    restoreKeptInvite()
+
+    expect(window.location.hash).toBe('#peso')
   })
 })
 
