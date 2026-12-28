@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
-import { useAsyncResource } from '../useAsyncResource.ts'
+import { reloadAllResources, useAsyncResource } from '../useAsyncResource.ts'
 import { ENTER_CLASS, useDirection } from '../useDirection.ts'
 import { useHashSubpage } from '../useHashTab.ts'
 import { useIsWide } from '../useIsDesktop.ts'
@@ -28,7 +28,6 @@ export function PlansPage() {
   const action = useSubmit()
   const download = useSubmit()
   const isWide = useIsWide()
-  const [savedCount, setSavedCount] = useState(0)
   const sorted = plans.status === 'success' ? [...plans.data].sort((a, b) => Number(b.active) - Number(a.active)) : []
   const openId = useHashSubpage()
   const opened = isWide ? sorted.find((plan) => plan.id === openId) : undefined
@@ -61,8 +60,7 @@ export function PlansPage() {
 
   function showSaved() {
     setIsEditorOpen(false)
-    setSavedCount((count) => count + 1)
-    reload()
+    reloadAllResources()
   }
 
   function showImported() {
@@ -109,7 +107,7 @@ export function PlansPage() {
         )}
         {!isWide && sorted.map((plan) => <PlanCard key={plan.id} {...actionsOf(plan)} />)}
         {isWide && !opened && sorted.length > 0 && <PlanList plans={sorted} />}
-        {opened && <PlanDetails key={`${opened.id}:${savedCount}`} {...actionsOf(opened)} />}
+        {opened && <PlanDetails key={opened.id} {...actionsOf(opened)} />}
       </div>
       <PlanEditor target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
       <ImportPlanSheet isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onImported={showImported} />

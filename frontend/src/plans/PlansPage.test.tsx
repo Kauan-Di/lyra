@@ -350,6 +350,29 @@ describe('the plan editor', () => {
     expect(body('/api/plans', 'POST').meals).toHaveLength(2)
   })
 
+  it('opens the editor with what was just saved', async () => {
+    let isSaved = false
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === '/api/plans') return jsonResponse([summary(cutting)])
+      if (path.endsWith('/measures')) return jsonResponse([])
+      if (init?.method === 'PUT') {
+        isSaved = true
+        return jsonResponse({ ...cutting, name: 'Cutting 2' })
+      }
+      return isSaved ? new Promise<Response>(() => {}) : jsonResponse(cutting)
+    })
+    render(<PlansPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+    fireEvent.change(await screen.findByLabelText('Nome do plano'), { target: { value: 'Cutting 2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar plano' }))
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Plano' })).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+
+    expect(await screen.findByLabelText('Nome do plano')).toHaveValue('Cutting 2')
+  })
+
   it('closes at once when nothing changed', async () => {
     serve([])
     render(<PlansPage />)

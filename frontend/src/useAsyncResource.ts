@@ -16,6 +16,10 @@ export function clearResourceCache() {
   lastData.clear()
 }
 
+export function storeResource<T>(key: string, data: T) {
+  lastData.set(key, data)
+}
+
 export function reloadAllResources() {
   reloaders.forEach((reload) => reload())
 }

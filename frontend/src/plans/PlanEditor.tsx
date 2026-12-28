@@ -18,7 +18,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Spinner } from '@/components/ui/spinner'
 import { usePanelSide } from '../useIsDesktop.ts'
 import { parseNumber } from '../numbers.ts'
-import { useAsyncResource } from '../useAsyncResource.ts'
+import { storeResource, useAsyncResource } from '../useAsyncResource.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { MealEditor } from './MealEditor.tsx'
 import { createPlan, fetchPlan, replacePlan } from './planApi.ts'
@@ -194,7 +194,8 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved }: 
     event.preventDefault()
     const request = toRequest(form)
     if (request) void run(async () => {
-      await (planId === null ? createPlan(request) : replacePlan(planId, request))
+      const saved = await (planId === null ? createPlan(request) : replacePlan(planId, request))
+      storeResource(`plan:${saved.id}`, saved)
       onSaved()
     })
   }
