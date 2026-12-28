@@ -61,7 +61,7 @@ Um dia já preenchido não muda quando o plano muda ([ADR-003](../adr/003-nutrie
 
 ### 5.5 Alimentos
 
-Alimentos personalizados e medidas caseiras próprias são privados. Na primeira versão, o plano de um cliente usa só alimentos compartilhados (TACO, catálogo e Open Food Facts) e os que o cliente já tem. Levar alimentos do nutricionista para o cliente pode reaproveitar a regra de importação da [ADR-026](../adr/026-plan-export-and-import.md), depois.
+Alimentos personalizados e medidas caseiras próprias são privados. Na primeira versão, o nutricionista escolhe só alimentos compartilhados (TACO, catálogo e Open Food Facts): a busca dele não mostra os próprios, que o cliente não enxergaria, nem os do cliente. Levar alimentos do nutricionista para o cliente pode reaproveitar a regra de importação da [ADR-026](../adr/026-plan-export-and-import.md), depois.
 
 ### 5.6 Acesso aos dados
 

@@ -30,6 +30,7 @@ Opção 1.
 - O primeiro plano escrito num vínculo já fica ativo. Depois, o nutricionista escolhe.
 - O cliente não altera nem apaga um plano administrado (`400`). Ele pode ler, duplicar, exportar e ativar outro. A tela de leitura passa a existir também no celular.
 - Os alimentos são conferidos contra o que o cliente enxerga, então o alimento personalizado do nutricionista não entra no plano, e a busca dele nessa tela o esconde.
+- Cada escrita do nutricionista trava o vínculo (`for share`) até terminar, então encerrar o vínculo espera a escrita em andamento, e nada é gravado depois do encerramento.
 - As respostas de plano ganham o campo `managed`.
 
 ## Consequências
