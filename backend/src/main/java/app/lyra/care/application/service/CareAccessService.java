@@ -1,5 +1,7 @@
 package app.lyra.care.application.service;
 
+import app.lyra.shared.domain.AppCalendar;
+import java.time.LocalDate;
 import app.lyra.care.domain.ClientNotFoundException;
 import app.lyra.care.application.port.in.CareAccessUseCase;
 import app.lyra.care.application.port.out.CareRepository;
@@ -18,14 +20,25 @@ class CareAccessService implements CareAccessUseCase {
 
     @Override
     public Optional<UUID> activeLinkOfClient(UserId clientId) {
-        return careRepository.findLinks(clientId).stream()
-                .filter(link -> link.isActive() && link.clientId().equals(clientId))
-                .map(CareLink::id)
-                .findFirst();
+        return activeLinkAsClient(clientId).map(CareLink::id);
     }
 
     @Override
     public UUID requireLink(UserId nutritionistId, UserId clientId) {
         return careRepository.holdActiveLink(nutritionistId, clientId).orElseThrow(ClientNotFoundException::new);
+    }
+
+    @Override
+    public LocalDate followingSince(UserId nutritionistId, UserId clientId) {
+        return activeLinkAsClient(clientId)
+                .filter(link -> link.nutritionistId().equals(nutritionistId))
+                .map(link -> AppCalendar.dateOf(link.acceptedAt()))
+                .orElseThrow(ClientNotFoundException::new);
+    }
+
+    private Optional<CareLink> activeLinkAsClient(UserId clientId) {
+        return careRepository.findLinks(clientId).stream()
+                .filter(link -> link.isActive() && link.clientId().equals(clientId))
+                .findFirst();
     }
 }

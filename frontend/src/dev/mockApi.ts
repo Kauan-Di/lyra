@@ -128,6 +128,25 @@ export function createMockFetch(state: MockState): typeof fetch {
       stored[clientId] = client.plans
       return response
     }
+    const followed = path.match(/^\/api\/care\/clients\/[^/]+\/(diary|weights)(?:\?from=([^&]+)&to=([^&]+))?$/)
+    if (followed) {
+      const since = shiftDay(todayIso(), -20)
+      if (followed[1] === 'weights') return json(state.weights.filter((weight) => weight.date >= since))
+      const summary = summaryOf(state, followed[2], followed[3])
+      const entries = summary.days.flatMap(({ date }) => dayOf(state, date).meals.flatMap((meal) => meal.entries))
+      const counted = summary.days
+        .filter(({ date }) => date < todayIso())
+        .map(({ date }) => dayOf(state, date).meals.flatMap((meal) => meal.entries))
+        .filter((day) => day.some((entry) => entry.eaten || entry.origin === 'SKIPPED'))
+        .flat()
+      return json({
+        since,
+        summary,
+        plannedItems: counted.filter((entry) => entry.planned).length,
+        followedItems: counted.filter((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED').length,
+        changes: entries.filter((entry) => entry.origin !== 'PLANNED'),
+      })
+    }
     if (path === '/api/care/clients') return json(state.clients ?? [])
     if (path === '/api/care/nutritionist') return json({ nutritionist: state.nutritionist ?? null })
     if (path.startsWith('/api/care/links/') && method === 'DELETE') {

@@ -1,5 +1,6 @@
 package app.lyra.plan.adapter.in.web;
 
+import app.lyra.care.FakeCareAccess;
 import app.lyra.SignedInControllerTest;
 import app.lyra.care.application.port.in.CareAccessUseCase;
 import app.lyra.food.application.port.in.FindFoodsByIdsUseCase;
@@ -53,17 +54,7 @@ class ClientPlanControllerTest extends SignedInControllerTest {
 
         @Bean
         CareAccessUseCase careAccess() {
-            return new CareAccessUseCase() {
-                @Override
-                public Optional<UUID> activeLinkOfClient(UserId clientId) {
-                    return Optional.empty();
-                }
-
-                @Override
-                public UUID requireLink(UserId nutritionistId, UserId clientId) {
-                    return UUID.randomUUID();
-                }
-            };
+            return new FakeCareAccess();
         }
 
         @Bean

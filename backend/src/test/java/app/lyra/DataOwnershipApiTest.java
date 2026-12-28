@@ -1,5 +1,7 @@
 package app.lyra;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import app.lyra.TestUsers;
 import app.lyra.shared.domain.UserId;
 import com.jayway.jsonpath.JsonPath;
@@ -244,6 +246,35 @@ class DataOwnershipApiTest {
         perform(ana, get(plans)).andExpect(status().isNotFound());
         perform(bruno, get("/api/plans/" + written)).andExpect(jsonPath("$.managed").value(false));
         perform(bruno, delete("/api/plans/" + written)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aNutritionistReadsTheDiaryAndTheWeightOfAClientOnlyFromTheDayOfTheLink() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        LocalDate today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        String food = tacoFood(bruno);
+        for (LocalDate date : new LocalDate[] {today.minusDays(3), today}) {
+            perform(bruno, post("/api/diary/" + date + "/entries").contentType(MediaType.APPLICATION_JSON).content(entryJson(food)))
+                    .andExpect(status().isCreated());
+            perform(bruno, put("/api/weights/" + date).contentType(MediaType.APPLICATION_JSON).content("{\"kilograms\": 70}"))
+                    .andExpect(status().isOk());
+        }
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(ana)))
+                .andExpect(status().isNoContent());
+        String diary = "/api/care/clients/" + bruno.value() + "/diary?from=" + today.minusDays(6) + "&to=" + today;
+        String weights = "/api/care/clients/" + bruno.value() + "/weights";
+
+        perform(ana, get(diary))
+                .andExpect(jsonPath("$.summary.loggedDays").value(1))
+                .andExpect(jsonPath("$.changes", hasSize(1)));
+        perform(ana, get(weights)).andExpect(jsonPath("$", hasSize(1)));
+        perform(carla, get(diary)).andExpect(status().isNotFound());
+        perform(carla, get(weights)).andExpect(status().isNotFound());
+
+        perform(ana, delete("/api/me/professional")).andExpect(status().isNoContent());
+
+        perform(ana, get(diary)).andExpect(status().isNotFound());
+        perform(ana, get(weights)).andExpect(status().isNotFound());
     }
 
     private String inviteOf(UserId nutritionist) throws Exception {

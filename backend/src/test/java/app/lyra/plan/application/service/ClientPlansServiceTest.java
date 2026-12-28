@@ -1,5 +1,6 @@
 package app.lyra.plan.application.service;
 
+import app.lyra.care.FakeCareAccess;
 import app.lyra.care.domain.ClientNotFoundException;
 import app.lyra.plan.domain.DietPlan;
 import app.lyra.plan.domain.PlanNotFoundException;

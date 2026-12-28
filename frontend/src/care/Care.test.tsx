@@ -22,6 +22,11 @@ function serve({ professional = false, accept = 204 } = {}) {
     }
     if (path === '/api/care/invites/accept') return new Response(null, { status: accept })
     if (path === '/api/care/clients') return jsonResponse(clients)
+    if (path.includes('/diary?from=')) {
+      const zero = { kcal: 0, protein: 0, carbohydrate: 0, fat: 0 }
+      const summary = { loggedDays: 0, plannedDays: 0, eatenAverage: zero, plannedAverage: zero, days: [] }
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 0, followedItems: 0, changes: [] })
+    }
     if (path === '/api/care/nutritionist') return jsonResponse({ nutritionist })
     if (path.startsWith('/api/care/links/')) {
       clients = []
@@ -43,6 +48,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   sessionStorage.clear()
   window.history.replaceState(null, '', '/')
@@ -264,6 +270,139 @@ describe('the plans of a client', () => {
     openAt('#consultorio/client-1')
 
     expect(await screen.findByText('O paciente não está usando um plano seu agora.')).toBeInTheDocument()
+  })
+})
+
+describe('the follow-up of a client', () => {
+  const macros = { kcal: 1800, protein: 100, carbohydrate: 200, fat: 50 }
+  const entry = {
+    id: 'e1',
+    date: '2026-12-08',
+    mealName: 'Almoço',
+    foodId: 'potato',
+    foodName: 'Batata',
+    quantity: { amount: 200, unit: 'GRAM' },
+    macros,
+    origin: 'SWAPPED',
+    planned: { foodId: 'rice', foodName: 'Arroz', quantity: { amount: 100, unit: 'GRAM' }, macros },
+    eaten: true,
+    alternatives: [],
+  }
+
+  function serveWeek(plannedItems = 8) {
+    serve({ professional: true })
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path.startsWith('/api/care/clients/client-1/diary')) {
+        return jsonResponse({
+          since: '2026-12-01',
+          summary: { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: { ...macros, kcal: 2000 }, days: [] },
+          plannedItems,
+          followedItems: plannedItems === 0 ? 0 : 6,
+          changes: plannedItems === 0 ? [] : [entry],
+        })
+      }
+      if (path === '/api/care/clients/client-1/weights') {
+        return jsonResponse([
+          { date: '2026-12-02', kilograms: 82 },
+          { date: '2026-12-09', kilograms: 80.5 },
+        ])
+      }
+      if (path === '/api/care/clients/client-1/plans') return jsonResponse([])
+      return answer(url, init)
+    })
+  }
+
+  it('shows the adherence of the week, what changed and the weight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 13, 12))
+    serveWeek()
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('75%')).toBeInTheDocument()
+    expect(screen.getByText('6 de 8 itens do plano')).toBeInTheDocument()
+    expect(screen.getByText('3 de 7')).toBeInTheDocument()
+    expect(screen.getByText('Trocou Arroz por Batata (200g)')).toBeInTheDocument()
+    expect(await screen.findByText('-1,5 kg desde o começo')).toBeInTheDocument()
+  })
+
+  it('asks for the week before when the arrow is pressed', async () => {
+    serveWeek()
+    openAt('#consultorio/client-1')
+    await screen.findByText('75%')
+    const weeks = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/diary?from='))
+    const first = weeks()[0]
+
+    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+
+    await waitFor(() => expect(weeks().some((url) => url !== first)).toBe(true))
+    expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeEnabled()
+  })
+
+  it('shows the latest changes and the rest on demand', async () => {
+    serveWeek()
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      if (!String(url).includes('/diary?from=')) return answer(url, init)
+      const changes = Array.from({ length: 7 }, (_, index) => ({ ...entry, id: `e${index}`, foodName: `Comida ${index}` }))
+      const summary = { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: macros, days: [] }
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 8, followedItems: 6, changes })
+    })
+    openAt('#consultorio/client-1')
+
+    const list = await screen.findByRole('list', { name: 'Trocas e itens pulados' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Comida 6')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todas (7)' }))
+
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7)
+  })
+
+  it('counts only the days that could have been marked', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 2, 12))
+    serveWeek()
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('3 de 2')).toBeInTheDocument()
+  })
+
+  it('stays on the same week after opening a plan and coming back', async () => {
+    serveWeek()
+    const answer = fetchMock.getMockImplementation()!
+    const plan = { ...cutting, name: 'Cutting da Marina', managed: true }
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === '/api/care/clients/client-1/plans') return jsonResponse([summary(plan)])
+      if (path === '/api/care/clients/client-1/plans/plan-1') return jsonResponse(plan)
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Semana anterior' }))
+    const title = () => screen.getByRole('heading', { name: /^Semana de/ }).textContent
+    const chosen = title()
+    const go = (hash: string) =>
+      act(() => {
+        window.location.hash = hash
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      })
+
+    go('#consultorio/client-1/plan-1')
+    await screen.findByRole('button', { name: 'Editar' })
+    go('#consultorio/client-1')
+
+    await screen.findByRole('heading', { name: /^Semana de/ })
+    expect(title()).toBe(chosen)
+  })
+
+  it('says there is nothing to measure in a week without marked days', async () => {
+    serveWeek(0)
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('Nada fora do plano nesta semana.')).toBeInTheDocument()
+    expect(screen.getByText('Sem dados')).toBeInTheDocument()
   })
 })
 

@@ -1,8 +1,8 @@
 package app.lyra.plan.adapter.in.web;
 
+import app.lyra.care.FakeCareAccess;
 import app.lyra.shared.domain.UserId;
 import java.util.Optional;
-import app.lyra.care.domain.ClientNotFoundException;
 import app.lyra.care.application.port.in.CareAccessUseCase;
 import app.lyra.SignedInControllerTest;
 import app.lyra.food.application.port.in.FindFoodsByIdsUseCase;
@@ -128,17 +128,7 @@ class PlanControllerTest extends SignedInControllerTest {
 
         @Bean
         CareAccessUseCase careAccess() {
-            return new CareAccessUseCase() {
-                @Override
-                public Optional<UUID> activeLinkOfClient(UserId clientId) {
-                    return Optional.empty();
-                }
-
-                @Override
-                public UUID requireLink(UserId nutritionistId, UserId clientId) {
-                    throw new ClientNotFoundException();
-                }
-            };
+            return new FakeCareAccess();
         }
 
         @Bean
