@@ -13,6 +13,7 @@ beforeEach(() => {
     if (path === '/api/me' && init?.method === 'DELETE') return new Response(null, { status: 204 })
     if (path === '/api/me') return jsonResponse(USER)
     if (path === '/api/me/export') return new Response('{}')
+    if (path === '/api/me/professional') return jsonResponse({ profile: null })
     return jsonResponse([])
   })
   vi.stubGlobal('fetch', fetchMock)

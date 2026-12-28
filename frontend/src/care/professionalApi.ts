@@ -8,7 +8,7 @@ const PATH = '/api/me/professional'
 
 export async function fetchProfessional(signal: AbortSignal): Promise<Professional | null> {
   const response = await send(PATH, { signal })
-  return (await readJson<ProfessionalAnswer>(response)).profile ?? null
+  return (await readJson<ProfessionalAnswer>(response)).profile
 }
 
 export async function saveProfessional(professional: Professional): Promise<Professional | null> {
