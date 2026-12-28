@@ -41,6 +41,8 @@ type Props = {
   sharedFoodsOnly: boolean
 }
 
+const ENTER = 'lg:animate-in lg:fade-in lg:slide-in-from-top-2 lg:duration-200 motion-reduce:animate-none'
+
 function draftOf(food: Food): AlternativeDraft {
   return {
     key: newKey(),
@@ -61,7 +63,6 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
   const [isNoting, setIsNoting] = useState(false)
   const showsName = !isWide || isRenaming
   const showsNotes = !isWide || isNoting || meal.notes !== ''
-  const enter = isWide ? 'animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none' : ''
   const label = meal.name.trim() || `Refeição ${position}`
   const totals = mealTotals(meal)
   const summary = [meal.time, meal.items.length === 1 ? '1 alimento' : `${meal.items.length} alimentos`, totals && formatKcal(totals.kcal)]
@@ -100,7 +101,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
   const isInline = isWide && pickingFor !== null && pickingFor !== 'item'
 
   const picker = pickingFor && (
-    <div className={cn('flex flex-col gap-2', enter, isInline && 'py-1.5 pr-2')}>
+    <div className={cn('flex flex-col gap-2', ENTER, isInline && 'py-1.5 pr-2')}>
       {pickingFor !== 'item' && <p className="text-sm text-muted-foreground">Substituição de {pickingFor.foodName}</p>}
       <FoodPicker
         onSelect={addFood}
@@ -126,7 +127,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
       />
       <Reveal open={isOpen}>
         <div className="flex flex-col gap-3 px-0.5 pt-3 pb-0.5">
-          {showsName && <div className={cn('grid grid-cols-[1fr_auto] items-end gap-3', enter)}>
+          {showsName && <div className={cn('grid grid-cols-[1fr_auto] items-end gap-3', ENTER)}>
             <Field>
               <FieldLabel htmlFor={`meal-name-${meal.key}`}>Refeição {position}</FieldLabel>
               <Input
@@ -185,7 +186,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
               ))}
             </AnimatePresence>
           </ul>
-          {showsNotes && <Field className={enter}>
+          {showsNotes && <Field className={ENTER}>
             <FieldLabel htmlFor={`meal-notes-${meal.key}`}>Observações</FieldLabel>
             <Textarea
               id={`meal-notes-${meal.key}`}
@@ -201,7 +202,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
           {pickingFor && !isInline ? (
             picker
           ) : (
-            <div className={cn('flex flex-wrap gap-2', enter)}>
+            <div className={cn('flex flex-wrap gap-2', ENTER)}>
               <Button type="button" variant="outline" onClick={() => setPickingFor('item')}>
                 <Plus aria-hidden />
                 Adicionar alimento
