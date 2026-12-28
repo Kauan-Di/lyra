@@ -4,6 +4,12 @@ import { forgetOfflineData } from '../offline/pendingWrites.ts'
 import { clearResourceCache, useAsyncResource, type Resource } from '../useAsyncResource.ts'
 import { deleteAccount as requestAccountDeletion, fetchMe, logout, type User } from './sessionApi.ts'
 
+const SIGNED_IN_KEY = 'lyra:signed-in'
+
+export function hasSignedInBefore(): boolean {
+  return localStorage.getItem(SIGNED_IN_KEY) !== null
+}
+
 export type Session =
   | { status: 'loading' }
   | { status: 'signed-in'; user: User }
@@ -21,6 +27,13 @@ export function useSession(): {
   const [isEnded, setIsEnded] = useState(false)
 
   useEffect(() => onUnauthorized(end), [])
+
+  const session = toSession(resource, isEnded)
+
+  useEffect(() => {
+    if (session.status === 'signed-in') localStorage.setItem(SIGNED_IN_KEY, 'true')
+    if (session.status === 'signed-out') localStorage.removeItem(SIGNED_IN_KEY)
+  }, [session.status])
 
   function end() {
     clearResourceCache()
@@ -43,7 +56,7 @@ export function useSession(): {
     reload()
   }
 
-  return { session: toSession(resource, isEnded), retry, refreshUser: reload, signOut, deleteAccount }
+  return { session, retry, refreshUser: reload, signOut, deleteAccount }
 }
 
 function toSession(resource: Resource<User | null>, isEnded: boolean): Session {

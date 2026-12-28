@@ -36,7 +36,7 @@ class DiaryTools {
         return ToolCalls.answer(() -> dayView(getDiaryDay.getDay(settings.owner(), ToolCalls.date(date))));
     }
 
-    private static DayView dayView(DiaryDay day) {
+    static DayView dayView(DiaryDay day) {
         return new DayView(day.date(), day.status(),
                 day.meals().stream().map(meal -> mealView(day, meal)).toList(),
                 Rounding.oneDecimal(day.eatenTotal()), Rounding.oneDecimal(day.plannedTotal()),

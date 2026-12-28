@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { WeightCalendar } from './WeightCalendar.tsx'
+import { WeightCalendarSkeleton, WeightHistorySkeleton } from './WeightSkeleton.tsx'
 import { PageHeader } from '@/components/PageHeader'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Field, FieldDescription, FieldError } from '@/components/ui/field'
-import { Spinner } from '@/components/ui/spinner'
 import { todayIso } from '../diary/dates.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
 import { useIsWide } from '../useIsDesktop.ts'
@@ -73,9 +73,6 @@ export function WeightPage() {
     })
   }
 
-  const calendar = weights.status === 'success' && weights.data.length > 0 && (
-    <WeightCalendar weights={weights.data} alwaysOpen={isWide} />
-  )
   const form = (
     <form onSubmit={submit} aria-label="Registrar peso" className="flex flex-col gap-4">
       {save.error && (
@@ -110,29 +107,31 @@ export function WeightPage() {
     </form>
   )
   const removeError = remove.error && <ErrorAlert title="Não foi possível apagar o peso">{remove.error}</ErrorAlert>
-  const listState = weights.status !== 'success' || weights.data.length === 0 ? (
-    <div>
-      {weights.status === 'loading' && (
-        <Spinner className="mx-auto size-6 text-muted-foreground" aria-label="Carregando os pesos" />
-      )}
-      {weights.status === 'error' && (
+  function renderPanel() {
+    if (weights.status === 'error') {
+      return (
         <div className="flex flex-col gap-3">
           <ErrorAlert title="Não foi possível carregar os pesos">{weights.message}</ErrorAlert>
           <Button variant="outline" onClick={reload}>
             Tentar de novo
           </Button>
         </div>
-      )}
-      {weights.status === 'success' && weights.data.length === 0 && (
-        <Empty className="border">
+      )
+    }
+    if (weights.status !== 'success') return <WeightCalendarSkeleton />
+    if (weights.data.length === 0) {
+      return (
+        <Empty className="min-h-44 border">
           <EmptyHeader>
             <EmptyTitle>Nenhum peso registrado</EmptyTitle>
             <EmptyDescription>Registre o peso de hoje para começar a acompanhar.</EmptyDescription>
           </EmptyHeader>
         </Empty>
-      )}
-    </div>
-  ) : null
+      )
+    }
+    return <WeightCalendar weights={weights.data} alwaysOpen={isWide} />
+  }
+
   const historyList = weights.status === 'success' && weights.data.length > 0 && (
     <WeightHistory weights={weights.data} removing={remove.isRunning} onRemove={removeWeight} />
   )
@@ -141,14 +140,14 @@ export function WeightPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-6 lg:max-w-6xl">
       <PageHeader title="Peso" subtitle={<span className="hidden md:inline">Seus registros ao longo do tempo.</span>} />
       <div className="grid gap-6 lg:grid-cols-2">
-        {calendar}
+        {renderPanel()}
         <Card className="justify-center px-5 max-lg:overflow-visible max-lg:rounded-none max-lg:bg-transparent max-lg:p-0 max-lg:ring-0 lg:order-first">
           <h2 className="hidden font-medium lg:block">Registrar peso</h2>
           {form}
         </Card>
-        {listState}
       </div>
       {removeError}
+      {weights.status === 'loading' && <WeightHistorySkeleton />}
       {historyList}
     </div>
   )

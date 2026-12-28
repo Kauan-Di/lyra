@@ -4,6 +4,7 @@ import app.lyra.food.domain.Measure;
 import app.lyra.food.domain.Quantity;
 import app.lyra.shared.domain.InvalidInputException;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -34,5 +35,20 @@ public record PlannedItem(UUID foodId, Quantity quantity, Measure measure, List<
 
     public PlannedItem(UUID foodId, Quantity quantity) {
         this(foodId, quantity, null, List.of());
+    }
+
+    PlannedItem replacedBy(UUID newFoodId, Quantity newQuantity) {
+        if (newFoodId.equals(foodId)) {
+            return new PlannedItem(foodId, newQuantity, measure, alternatives);
+        }
+        List<PlannedAlternative> changed = new ArrayList<>(alternatives);
+        for (int position = 0; position < changed.size(); position++) {
+            PlannedAlternative alternative = changed.get(position);
+            if (alternative.foodId().equals(newFoodId)) {
+                changed.set(position, new PlannedAlternative(foodId, quantity, measure));
+                return new PlannedItem(newFoodId, newQuantity, alternative.measure(), changed);
+            }
+        }
+        return new PlannedItem(newFoodId, newQuantity, changed);
     }
 }

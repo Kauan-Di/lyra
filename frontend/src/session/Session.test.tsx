@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
+import { setDesktop } from '../mediaQueryTestSupport.ts'
+import { clearResourceCache } from '../useAsyncResource.ts'
 import { jsonResponse } from '../diary/testSupport.ts'
 import { calls, fetchMock, USER } from './testSupport.ts'
 
@@ -50,6 +52,41 @@ describe('opening the app', () => {
     expect(await screen.findByLabelText('Carregando a sessão')).toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Continuar com Google' })).not.toBeInTheDocument()
+  })
+
+  it('draws the navigation at once for someone who signed in before', async () => {
+    serve()
+    const first = render(<App />)
+    await screen.findByRole('link', { name: 'Peso' })
+    first.unmount()
+    clearResourceCache()
+    serve({ me: () => new Promise(() => {}) })
+
+    render(<App />)
+
+    expect(screen.getByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Carregando a sessão' })).toBeInTheDocument()
+  })
+
+  it('keeps the spinner on a computer, where the sidebar needs the user', async () => {
+    setDesktop(true)
+    localStorage.setItem('lyra:signed-in', 'true')
+    serve({ me: () => new Promise(() => {}) })
+
+    render(<App />)
+
+    expect(await screen.findByLabelText('Carregando a sessão')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  })
+
+  it('forgets that the user signed in when the session is gone', async () => {
+    localStorage.setItem('lyra:signed-in', 'true')
+    serve({ me: () => Promise.resolve(unauthorized()) })
+    render(<App />)
+
+    await screen.findByRole('link', { name: 'Continuar com Google' })
+
+    expect(localStorage.getItem('lyra:signed-in')).toBeNull()
   })
 
   it('shows the app with the name of the user when there is a session', async () => {

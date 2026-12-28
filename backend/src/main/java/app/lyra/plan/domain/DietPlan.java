@@ -2,6 +2,7 @@ package app.lyra.plan.domain;
 
 import java.util.Optional;
 import app.lyra.food.domain.Measure;
+import app.lyra.food.domain.Quantity;
 import app.lyra.shared.domain.InvalidInputException;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -12,6 +13,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -75,6 +77,27 @@ public class DietPlan {
 
     public DietPlan withContent(String newName, DailyTargets newTargets, List<PlannedMeal> newMeals) {
         return new DietPlan(id, newName, newTargets, newMeals, active, period, careLinkId);
+    }
+
+    public DietPlan withItemReplaced(String mealName, UUID foodId, UUID newFoodId, Quantity quantity) {
+        return withMeal(mealName, meal -> meal.withItemReplaced(foodId, newFoodId, quantity));
+    }
+
+    public DietPlan withItemAdded(String mealName, UUID foodId, Quantity quantity) {
+        return withMeal(mealName, meal -> meal.withItemAdded(foodId, quantity));
+    }
+
+    public DietPlan withItemRemoved(String mealName, UUID foodId) {
+        return withMeal(mealName, meal -> meal.withItemRemoved(foodId));
+    }
+
+    private DietPlan withMeal(String mealName, UnaryOperator<PlannedMeal> change) {
+        if (meals.stream().noneMatch(meal -> meal.name().equals(mealName))) {
+            throw new InvalidInputException("The plan has no meal named " + mealName);
+        }
+        return withContent(name, targets, meals.stream()
+                .map(meal -> meal.name().equals(mealName) ? change.apply(meal) : meal)
+                .toList());
     }
 
     public DietPlan withPeriod(PlanPeriod newPeriod) {

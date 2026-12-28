@@ -9,12 +9,13 @@ import { ProfessionalGate } from './care/ProfessionalGate.tsx'
 import { professionalOf, useProfessional } from './care/useProfessional.ts'
 import { TodayPage } from './diary/TodayPage.tsx'
 import { useOpenDayPage } from './diary/useDayPage.ts'
+import { LoadingShell } from './LoadingShell.tsx'
 import { AppSidebar, BottomNav } from './Navigation.tsx'
 import { useOnline } from './offline/useOnline.ts'
 import { PlansPage } from './plans/PlansPage.tsx'
 import { LoginPage } from './session/LoginPage.tsx'
 import { ProfilePage } from './session/ProfilePage.tsx'
-import { useSession } from './session/useSession.ts'
+import { hasSignedInBefore, useSession } from './session/useSession.ts'
 import { SummaryPage } from './summary/SummaryPage.tsx'
 import { useTheme } from './theme.ts'
 import { useIsDesktop, useIsWide } from './useIsDesktop.ts'
@@ -39,6 +40,9 @@ function App() {
   const [sidebarChoice, setSidebarChoice] = useState(savedSidebarChoice)
   const professional = useProfessional(session.status === 'signed-in')
 
+  if (session.status === 'loading' && hasSignedInBefore() && !isDesktop) {
+    return <LoadingShell tab={tab} isDayPageOpen={isDayPageOpen} />
+  }
   if (session.status === 'loading') {
     return (
       <main className="flex min-h-dvh items-center justify-center">

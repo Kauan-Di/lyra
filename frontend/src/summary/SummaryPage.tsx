@@ -4,7 +4,6 @@ import { PageHeader } from '@/components/PageHeader'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
-import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { todayIso } from '../diary/dates.ts'
 import { fetchSummary, type DiarySummary } from '../diary/diaryApi.ts'
@@ -13,6 +12,7 @@ import { useAsyncResource } from '../useAsyncResource.ts'
 import { ENTER_CLASS } from '../useDirection.ts'
 import { useShownResource } from '../useShownResource.ts'
 import { DailyMacros } from './DailyMacros.tsx'
+import { SummarySkeleton } from './SummarySkeleton.tsx'
 import { datesOf, includes, isPeriodKind, periodLabel, periodOf, shiftPeriod, type Period } from './periods.ts'
 
 type LoadedSummary = { totals: DiarySummary; period: Period }
@@ -65,7 +65,7 @@ export function SummaryPage() {
           </Button>
         </nav>
       </div>
-      {isLoading && visible === null && <Spinner className="mx-auto my-8 size-6 text-muted-foreground" aria-label="Carregando o resumo" />}
+      {isLoading && visible === null && <SummarySkeleton />}
       {summary.status === 'error' && (
         <div className="flex flex-col gap-2">
           <ErrorAlert title="Não foi possível carregar o resumo">{summary.message}</ErrorAlert>

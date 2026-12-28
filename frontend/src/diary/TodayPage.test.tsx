@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calls, fetchMock } from '../session/testSupport.ts'
 import { followsPlan, progressOf, showsPlanDifference } from './diaryFormat.ts'
@@ -778,6 +778,92 @@ describe('marking what was eaten on a wide screen', () => {
     )
     expect(within(screen.getByLabelText('Resumo do dia')).getByText('1.430 kcal')).toBeInTheDocument()
     expect(screen.queryByText(/Sem conexão/)).not.toBeInTheDocument()
+  })
+
+  it('shows each mark at once, while the server has not answered, and lets the user keep marking', async () => {
+    setWide(true)
+    serve()
+    render(<TodayPage />)
+    await screen.findByRole('heading', { name: 'Almoço' })
+    const serveDay = fetchMock.getMockImplementation()!
+    let answer: (response: Response) => void = () => {}
+    const held = new Promise<Response>((resolve) => {
+      answer = resolve
+    })
+    fetchMock.mockImplementation(async (url, init) => (init?.method === 'PATCH' ? held : serveDay(url, init)))
+
+    const food = screen.getByRole('checkbox', { name: 'Arroz, tipo 1, cozido comido' })
+    fireEvent.click(food)
+
+    expect(food).toHaveAttribute('data-state', 'checked')
+    expect(food.closest('li')).toHaveAttribute('data-eaten', 'true')
+    expect(within(screen.getByLabelText('Resumo do dia')).getByText('1.430 kcal')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Jantar feita' })).toBeEnabled()
+    answer(jsonResponse({}))
+    await waitFor(() => expect(calls(`/api/diary/${TODAY}`)).toHaveLength(2))
+  })
+
+  it('takes the mark back and says why when the server refuses it', async () => {
+    setWide(true)
+    serve()
+    render(<TodayPage />)
+    await screen.findByRole('heading', { name: 'Almoço' })
+    const serveDay = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) =>
+      init?.method === 'PATCH' ? jsonResponse({ detail: 'Invalid CSRF token' }, 403) : serveDay(url, init),
+    )
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Arroz, tipo 1, cozido comido' }))
+
+    expect(await screen.findByText('Invalid CSRF token')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: 'Arroz, tipo 1, cozido comido' })).toHaveAttribute('data-state', 'unchecked'),
+    )
+  })
+
+  it.each(['before', 'after'])('keeps two quick marks when an older reload answers %s the second is saved', async (moment) => {
+    setWide(true)
+    serve()
+    render(<TodayPage />)
+    await screen.findByRole('heading', { name: 'Almoço' })
+    const serveDay = fetchMock.getMockImplementation()!
+    const olderDay = {
+      ...planDay,
+      meals: planDay.meals.map((meal) => ({
+        ...meal,
+        entries: meal.entries.map((entry) => (entry.id === 'adjusted-rice' ? { ...entry, eaten: true } : entry)),
+      })),
+    }
+    let answerReload: () => void = () => {}
+    let saveMeal: () => void = () => {}
+    const reload = new Promise<Response>((resolve) => {
+      answerReload = () => resolve(jsonResponse(olderDay))
+    })
+    const mealSaved = new Promise<Response>((resolve) => {
+      saveMeal = () => resolve(jsonResponse(planDay))
+    })
+    let reloads = 0
+    fetchMock.mockImplementation(async (url, init) => {
+      if (String(url).endsWith('/meals/eaten')) return mealSaved
+      if (String(url) === `/api/diary/${TODAY}`) return ++reloads === 1 ? reload : new Promise<Response>(() => {})
+      return serveDay(url, init)
+    })
+    const food = screen.getByRole('checkbox', { name: 'Arroz, tipo 1, cozido comido' })
+    const dinner = screen.getByRole('checkbox', { name: 'Jantar feita' })
+
+    fireEvent.click(food)
+    await waitFor(() => expect(reloads).toBe(1))
+    fireEvent.click(dinner)
+    await waitFor(() => expect(calls(`/api/diary/${TODAY}/meals/eaten`, 'POST')).toHaveLength(1))
+    if (moment === 'after') {
+      await act(async () => saveMeal())
+      await waitFor(() => expect(reloads).toBe(2))
+    }
+    await act(async () => answerReload())
+
+    expect(food).toHaveAttribute('data-state', 'checked')
+    expect(dinner).toHaveAttribute('data-state', 'unchecked')
+    await act(async () => saveMeal())
   })
 
   it('marks a whole meal at once', async () => {
