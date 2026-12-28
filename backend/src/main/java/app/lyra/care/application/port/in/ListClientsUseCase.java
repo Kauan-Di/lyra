@@ -9,6 +9,6 @@ public interface ListClientsUseCase {
 
     List<Client> listClients(UserId nutritionistId);
 
-    record Client(UUID linkId, String name, Instant since) {
+    record Client(UUID linkId, UserId clientId, String name, Instant since) {
     }
 }

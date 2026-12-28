@@ -101,6 +101,7 @@ class PlanPersistenceAdapter implements PlanRepository {
         entity.setUserId(owner.value());
         entity.setName(plan.getName());
         entity.setActive(plan.isActive());
+        entity.setCareLinkId(plan.getCareLinkId());
         entity.setTargetKcal(plan.getTargets().kcal());
         entity.setTargetProtein(plan.getTargets().protein());
         entity.setTargetCarbohydrate(plan.getTargets().carbohydrate());
@@ -173,7 +174,8 @@ class PlanPersistenceAdapter implements PlanRepository {
                         entity.getTargetFat()),
                 entity.getMeals().stream().map(PlanPersistenceAdapter::toDomain).toList(),
                 entity.isActive(),
-                entity.getStartsOn() == null ? null : new PlanPeriod(entity.getStartsOn(), entity.getEndsOn()));
+                entity.getStartsOn() == null ? null : new PlanPeriod(entity.getStartsOn(), entity.getEndsOn()),
+                entity.getCareLinkId());
     }
 
     private static PlannedMeal toDomain(PlannedMealJpaEntity entity) {

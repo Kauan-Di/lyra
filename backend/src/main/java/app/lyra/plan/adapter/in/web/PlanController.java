@@ -44,7 +44,7 @@ class PlanController {
 
     @GetMapping
     List<PlanSummaryResponse> listPlans(UserId userId) {
-        return listPlansUseCase.listPlans(userId).stream().map(PlanSummaryResponse::from).toList();
+        return responses.summaries(userId, listPlansUseCase.listPlans(userId));
     }
 
     @PostMapping

@@ -1,5 +1,8 @@
 package app.lyra.plan.application.service;
 
+import app.lyra.care.application.port.in.CareAccessUseCase;
+import app.lyra.shared.domain.InvalidInputException;
+import app.lyra.plan.domain.DietPlan;
 import app.lyra.plan.application.port.in.DeletePlanUseCase;
 import app.lyra.plan.application.port.out.PlanRepository;
 import app.lyra.plan.domain.PlanNotFoundException;
@@ -15,13 +18,16 @@ import java.util.UUID;
 class DeletePlanService implements DeletePlanUseCase {
 
     private final PlanRepository planRepository;
+    private final CareAccessUseCase careAccess;
 
     @Override
     @Transactional
     public void delete(UserId userId, UUID id) {
         planRepository.lockPlanChanges(userId);
-        if (!planRepository.delete(userId, id)) {
-            throw new PlanNotFoundException(id);
+        DietPlan plan = planRepository.findById(userId, id).orElseThrow(() -> new PlanNotFoundException(id));
+        if (plan.isManagedThrough(careAccess.activeLinkOfClient(userId))) {
+            throw new InvalidInputException("This plan is managed by your nutritionist. Duplicate it to make your own");
         }
+        planRepository.delete(userId, id);
     }
 }

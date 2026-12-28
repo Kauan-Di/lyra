@@ -1,5 +1,7 @@
 package app.lyra.plan.application.service;
 
+import app.lyra.care.application.port.in.CareAccessUseCase;
+import app.lyra.shared.domain.InvalidInputException;
 import app.lyra.plan.application.port.in.ReplacePlanUseCase;
 import app.lyra.plan.application.port.out.PlanRepository;
 import app.lyra.plan.domain.DailyTargets;
@@ -21,6 +23,7 @@ class ReplacePlanService implements ReplacePlanUseCase {
 
     private final PlanRepository planRepository;
     private final PlanFoodChecker foodChecker;
+    private final CareAccessUseCase careAccess;
 
     @Override
     @Transactional
@@ -28,6 +31,9 @@ class ReplacePlanService implements ReplacePlanUseCase {
                             PlanPeriod period) {
         planRepository.lockPlanChanges(userId);
         DietPlan plan = planRepository.findById(userId, id).orElseThrow(() -> new PlanNotFoundException(id));
+        if (plan.isManagedThrough(careAccess.activeLinkOfClient(userId))) {
+            throw new InvalidInputException("This plan is managed by your nutritionist. Duplicate it to make your own");
+        }
         DietPlan changed = foodChecker.checked(userId, plan.withContent(name, targets, meals).withPeriod(period),
                 plan::storedMeasuresOf);
         planRepository.save(userId, changed);

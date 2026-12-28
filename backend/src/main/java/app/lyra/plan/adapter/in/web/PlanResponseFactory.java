@@ -1,5 +1,8 @@
 package app.lyra.plan.adapter.in.web;
 
+import app.lyra.care.application.port.in.CareAccessUseCase;
+import java.util.Optional;
+import java.util.List;
 import app.lyra.food.application.port.in.FindFoodsByIdsUseCase;
 import app.lyra.food.domain.Food;
 import app.lyra.plan.domain.DietPlan;
@@ -18,6 +21,12 @@ import java.util.UUID;
 class PlanResponseFactory {
 
     private final FindFoodsByIdsUseCase findFoods;
+    private final CareAccessUseCase careAccess;
+
+    List<PlanSummaryResponse> summaries(UserId userId, List<DietPlan> plans) {
+        Optional<UUID> activeLink = careAccess.activeLinkOfClient(userId);
+        return plans.stream().map(plan -> PlanSummaryResponse.from(plan, activeLink)).toList();
+    }
 
     PlanResponse of(UserId userId, DietPlan plan) {
         Map<UUID, Food> foods = findFoods.findByIds(userId, plan.foodIds());
@@ -28,7 +37,8 @@ class PlanResponseFactory {
                 plan.getPeriod() == null ? null : plan.getPeriod().startsOn(),
                 plan.getPeriod() == null ? null : plan.getPeriod().endsOn(),
                 TargetsJson.from(plan.getTargets()),
-                plan.getMeals().stream().map(meal -> mealOf(meal, foods)).toList());
+                plan.getMeals().stream().map(meal -> mealOf(meal, foods)).toList(),
+                plan.isManagedThrough(careAccess.activeLinkOfClient(userId)));
     }
 
     private PlanResponse.PlanMealResponse mealOf(PlannedMeal meal, Map<UUID, Food> foods) {
