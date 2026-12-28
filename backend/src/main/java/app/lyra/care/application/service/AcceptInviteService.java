@@ -2,7 +2,6 @@ package app.lyra.care.application.service;
 
 import app.lyra.care.application.port.in.AcceptInviteUseCase;
 import app.lyra.care.application.port.out.CareRepository;
-import app.lyra.care.domain.CareInvite;
 import app.lyra.care.domain.CareInviteNotFoundException;
 import app.lyra.care.domain.CareLink;
 import app.lyra.shared.domain.InvalidInputException;
@@ -17,15 +16,15 @@ import org.springframework.transaction.annotation.Transactional;
 class AcceptInviteService implements AcceptInviteUseCase {
 
     private final CareRepository careRepository;
+    private final OpenInviteFinder openInvites;
 
     @Override
     @Transactional
     public void acceptInvite(UserId clientId, String code) {
-        String hash = CareInvite.hashOf(code);
+        OpenInviteFinder.OpenInvite invite = openInvites.find(clientId, code);
         Instant now = Instant.now();
-        CareInvite invite = careRepository.findInvite(hash).orElseThrow(CareInviteNotFoundException::new);
         CareLink link = CareLink.start(invite.nutritionistId(), clientId, now);
-        if (!careRepository.useInvite(hash, now)) {
+        if (!careRepository.useInvite(invite.codeHash(), now)) {
             throw new CareInviteNotFoundException();
         }
         if (!careRepository.startLink(link)) {

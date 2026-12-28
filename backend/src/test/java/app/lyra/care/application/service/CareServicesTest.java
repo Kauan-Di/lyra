@@ -27,8 +27,9 @@ class CareServicesTest {
     private final GetCurrentUserUseCase users = people::get;
 
     private final CreateInviteService createInvite = new CreateInviteService(care, profiles);
-    private final ViewInviteService viewInvite = new ViewInviteService(care, profiles, users);
-    private final AcceptInviteService acceptInvite = new AcceptInviteService(care);
+    private final OpenInviteFinder openInvites = new OpenInviteFinder(care, profiles);
+    private final ViewInviteService viewInvite = new ViewInviteService(openInvites, users);
+    private final AcceptInviteService acceptInvite = new AcceptInviteService(care, openInvites);
     private final ListClientsService listClients = new ListClientsService(care, users);
     private final FindNutritionistService findNutritionist = new FindNutritionistService(care, profiles, users);
     private final EndCareLinkService endLink = new EndCareLinkService(care);
@@ -72,7 +73,7 @@ class CareServicesTest {
     void anInviteWorksOnceAndNotForWhoMadeIt() {
         String code = invite();
         assertThatThrownBy(() -> viewInvite.viewInvite(nutritionist, code)).isInstanceOf(CareInviteNotFoundException.class);
-        assertThatThrownBy(() -> acceptInvite.acceptInvite(nutritionist, code)).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> acceptInvite.acceptInvite(nutritionist, code)).isInstanceOf(CareInviteNotFoundException.class);
 
         acceptInvite.acceptInvite(client, code);
 
@@ -85,6 +86,14 @@ class CareServicesTest {
     void anUnknownInviteIsNotFound() {
         assertThatThrownBy(() -> viewInvite.viewInvite(client, "nothing")).isInstanceOf(CareInviteNotFoundException.class);
         assertThatThrownBy(() -> acceptInvite.acceptInvite(client, "nothing")).isInstanceOf(CareInviteNotFoundException.class);
+    }
+
+    @Test
+    void anInviteOfSomeoneWhoIsNoLongerAProfessionalCannotBeAccepted() {
+        String code = invite();
+        profiles.delete(nutritionist);
+
+        assertThatThrownBy(() -> acceptInvite.acceptInvite(client, code)).isInstanceOf(CareInviteNotFoundException.class);
     }
 
     @Test
