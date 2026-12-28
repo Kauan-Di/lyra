@@ -16,9 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -90,6 +92,36 @@ class DiaryEntryPersistenceAdapter implements DiaryEntryRepository {
                 .getResultList().stream()
                 .map(DiaryEntryPersistenceAdapter::toDomain)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UserId, List<DiaryEntry>> findBetweenByUser(List<UserId> users, LocalDate from, LocalDate to) {
+        return entityManager
+                .createQuery("select e from DiaryEntryJpaEntity e where e.userId in :users and e.entryDate between :from and :to"
+                        + " order by e.entryDate, e.entryOrder", DiaryEntryJpaEntity.class)
+                .setParameter("users", idsOf(users))
+                .setParameter("from", from)
+                .setParameter("to", to)
+                .getResultStream()
+                .collect(Collectors.groupingBy(entity -> new UserId(entity.getUserId()),
+                        Collectors.mapping(DiaryEntryPersistenceAdapter::toDomain, Collectors.toList())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UserId, LocalDate> findLastEatenDates(List<UserId> users, LocalDate to) {
+        return entityManager
+                .createQuery("select e.userId, max(e.entryDate) from DiaryEntryJpaEntity e where e.userId in :users"
+                        + " and e.entryDate <= :to and e.eaten = true and e.quantityAmount > 0 group by e.userId", Object[].class)
+                .setParameter("users", idsOf(users))
+                .setParameter("to", to)
+                .getResultStream()
+                .collect(Collectors.toMap(row -> new UserId((UUID) row[0]), row -> (LocalDate) row[1]));
+    }
+
+    private static List<UUID> idsOf(List<UserId> users) {
+        return users.stream().map(UserId::value).toList();
     }
 
     @Override

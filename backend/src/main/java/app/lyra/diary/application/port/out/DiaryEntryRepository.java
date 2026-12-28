@@ -5,6 +5,7 @@ import app.lyra.shared.domain.UserId;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +22,10 @@ public interface DiaryEntryRepository {
     List<DiaryEntry> findByDate(UserId user, LocalDate date);
 
     List<DiaryEntry> findBetween(UserId user, LocalDate from, LocalDate to);
+
+    Map<UserId, List<DiaryEntry>> findBetweenByUser(List<UserId> users, LocalDate from, LocalDate to);
+
+    Map<UserId, LocalDate> findLastEatenDates(List<UserId> users, LocalDate to);
 
     List<DiaryEntry> findAll(UserId user);
 
