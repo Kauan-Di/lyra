@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
+import { cn } from '@/lib/utils'
 import { useAsyncResource } from '../useAsyncResource.ts'
+import { ENTER_CLASS, useDirection } from '../useDirection.ts'
 import { useHashSubpage } from '../useHashTab.ts'
 import { useIsWide } from '../useIsDesktop.ts'
 import { useSubmit } from '../useSubmit.ts'
@@ -30,6 +32,7 @@ export function PlansPage() {
   const sorted = plans.status === 'success' ? [...plans.data].sort((a, b) => Number(b.active) - Number(a.active)) : []
   const openId = useHashSubpage()
   const opened = isWide ? sorted.find((plan) => plan.id === openId) : undefined
+  const direction = useDirection(opened ? 1 : 0)
 
   function actionsOf(plan: PlanSummary): PlanActionsProps {
     return {
@@ -68,44 +71,46 @@ export function PlansPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      {!opened && (
-        <PageHeader title="Plano" subtitle="O plano ativo preenche o seu diário todo dia.">
-          <Button variant="outline" onClick={() => setIsImportOpen(true)}>
-            <Upload aria-hidden />
-            Importar
-          </Button>
-          <Button onClick={() => edit({ kind: 'new' })}>
-            <Plus aria-hidden />
-            Novo plano
-          </Button>
-        </PageHeader>
-      )}
-      {action.error && <ErrorAlert title="Não foi possível mudar o plano">{action.error}</ErrorAlert>}
-      {download.error && <ErrorAlert title="Não foi possível exportar o plano">{download.error}</ErrorAlert>}
-      {plans.status === 'loading' && <Spinner className="mx-auto my-10 size-6 text-muted-foreground" aria-label="Carregando os planos" />}
-      {plans.status === 'error' && (
-        <div className="flex flex-col gap-3">
-          <ErrorAlert title="Não foi possível carregar os planos">{plans.message}</ErrorAlert>
-          <Button variant="outline" onClick={reload}>
-            Tentar de novo
-          </Button>
-        </div>
-      )}
-      {plans.status === 'success' && plans.data.length === 0 && (
-        <Empty className="rounded-xl border bg-card">
-          <EmptyHeader>
-            <EmptyTitle>Nenhum plano ainda</EmptyTitle>
-            <EmptyDescription>Cadastre o plano da sua nutricionista: as metas do dia e o que comer em cada refeição.</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button onClick={() => edit({ kind: 'new' })}>Criar meu plano</Button>
-          </EmptyContent>
-        </Empty>
-      )}
-      {!isWide && sorted.map((plan) => <PlanCard key={plan.id} {...actionsOf(plan)} />)}
-      {isWide && !opened && sorted.length > 0 && <PlanList plans={sorted} />}
-      {opened && <PlanDetails key={`${opened.id}:${savedCount}`} {...actionsOf(opened)} />}
+    <div className="mx-auto flex max-w-3xl flex-col gap-5 lg:max-w-6xl">
+      <div key={opened?.id ?? 'list'} className={cn('flex flex-col gap-5', direction && ENTER_CLASS[direction])}>
+        {!opened && (
+          <PageHeader title="Plano" subtitle="O plano ativo preenche o seu diário todo dia.">
+            <Button variant="outline" onClick={() => setIsImportOpen(true)}>
+              <Upload aria-hidden />
+              Importar
+            </Button>
+            <Button onClick={() => edit({ kind: 'new' })}>
+              <Plus aria-hidden />
+              Novo plano
+            </Button>
+          </PageHeader>
+        )}
+        {action.error && <ErrorAlert title="Não foi possível mudar o plano">{action.error}</ErrorAlert>}
+        {download.error && <ErrorAlert title="Não foi possível exportar o plano">{download.error}</ErrorAlert>}
+        {plans.status === 'loading' && <Spinner className="mx-auto my-10 size-6 text-muted-foreground" aria-label="Carregando os planos" />}
+        {plans.status === 'error' && (
+          <div className="flex flex-col gap-3">
+            <ErrorAlert title="Não foi possível carregar os planos">{plans.message}</ErrorAlert>
+            <Button variant="outline" onClick={reload}>
+              Tentar de novo
+            </Button>
+          </div>
+        )}
+        {plans.status === 'success' && plans.data.length === 0 && (
+          <Empty className="rounded-xl border bg-card">
+            <EmptyHeader>
+              <EmptyTitle>Nenhum plano ainda</EmptyTitle>
+              <EmptyDescription>Cadastre o plano da sua nutricionista: as metas do dia e o que comer em cada refeição.</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={() => edit({ kind: 'new' })}>Criar meu plano</Button>
+            </EmptyContent>
+          </Empty>
+        )}
+        {!isWide && sorted.map((plan) => <PlanCard key={plan.id} {...actionsOf(plan)} />)}
+        {isWide && !opened && sorted.length > 0 && <PlanList plans={sorted} />}
+        {opened && <PlanDetails key={`${opened.id}:${savedCount}`} {...actionsOf(opened)} />}
+      </div>
       <PlanEditor target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
       <ImportPlanSheet isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onImported={showImported} />
     </div>

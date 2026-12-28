@@ -127,20 +127,15 @@ describe('the plans on a wide screen', () => {
     expect(calls('/api/plans/plan-1')).toHaveLength(0)
   })
 
-  it('opens a plan with its meals and substitutions closed', async () => {
+  it('opens a plan with its targets, meals and substitutions in view', async () => {
     setWide(true)
     serveBoth()
-    await openPlan('Cutting', 'plan-1')
+    const title = await openPlan('Cutting', 'plan-1')
 
-    const lunch = await screen.findByRole('button', { name: /^Almoço/ })
-    expect(lunch).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(lunch)
-    expect(lunch).toHaveAttribute('aria-expanded', 'true')
-    const swaps = screen.getByRole('button', { name: '1 troca' })
-    expect(swaps).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(swaps)
-    expect(swaps).toHaveAttribute('aria-expanded', 'true')
+    expect(await screen.findByRole('heading', { name: 'Almoço' })).toBeInTheDocument()
+    expect(screen.getByText('2.000 kcal')).toBeInTheDocument()
     expect(screen.getByText('ou Batata, inglesa, cozida')).toBeInTheDocument()
+    expect(title.closest('.enter-from-right')).not.toBeNull()
   })
 
   it('opens the editor and offers the other actions in a menu', async () => {
@@ -148,7 +143,7 @@ describe('the plans on a wide screen', () => {
     serveBoth()
     await openPlan('Bulking', 'plan-2')
 
-    expect(await screen.findByRole('button', { name: /^Ceia/ })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Ceia' })).toBeInTheDocument()
     fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações' }), { key: 'ArrowDown' })
     const menu = await screen.findByRole('menu')
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Excluir' }))
