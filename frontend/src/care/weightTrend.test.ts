@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closestTo, placeOnChart, trendOf } from './weightTrend.ts'
+import { changeSinceFirstWeek, closestTo, placeOnChart, trendOf } from './weightTrend.ts'
 
 describe('trendOf', () => {
   it('averages the weights of the last seven days, not the last seven weights', () => {
@@ -10,6 +10,26 @@ describe('trendOf', () => {
     ])
 
     expect(trend.map((point) => point.average)).toEqual([90, 85, 81])
+  })
+})
+
+describe('changeSinceFirstWeek', () => {
+  it('compares averages, so a high first weight does not count as a loss', () => {
+    const weights = [85, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80].map((kilograms, index) => ({
+      date: `2026-12-${String(index + 1).padStart(2, '0')}`,
+      kilograms,
+    }))
+
+    expect(changeSinceFirstWeek(trendOf(weights))).toBeCloseTo(80 - 565 / 7)
+  })
+
+  it('says nothing during the first week', () => {
+    const weights = [
+      { date: '2026-12-01', kilograms: 85 },
+      { date: '2026-12-07', kilograms: 80 },
+    ]
+
+    expect(changeSinceFirstWeek(trendOf(weights))).toBeNull()
   })
 })
 

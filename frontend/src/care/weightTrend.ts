@@ -17,6 +17,14 @@ export function trendOf(weights: Weight[]): TrendPoint[] {
   })
 }
 
+export function changeSinceFirstWeek(trend: TrendPoint[]): number | null {
+  const afterFirstWeek = shiftDay(trend[0].date, AVERAGED_DAYS)
+  const latest = trend[trend.length - 1]
+  if (latest.date < afterFirstWeek) return null
+  const firstWeek = trend.filter(({ date }) => date < afterFirstWeek)
+  return latest.average - firstWeek[firstWeek.length - 1].average
+}
+
 export function placeOnChart(points: TrendPoint[]): PlacedPoint[] {
   const kilograms = points.map((point) => point.kilograms)
   const lowest = Math.min(...kilograms)

@@ -5,7 +5,7 @@ import { useAsyncResource } from '../useAsyncResource.ts'
 import type { Weight } from '../weight/weightApi.ts'
 import { formatChange, formatKilograms, formatShortDate } from '../weight/weightRules.ts'
 import { fetchClientWeights } from './careApi.ts'
-import { closestTo, placeOnChart, trendOf, type PlacedPoint, type TrendPoint } from './weightTrend.ts'
+import { changeSinceFirstWeek, closestTo, placeOnChart, trendOf, type PlacedPoint, type TrendPoint } from './weightTrend.ts'
 
 export function ClientWeights({ clientId }: { clientId: string }) {
   const weights = useAsyncResource(`client-weights:${clientId}`, (signal) => fetchClientWeights(clientId, signal))
@@ -42,6 +42,7 @@ function Weights({ weights }: { weights: Weight[] }) {
   const first = trend[0]
   const latest = trend[trend.length - 1]
   const hasTrend = trend.length > 1
+  const change = changeSinceFirstWeek(trend)
 
   return (
     <>
@@ -51,9 +52,9 @@ function Weights({ weights }: { weights: Weight[] }) {
           <p className="text-3xl font-semibold tracking-tight tabular-nums">{formatKilograms(roundToTenth(latest.average))}</p>
         </div>
         <div className="text-right tabular-nums">
-          {hasTrend && <p className="text-base font-semibold">{formatChange(roundToTenth(latest.average - first.average))} kg</p>}
+          {change !== null && <p className="text-base font-semibold">{formatChange(roundToTenth(change))} kg</p>}
           <p className="text-xs text-muted-foreground">
-            {hasTrend ? 'desde' : 'em'} {formatShortDate(first.date)}
+            {change !== null ? 'desde a primeira semana' : `desde ${formatShortDate(first.date)}`}
           </p>
         </div>
       </div>
