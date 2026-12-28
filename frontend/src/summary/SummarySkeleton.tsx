@@ -9,7 +9,7 @@ export function SummarySkeleton() {
       <MacroCardSkeleton />
       <Card className="gap-4 px-5 lg:order-last lg:col-span-2">
         <Skeleton className="h-5 w-32" />
-        <Skeleton className="h-36 lg:h-64" />
+        <Skeleton className="h-52 lg:h-72" />
       </Card>
       <MacroCardSkeleton />
     </div>

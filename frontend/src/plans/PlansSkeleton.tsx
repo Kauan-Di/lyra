@@ -7,7 +7,7 @@ export function PlansSkeleton({ isWide }: { isWide: boolean }) {
       {[0, 1].map((plan) => (
         <Card key={plan} className="gap-4 px-4">
           <Skeleton className="h-6 w-44" />
-          {!isWide && <Skeleton className="h-8 w-full" />}
+          {!isWide && <Skeleton className="h-18 w-full" />}
         </Card>
       ))}
     </div>

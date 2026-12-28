@@ -7,9 +7,9 @@ export function MacroCardSkeleton() {
       <Skeleton className="h-9 w-32" />
       <Skeleton className="h-2 w-full" />
       <div className="grid grid-cols-3 gap-3">
-        <Skeleton className="h-12" />
-        <Skeleton className="h-12" />
-        <Skeleton className="h-12" />
+        <Skeleton className="h-23" />
+        <Skeleton className="h-23" />
+        <Skeleton className="h-23" />
       </div>
     </Card>
   )
