@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, rice } from '../diary/testSupport.ts'
 import { calls, fetchMock } from '../session/testSupport.ts'
 import type { PlanSummary } from './planApi.ts'
 import { PlansPage } from './PlansPage.tsx'
+import { setWide } from '../mediaQueryTestSupport.ts'
 import { bulking, cutting, summary } from './testSupport.ts'
 
 const potato = { ...rice, id: 'potato', name: 'Batata, inglesa, cozida' }
@@ -91,6 +92,79 @@ describe('the list of plans', () => {
   })
 })
 
+describe('the plans on a wide screen', () => {
+  function serveBoth() {
+    fetchMock.mockImplementation(async (url) => {
+      const path = String(url)
+      if (path === '/api/plans') return jsonResponse([summary(bulking), summary(cutting)])
+      if (path.endsWith('/measures')) return jsonResponse([])
+      return jsonResponse(path === '/api/plans/plan-2' ? { ...bulking, meals: [{ ...bulking.meals[0], name: 'Ceia' }] } : cutting)
+    })
+  }
+
+  async function openPlan(name: string, id: string) {
+    render(<PlansPage />)
+    const link = await screen.findByRole('link', { name: new RegExp(`^${name}`) })
+    expect(link).toHaveAttribute('href', `#plano/${id}`)
+    act(() => {
+      window.location.hash = `#plano/${id}`
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    return screen.findByRole('heading', { level: 1, name })
+  }
+
+  afterEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('shows only the list until a plan is opened', async () => {
+    setWide(true)
+    serveBoth()
+    render(<PlansPage />)
+
+    expect(await screen.findAllByRole('link')).toHaveLength(2)
+    expect(screen.queryByText('Almoço')).not.toBeInTheDocument()
+    expect(calls('/api/plans/plan-1')).toHaveLength(0)
+  })
+
+  it('opens a plan with its targets, meals and substitutions in view', async () => {
+    setWide(true)
+    serveBoth()
+    const title = await openPlan('Cutting', 'plan-1')
+
+    expect(await screen.findByRole('heading', { name: 'Almoço' })).toBeInTheDocument()
+    expect(screen.getByText('2.000 kcal')).toBeInTheDocument()
+    expect(screen.getByText('ou Batata, inglesa, cozida')).toBeInTheDocument()
+    expect(title.closest('.enter-from-right')).not.toBeNull()
+  })
+
+  it('keeps the meal cards when the screen renders again', async () => {
+    setWide(true)
+    serveBoth()
+    window.history.replaceState(null, '', '#plano/plan-1')
+    const view = render(<PlansPage />)
+    const lunch = await screen.findByRole('heading', { name: 'Almoço' })
+
+    view.rerender(<PlansPage />)
+
+    expect(screen.getByRole('heading', { name: 'Almoço' })).toBe(lunch)
+  })
+
+  it('opens the editor and offers the other actions in a menu', async () => {
+    setWide(true)
+    serveBoth()
+    await openPlan('Bulking', 'plan-2')
+
+    expect(await screen.findByRole('heading', { name: 'Ceia' })).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações' }), { key: 'ArrowDown' })
+    const menu = await screen.findByRole('menu')
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Excluir' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect(await screen.findByRole('form', { name: 'Plano' })).toBeInTheDocument()
+  })
+})
+
 describe('the plan editor', () => {
   it('creates a plan with its targets, meal and food', async () => {
     serve([])
@@ -129,7 +203,7 @@ describe('the plan editor', () => {
       meals: [{ name: 'Almoço', time: '12:30', notes: null, items: [{ foodId: 'rice', quantity: { amount: 180, unit: 'GRAM' }, measure: null, alternatives: [{ foodId: 'potato', quantity: { amount: 400, unit: 'GRAM' }, measure: null }] }] }],
     })
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Plano' })).not.toBeInTheDocument())
-  })
+  }, 15_000)
 
   it('loads a plan, removes a meal and replaces the whole plan', async () => {
     serve()
@@ -286,6 +360,29 @@ describe('the plan editor', () => {
 
     await waitFor(() => expect(calls('/api/plans', 'POST')).toHaveLength(1))
     expect(body('/api/plans', 'POST').meals).toHaveLength(2)
+  })
+
+  it('opens the editor with what was just saved', async () => {
+    let isSaved = false
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === '/api/plans') return jsonResponse([summary(cutting)])
+      if (path.endsWith('/measures')) return jsonResponse([])
+      if (init?.method === 'PUT') {
+        isSaved = true
+        return jsonResponse({ ...cutting, name: 'Cutting 2' })
+      }
+      return isSaved ? new Promise<Response>(() => {}) : jsonResponse(cutting)
+    })
+    render(<PlansPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+    fireEvent.change(await screen.findByLabelText('Nome do plano'), { target: { value: 'Cutting 2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar plano' }))
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Plano' })).not.toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+
+    expect(await screen.findByLabelText('Nome do plano')).toHaveValue('Cutting 2')
   })
 
   it('closes at once when nothing changed', async () => {

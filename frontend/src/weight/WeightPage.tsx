@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { WeightCalendar } from './WeightCalendar.tsx'
+import { PageHeader } from '@/components/PageHeader'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Field, FieldDescription, FieldError } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { todayIso } from '../diary/dates.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
+import { useIsWide } from '../useIsDesktop.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { writeOrQueue } from '../offline/pendingWrites.ts'
 import { deleteWeightAndPending, pendingWeightOn, withPendingWeights, withWeight } from './pendingWeights.ts'
@@ -27,6 +30,7 @@ export function WeightPage() {
   const { resource: weights, reload, update } = useAsyncResource('weights', async (signal) => withPendingWeights(await listWeights(signal)))
   const save = useSubmit()
   const remove = useSubmit()
+  const isWide = useIsWide()
   const history = weights.status === 'success' ? weights.data : []
   const queued = save.isRunning ? undefined : pendingWeightOn(date)
   const existing = queued ?? history.find((weight) => weight.date === date)
@@ -69,44 +73,45 @@ export function WeightPage() {
     })
   }
 
-  return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Peso</h1>
-      {weights.status === 'success' && weights.data.length > 0 && <WeightCalendar weights={weights.data} />}
-      <form onSubmit={submit} aria-label="Registrar peso" className="flex flex-col gap-4">
-        {save.error && (
-          <ErrorAlert title="Não foi possível salvar o peso">{save.error}</ErrorAlert>
-        )}
-        <Field data-invalid={problem !== null}>
-          <WeightStepper text={text} invalid={problem !== null} describedBy="weight-kilograms-hint" onChange={setTypedText} />
-          <div id="weight-kilograms-hint" className="min-h-5.25 text-center">
-            {state === 'replacing' && existing && !cannotSave && (
-              <FieldDescription className="text-center">
-                Vai trocar {formatKilograms(existing.kilograms)} por {formatKilograms(kilograms)}.
-              </FieldDescription>
-            )}
-            {state === 'queued' && (
-              <FieldDescription className="text-center">
-                Salvo só neste aparelho. Ainda não foi enviado.
-              </FieldDescription>
-            )}
-            {problem && <FieldError>{problem}</FieldError>}
-          </div>
-        </Field>
-        <WeightDate date={date} loggedDates={history.map((weight) => weight.date)} onChange={setDate} />
-        <SaveWeightButton
-          state={state}
-          saving={save.isRunning}
-          disabled={cannotSave}
-        />
-        <p role="status" className="sr-only">
-          {state === 'confirmed' && 'Peso salvo'}
-          {state === 'queued' && 'Peso guardado só neste aparelho'}
-        </p>
-      </form>
-      {remove.error && (
-        <ErrorAlert title="Não foi possível apagar o peso">{remove.error}</ErrorAlert>
+  const calendar = weights.status === 'success' && weights.data.length > 0 && (
+    <WeightCalendar weights={weights.data} alwaysOpen={isWide} />
+  )
+  const form = (
+    <form onSubmit={submit} aria-label="Registrar peso" className="flex flex-col gap-4">
+      {save.error && (
+        <ErrorAlert title="Não foi possível salvar o peso">{save.error}</ErrorAlert>
       )}
+      <Field data-invalid={problem !== null}>
+        <WeightStepper text={text} invalid={problem !== null} describedBy="weight-kilograms-hint" onChange={setTypedText} />
+        <div id="weight-kilograms-hint" className="min-h-5.25 text-center">
+          {state === 'replacing' && existing && !cannotSave && (
+            <FieldDescription className="text-center">
+              Vai trocar {formatKilograms(existing.kilograms)} por {formatKilograms(kilograms)}.
+            </FieldDescription>
+          )}
+          {state === 'queued' && (
+            <FieldDescription className="text-center">
+              Salvo só neste aparelho. Ainda não foi enviado.
+            </FieldDescription>
+          )}
+          {problem && <FieldError>{problem}</FieldError>}
+        </div>
+      </Field>
+      <WeightDate date={date} loggedDates={history.map((weight) => weight.date)} onChange={setDate} />
+      <SaveWeightButton
+        state={state}
+        saving={save.isRunning}
+        disabled={cannotSave}
+      />
+      <p role="status" className="sr-only">
+        {state === 'confirmed' && 'Peso salvo'}
+        {state === 'queued' && 'Peso guardado só neste aparelho'}
+      </p>
+    </form>
+  )
+  const removeError = remove.error && <ErrorAlert title="Não foi possível apagar o peso">{remove.error}</ErrorAlert>
+  const listState = weights.status !== 'success' || weights.data.length === 0 ? (
+    <div>
       {weights.status === 'loading' && (
         <Spinner className="mx-auto size-6 text-muted-foreground" aria-label="Carregando os pesos" />
       )}
@@ -126,9 +131,25 @@ export function WeightPage() {
           </EmptyHeader>
         </Empty>
       )}
-      {weights.status === 'success' && weights.data.length > 0 && (
-        <WeightHistory weights={weights.data} removing={remove.isRunning} onRemove={removeWeight} />
-      )}
+    </div>
+  ) : null
+  const historyList = weights.status === 'success' && weights.data.length > 0 && (
+    <WeightHistory weights={weights.data} removing={remove.isRunning} onRemove={removeWeight} />
+  )
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 lg:max-w-6xl">
+      <PageHeader title="Peso" subtitle={<span className="hidden md:inline">Seus registros ao longo do tempo.</span>} />
+      <div className="grid gap-6 lg:grid-cols-2">
+        {calendar}
+        <Card className="justify-center px-5 max-lg:overflow-visible max-lg:rounded-none max-lg:bg-transparent max-lg:p-0 max-lg:ring-0 lg:order-first">
+          <h2 className="hidden font-medium lg:block">Registrar peso</h2>
+          {form}
+        </Card>
+        {listState}
+      </div>
+      {removeError}
+      {historyList}
     </div>
   )
 }

@@ -22,7 +22,7 @@ type Props = {
 export function MacroCard({ title, eaten, target, targetWord, barSuffix, children }: Props) {
   return (
     <Card className="gap-5 px-5">
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-4">
         <div className="min-w-0">
           <h2 className="truncate text-sm text-muted-foreground">{title}</h2>
           <p

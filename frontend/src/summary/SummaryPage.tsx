@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { PageHeader } from '@/components/PageHeader'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -38,33 +39,35 @@ export function SummaryPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Resumo</h1>
-      <Tabs value={period.kind} onValueChange={changeKind}>
-        <TabsList aria-label="Período" className="w-full">
-          <TabsTrigger value="week">Semana</TabsTrigger>
-          <TabsTrigger value="month">Mês</TabsTrigger>
-        </TabsList>
-      </Tabs>
-      <nav aria-label="Períodos" className="glass flex items-center gap-1 rounded-2xl p-1.5">
-        <Button variant="ghost" size="icon-lg" className="shrink-0 rounded-xl" onClick={() => setPeriod(shiftPeriod(period, -1))}>
-          <ChevronLeft aria-hidden />
-          <span className="sr-only">Período anterior</span>
-        </Button>
-        <p aria-live="polite" className="flex-1 text-center font-medium">
-          {periodLabel(period)}
-        </p>
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className="shrink-0 rounded-xl"
-          disabled={isCurrent}
-          onClick={() => setPeriod(shiftPeriod(period, 1))}
-        >
-          <ChevronRight aria-hidden />
-          <span className="sr-only">Próximo período</span>
-        </Button>
-      </nav>
+    <div className="mx-auto flex max-w-3xl flex-col gap-6 lg:max-w-6xl">
+      <PageHeader title="Resumo" subtitle={<span className="hidden md:inline">O que você comeu comparado com o plano.</span>} />
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <Tabs value={period.kind} onValueChange={changeKind} className="lg:w-72">
+          <TabsList aria-label="Período" className="w-full">
+            <TabsTrigger value="week">Semana</TabsTrigger>
+            <TabsTrigger value="month">Mês</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <nav aria-label="Períodos" className="glass flex items-center gap-1 rounded-2xl p-1.5 lg:w-80">
+          <Button variant="ghost" size="icon-lg" className="shrink-0 rounded-xl" onClick={() => setPeriod(shiftPeriod(period, -1))}>
+            <ChevronLeft aria-hidden />
+            <span className="sr-only">Período anterior</span>
+          </Button>
+          <p aria-live="polite" className="flex-1 text-center font-medium">
+            {periodLabel(period)}
+          </p>
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="shrink-0 rounded-xl"
+            disabled={isCurrent}
+            onClick={() => setPeriod(shiftPeriod(period, 1))}
+          >
+            <ChevronRight aria-hidden />
+            <span className="sr-only">Próximo período</span>
+          </Button>
+        </nav>
+      </div>
       {isLoading && visible === null && <Spinner className="mx-auto my-8 size-6 text-muted-foreground" aria-label="Carregando o resumo" />}
       {summary.status === 'error' && (
         <div className="flex flex-col gap-2">
@@ -79,7 +82,7 @@ export function SummaryPage() {
           key={visible.key}
           aria-busy={isLoading}
           inert={isLoading}
-          className={`flex flex-col gap-6 transition-opacity aria-busy:opacity-60 ${visible.direction ? ENTER_CLASS[visible.direction] : ''}`}
+          className={`grid grid-cols-1 gap-6 transition-opacity lg:grid-cols-2 aria-busy:opacity-60 ${visible.direction ? ENTER_CLASS[visible.direction] : ''}`}
         >
           <SummaryContent summary={visible.data.totals} period={visible.data.period} />
         </div>
@@ -95,7 +98,7 @@ function SummaryContent({ summary, period }: { summary: DiarySummary; period: Pe
 
   if (summary.loggedDays === 0) {
     return (
-      <Empty className="rounded-xl border bg-card">
+      <Empty className="rounded-xl border bg-card lg:col-span-2">
         <EmptyHeader>
           <EmptyTitle>Nenhum dia registrado</EmptyTitle>
           <EmptyDescription>Marque o que comeu na aba Hoje e o resumo deste período aparece aqui.</EmptyDescription>
@@ -114,10 +117,10 @@ function SummaryContent({ summary, period }: { summary: DiarySummary; period: Pe
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground lg:col-span-2">
         {summary.loggedDays} de {dayCount} {dayCount === 1 ? 'dia registrado' : 'dias registrados'}
       </p>
-      <div key={selected} className="animate-in duration-200 fade-in motion-reduce:animate-none">
+      <div key={selected} className="grid animate-in duration-200 fade-in motion-reduce:animate-none">
         <MacroCard title={card.title} eaten={card.eaten} target={card.target} targetWord="plano" barSuffix={`do plano: ${card.title}`}>
           {selected && !selectedDay?.eaten.kcal && <p className="text-sm text-muted-foreground">Sem registro neste dia.</p>}
         </MacroCard>
@@ -163,9 +166,9 @@ function KcalByDay({ period, days, selected, onSelect }: KcalByDayProps) {
   }
 
   return (
-    <Card className="gap-4 px-5">
+    <Card className="gap-4 px-5 lg:order-last lg:col-span-2">
       <h2 className="text-sm text-muted-foreground">Calorias por dia</h2>
-      <ol aria-label="Calorias por dia" className="flex h-36 items-end gap-0.5">
+      <ol aria-label="Calorias por dia" className="flex h-36 items-end gap-0.5 lg:h-64">
         {datesOf(period).map((date, index) => {
           const { eaten, planned } = kcalOf(date)
           return (
@@ -188,7 +191,7 @@ function KcalByDay({ period, days, selected, onSelect }: KcalByDayProps) {
                     />
                   )}
                   <div
-                    className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-8 rounded-t-sm origin-bottom bg-primary transition-[height,scale] duration-500 ease-out motion-reduce:transition-none starting:scale-y-0 data-[over=true]:bg-over-target"
+                    className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-8 lg:max-w-14 rounded-t-sm origin-bottom bg-primary transition-[height,scale] duration-500 ease-out motion-reduce:transition-none starting:scale-y-0 data-[over=true]:bg-over-target"
                     data-over={planned > 0 && eaten > planned}
                     style={{ height: `${(eaten / highest) * 100}%` }}
                   />

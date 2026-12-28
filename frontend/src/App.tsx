@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Spinner } from '@/components/ui/spinner'
 import { TodayPage } from './diary/TodayPage.tsx'
 import { useOpenDayPage } from './diary/useDayPage.ts'
-import { BottomNav, Sidebar } from './Navigation.tsx'
+import { AppSidebar, BottomNav } from './Navigation.tsx'
 import { useOnline } from './offline/useOnline.ts'
 import { PlansPage } from './plans/PlansPage.tsx'
 import { LoginPage } from './session/LoginPage.tsx'
@@ -11,10 +13,15 @@ import { ProfilePage } from './session/ProfilePage.tsx'
 import { useSession } from './session/useSession.ts'
 import { SummaryPage } from './summary/SummaryPage.tsx'
 import { useTheme } from './theme.ts'
-import { useIsDesktop } from './useIsDesktop.ts'
+import { useIsDesktop, useIsWide } from './useIsDesktop.ts'
 import { ENTER_CLASS, useDirection } from './useDirection.ts'
 import { TABS, useHashTab } from './useHashTab.ts'
 import { WeightPage } from './weight/WeightPage.tsx'
+
+function savedSidebarChoice(): boolean | null {
+  const saved = document.cookie.match(/(?:^|; )sidebar_state=(true|false)/)
+  return saved ? saved[1] === 'true' : null
+}
 
 function App() {
   const { session, retry, refreshUser, signOut, deleteAccount } = useSession()
@@ -24,6 +31,8 @@ function App() {
   const theme = useTheme()
   const isDesktop = useIsDesktop()
   const isOnline = useOnline()
+  const isWide = useIsWide()
+  const [sidebarChoice, setSidebarChoice] = useState(savedSidebarChoice)
 
   if (session.status === 'loading') {
     return (
@@ -45,9 +54,9 @@ function App() {
   if (session.status === 'signed-out') return <LoginPage />
 
   return (
-    <div className="min-h-dvh pb-28 md:pb-0 md:pl-60">
+    <SidebarProvider open={sidebarChoice ?? isWide} onOpenChange={setSidebarChoice} className="min-h-dvh pb-28 md:pb-0">
       {isDesktop ? (
-        <Sidebar
+        <AppSidebar
           tab={tab}
           user={session.user}
           theme={theme.choice}
@@ -58,9 +67,9 @@ function App() {
       ) : (
         !isDayPageOpen && <BottomNav tab={tab} />
       )}
-      <main className="px-4 py-6 lg:px-8">
+      <SidebarInset className="min-w-0 px-4 py-6 lg:px-8">
         {!isOnline && (
-          <p role="status" className="mx-auto mb-4 max-w-3xl rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground lg:max-w-6xl">
+          <p role="status" className="mx-auto mb-4 w-full max-w-3xl rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground lg:max-w-6xl">
             Sem internet. Você vê os últimos dados salvos, e o que marcar é enviado quando a conexão voltar.
           </p>
         )}
@@ -80,8 +89,8 @@ function App() {
             />
           )}
         </div>
-      </main>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }
 

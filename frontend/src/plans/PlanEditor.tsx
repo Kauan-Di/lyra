@@ -18,7 +18,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Spinner } from '@/components/ui/spinner'
 import { usePanelSide } from '../useIsDesktop.ts'
 import { parseNumber } from '../numbers.ts'
-import { useAsyncResource } from '../useAsyncResource.ts'
+import { storeResource, useAsyncResource } from '../useAsyncResource.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { MealEditor } from './MealEditor.tsx'
 import { createPlan, fetchPlan, replacePlan } from './planApi.ts'
@@ -79,7 +79,7 @@ export function PlanEditor({ target, isOpen, onClose, onSaved }: Props) {
       <SheetContent
         side={side}
         showCloseButton={false}
-        className="gap-0 overflow-y-auto border-0 bg-background p-0 data-[side=bottom]:h-[var(--visual-height,100dvh)] data-[side=bottom]:max-h-none data-[side=right]:w-full data-[side=right]:border-l data-[side=right]:sm:max-w-2xl"
+        className="gap-0 overflow-y-auto border-0 bg-background p-0 data-[side=bottom]:h-[var(--visual-height,100dvh)] data-[side=bottom]:max-h-none data-[side=right]:w-full data-[side=right]:border-l data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-none"
       >
         {target.kind === 'new' ? (
           <PlanForm initial={emptyForm()} planId={null} title={title} onCancel={requestClose} onDirtyChange={setIsDirty} onSaved={onSaved} />
@@ -194,7 +194,8 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved }: 
     event.preventDefault()
     const request = toRequest(form)
     if (request) void run(async () => {
-      await (planId === null ? createPlan(request) : replacePlan(planId, request))
+      const saved = await (planId === null ? createPlan(request) : replacePlan(planId, request))
+      storeResource(`plan:${saved.id}`, saved)
       onSaved()
     })
   }
@@ -213,61 +214,65 @@ function PlanForm({ initial, planId, title, onCancel, onDirtyChange, onSaved }: 
       >
         <PlanSummaryBar totals={dayTotals(form.meals)} targets={form} problems={problems} />
       </EditorHeader>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 pb-(--sheet-bottom-space)">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4 pb-(--sheet-bottom-space) lg:max-w-4xl">
         {error && <ErrorAlert title="Não foi possível salvar o plano">{error}</ErrorAlert>}
-        <Field>
-          <FieldLabel htmlFor="plan-name">Nome do plano</FieldLabel>
-          <Input
-            id="plan-name"
-            value={form.name}
-            onChange={(event) => {
-              const name = event.target.value
-              setForm((current) => ({ ...current, name }))
-            }}
-          />
-        </Field>
-        <section className="flex flex-col gap-3">
-          <h3 className="font-semibold">Período</h3>
-          <FieldGroup className="grid grid-cols-2 gap-3">
-            {PERIOD_FIELDS.map(({ key, label }) => (
-              <Field key={key}>
-                <FieldLabel htmlFor={`plan-${key}`}>{label}</FieldLabel>
-                <Input
-                  id={`plan-${key}`}
-                  type="date"
-                  value={form[key]}
-                  onChange={(event) => {
-                    const value = event.target.value
-                    setForm((current) => ({ ...current, [key]: value }))
-                  }}
-                />
-              </Field>
-            ))}
-          </FieldGroup>
-          <FieldDescription>Com o plano ativo, os dias passados dentro do período abrem preenchidos, ainda sem marcar como comido.</FieldDescription>
-        </section>
-        <section className="flex flex-col gap-3">
-          <h3 className="font-semibold">Metas do dia</h3>
-          <FieldGroup className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {TARGET_FIELDS.map(({ key, label }) => (
-              <Field key={key}>
-                <FieldLabel htmlFor={`target-${key}`}>{label}</FieldLabel>
-                <Input
-                  id={`target-${key}`}
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step="any"
-                  value={form[key] ?? ''}
-                  onChange={(event) => {
-                    const value = parseNumber(event.target.value)
-                    setForm((current) => ({ ...current, [key]: value }))
-                  }}
-                />
-              </Field>
-            ))}
-          </FieldGroup>
-        </section>
+        <div className="grid gap-5 lg:grid-cols-2 lg:gap-8">
+          <div className="flex flex-col gap-5">
+            <Field>
+              <FieldLabel htmlFor="plan-name">Nome do plano</FieldLabel>
+              <Input
+                id="plan-name"
+                value={form.name}
+                onChange={(event) => {
+                  const name = event.target.value
+                  setForm((current) => ({ ...current, name }))
+                }}
+              />
+            </Field>
+            <section className="flex flex-col gap-3">
+              <h3 className="font-semibold">Período</h3>
+              <FieldGroup className="grid grid-cols-2 gap-3">
+                {PERIOD_FIELDS.map(({ key, label }) => (
+                  <Field key={key}>
+                    <FieldLabel htmlFor={`plan-${key}`}>{label}</FieldLabel>
+                    <Input
+                      id={`plan-${key}`}
+                      type="date"
+                      value={form[key]}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        setForm((current) => ({ ...current, [key]: value }))
+                      }}
+                    />
+                  </Field>
+                ))}
+              </FieldGroup>
+              <FieldDescription>Com o plano ativo, os dias passados dentro do período abrem preenchidos, ainda sem marcar como comido.</FieldDescription>
+            </section>
+          </div>
+          <section className="flex flex-col gap-3">
+            <h3 className="font-semibold">Metas do dia</h3>
+            <FieldGroup className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
+              {TARGET_FIELDS.map(({ key, label }) => (
+                <Field key={key}>
+                  <FieldLabel htmlFor={`target-${key}`}>{label}</FieldLabel>
+                  <Input
+                    id={`target-${key}`}
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    value={form[key] ?? ''}
+                    onChange={(event) => {
+                      const value = parseNumber(event.target.value)
+                      setForm((current) => ({ ...current, [key]: value }))
+                    }}
+                  />
+                </Field>
+              ))}
+            </FieldGroup>
+          </section>
+        </div>
         <section className="flex flex-col gap-3">
           <h3 className="font-semibold">Refeições</h3>
           {form.meals.map((meal, index) => (

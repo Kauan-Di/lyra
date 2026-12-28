@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setDesktop } from '../mediaQueryTestSupport.ts'
 import { calls, fetchMock } from '../session/testSupport.ts'
@@ -190,11 +190,31 @@ describe('adding a food to a meal', () => {
     })
   })
 
-  it('suggests the meal of the hour from the add button', async () => {
+  it('suggests the meal of the hour when opened from the menu', async () => {
     serve()
     render(<TodayPage />)
     await screen.findByRole('heading', { name: 'Almoço' })
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    window.location.hash = '#hoje/adicionar'
+
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByRole('combobox', { name: 'Refeição' })).toHaveTextContent('Almoço')
+  })
+})
+
+describe('the meal asked for on a card', () => {
+  it('does not stick to the menu button after leaving with the back button', async () => {
+    serve()
+    await openAddTo('Jantar')
+    act(() => {
+      window.location.hash = '#hoje'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    act(() => {
+      window.location.hash = '#hoje/adicionar'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
 
     const sheet = await screen.findByRole('dialog')
     expect(within(sheet).getByRole('combobox', { name: 'Refeição' })).toHaveTextContent('Almoço')
