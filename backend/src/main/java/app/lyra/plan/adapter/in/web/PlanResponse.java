@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 record PlanResponse(UUID id, String name, boolean active, LocalDate startsOn, LocalDate endsOn, TargetsJson targets,
-                    List<PlanMealResponse> meals) {
+                    List<PlanMealResponse> meals, boolean managed) {
 
     record PlanMealResponse(String name, LocalTime time, List<PlanItemResponse> items, String notes) {
     }

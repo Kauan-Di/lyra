@@ -94,6 +94,20 @@ public interface CareRepositoryContract {
     }
 
     @Test
+    default void holdsOnlyTheActiveLinkOfThatNutritionistAndClient() {
+        UserId nutritionist = newUser();
+        UserId client = newUser();
+        CareLink link = CareLink.start(nutritionist, client, NOW);
+        repository().startLink(link);
+
+        assertThat(repository().holdActiveLink(nutritionist, client)).contains(link.id());
+        assertThat(repository().holdActiveLink(client, nutritionist)).isEmpty();
+        assertThat(repository().holdActiveLink(newUser(), client)).isEmpty();
+        repository().endLink(link.id(), client, NOW);
+        assertThat(repository().holdActiveLink(nutritionist, client)).isEmpty();
+    }
+
+    @Test
     default void endsEveryActiveLinkOfANutritionist() {
         UserId nutritionist = newUser();
         UserId client = newUser();

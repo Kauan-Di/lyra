@@ -17,7 +17,7 @@ class DeletePlanServiceTest {
     private static final UserId USER = UserId.random();
 
     private final InMemoryPlanRepository repository = new InMemoryPlanRepository();
-    private final DeletePlanService service = new DeletePlanService(repository);
+    private final DeletePlanService service = new DeletePlanService(repository, new PlanWriter(repository, null, new FakeCareAccess()));
 
     @Test
     void deletesThePlanAndKeepsTheOthers() {

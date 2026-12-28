@@ -82,6 +82,19 @@ class CarePersistenceAdapter implements CareRepository {
     }
 
     @Override
+    public Optional<UUID> holdActiveLink(UserId nutritionistId, UserId clientId) {
+        return jdbc.sql("""
+                        select id from care_link
+                        where nutritionist_id = :nutritionist and client_id = :client and ended_at is null
+                        for share
+                        """)
+                .param("nutritionist", nutritionistId.value())
+                .param("client", clientId.value())
+                .query(UUID.class)
+                .optional();
+    }
+
+    @Override
     public boolean endLink(UUID linkId, UserId user, Instant now) {
         return jdbc.sql("""
                         update care_link set ended_at = :now

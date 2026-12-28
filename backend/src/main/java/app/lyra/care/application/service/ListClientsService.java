@@ -19,7 +19,7 @@ class ListClientsService implements ListClientsUseCase {
     public List<Client> listClients(UserId nutritionistId) {
         return careRepository.findLinks(nutritionistId).stream()
                 .filter(link -> link.isActive() && link.nutritionistId().equals(nutritionistId))
-                .map(link -> new Client(link.id(), users.getUser(link.clientId()).getName(), link.acceptedAt()))
+                .map(link -> new Client(link.id(), link.clientId(), users.getUser(link.clientId()).getName(), link.acceptedAt()))
                 .toList();
     }
 }

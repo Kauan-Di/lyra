@@ -210,6 +210,42 @@ class DataOwnershipApiTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void aNutritionistWritesThePlanOfAClientWhoCanOnlyReadItWhileTheLinkLasts() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(ana)))
+                .andExpect(status().isNoContent());
+        String plans = "/api/care/clients/" + bruno.value() + "/plans";
+        String own = createPlan(bruno, "Plano do Bruno", tacoFood(bruno));
+        String body = planJson("Da nutricionista", tacoFood(ana));
+
+        perform(ana, get(plans)).andExpect(jsonPath("$", hasSize(0)));
+        perform(ana, get(plans + "/" + own)).andExpect(status().isNotFound());
+        perform(carla, get(plans)).andExpect(status().isNotFound());
+        perform(carla, post(plans).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNotFound());
+        String written = JsonPath.read(perform(ana, post(plans).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+
+        perform(bruno, get("/api/plans/" + written))
+                .andExpect(jsonPath("$.managed").value(true))
+                .andExpect(jsonPath("$.active").value(true));
+        perform(bruno, put("/api/plans/" + written).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        perform(bruno, delete("/api/plans/" + written)).andExpect(status().isBadRequest());
+        perform(carla, delete(plans + "/" + written)).andExpect(status().isNotFound());
+        perform(ana, put(plans + "/" + written).contentType(MediaType.APPLICATION_JSON)
+                .content(planJson("Mudado", tacoFood(ana)))).andExpect(status().isOk());
+        perform(bruno, get("/api/plans/" + written)).andExpect(jsonPath("$.name").value("Mudado"));
+        perform(ana, post(plans).contentType(MediaType.APPLICATION_JSON).content(planJson("Privado", anaFood)))
+                .andExpect(status().isNotFound());
+
+        perform(ana, delete("/api/me/professional")).andExpect(status().isNoContent());
+
+        perform(ana, get(plans)).andExpect(status().isNotFound());
+        perform(bruno, get("/api/plans/" + written)).andExpect(jsonPath("$.managed").value(false));
+        perform(bruno, delete("/api/plans/" + written)).andExpect(status().isNoContent());
+    }
+
     private String inviteOf(UserId nutritionist) throws Exception {
         perform(nutritionist, put("/api/me/professional").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"crn\": \"123\", \"crnRegion\": 3}"))

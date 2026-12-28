@@ -1,5 +1,8 @@
 package app.lyra.care.application.service;
 
+import java.util.Optional;
+import app.lyra.care.domain.CareInvite;
+import app.lyra.care.domain.ClientNotFoundException;
 import app.lyra.care.application.port.in.FindNutritionistUseCase;
 import app.lyra.care.application.port.in.ListClientsUseCase;
 import app.lyra.care.application.port.in.ViewInviteUseCase;
@@ -94,6 +97,40 @@ class CareServicesTest {
         profiles.delete(nutritionist);
 
         assertThatThrownBy(() -> acceptInvite.acceptInvite(client, code)).isInstanceOf(CareInviteNotFoundException.class);
+    }
+
+    @Test
+    void onlyTheNutritionistOfAnActiveLinkHasAccessToAClient() {
+        CareAccessService access = new CareAccessService(care);
+        assertThat(access.activeLinkOfClient(client)).isEmpty();
+        acceptInvite.acceptInvite(client, invite());
+        UUID link = findNutritionist.findNutritionist(client).orElseThrow().linkId();
+
+        assertThat(access.activeLinkOfClient(client)).contains(link);
+        assertThat(access.activeLinkOfClient(nutritionist)).isEmpty();
+        assertThat(access.requireLink(nutritionist, client)).isEqualTo(link);
+        assertThatThrownBy(() -> access.requireLink(client, nutritionist)).isInstanceOf(ClientNotFoundException.class);
+        assertThatThrownBy(() -> access.requireLink(person("Rui"), client)).isInstanceOf(ClientNotFoundException.class);
+
+        endLink.endLink(client, link);
+
+        assertThat(access.activeLinkOfClient(client)).isEmpty();
+        assertThatThrownBy(() -> access.requireLink(nutritionist, client)).isInstanceOf(ClientNotFoundException.class);
+    }
+
+    @Test
+    void anInviteTakenByAnotherAcceptanceInTheMeantimeIsNotFound() {
+        String code = invite();
+        CareInvite used = care.findInvite(CareInvite.hashOf(code)).orElseThrow();
+        InMemoryCareRepository slower = new InMemoryCareRepository() {
+            @Override
+            public Optional<CareInvite> findInvite(String codeHash) {
+                return Optional.of(used);
+            }
+        };
+
+        assertThatThrownBy(() -> new AcceptInviteService(slower, new OpenInviteFinder(slower, profiles)).acceptInvite(client, code))
+                .isInstanceOf(CareInviteNotFoundException.class);
     }
 
     @Test

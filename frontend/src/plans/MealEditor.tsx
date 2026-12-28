@@ -34,6 +34,7 @@ type Props = {
   onRemove: () => void
   onDuplicate: () => void
   onMove: (step: -1 | 1) => void
+  sharedFoodsOnly: boolean
 }
 
 function draftOf(food: Food): AlternativeDraft {
@@ -48,7 +49,7 @@ function draftOf(food: Food): AlternativeDraft {
   }
 }
 
-export function MealEditor({ meal, position, count, onChange, onRemove, onDuplicate, onMove }: Props) {
+export function MealEditor({ meal, position, count, onChange, onRemove, onDuplicate, onMove, sharedFoodsOnly }: Props) {
   const [isOpen, setIsOpen] = useState(() => count === 1 || meal.items.length === 0)
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
   const label = meal.name.trim() || `Refeição ${position}`
@@ -176,6 +177,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
                 onSelect={addFood}
                 whenEmpty={<p className="text-sm text-muted-foreground">Nenhum alimento encontrado.</p>}
                 backLabel="Cancelar"
+                sharedOnly={sharedFoodsOnly}
                 onBack={() => setPickingFor(null)}
               />
             </div>

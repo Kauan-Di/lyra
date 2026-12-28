@@ -2,7 +2,7 @@ import { ApiError, ensureOk, readJson, send } from '../http.ts'
 
 export type Invite = { code: string; expiresAt: string }
 export type InviteNutritionist = { name: string; crn: string; crnRegion: number }
-export type Client = { linkId: string; name: string; since: string }
+export type Client = { linkId: string; clientId: string; name: string; since: string }
 export type Nutritionist = InviteNutritionist & { linkId: string; since: string }
 
 const CLOSED_INVITE = 'Este convite não existe, expirou ou já foi usado. Peça um novo ao seu nutricionista.'

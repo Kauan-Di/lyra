@@ -1,5 +1,6 @@
 package app.lyra.care.adapter.in.web;
 
+import app.lyra.shared.domain.UserId;
 import app.lyra.SignedInControllerTest;
 import app.lyra.care.application.port.in.AcceptInviteUseCase;
 import app.lyra.care.application.port.in.CreateInviteUseCase;
@@ -67,7 +68,7 @@ class CareControllerTest extends SignedInControllerTest {
         ListClientsUseCase listClients() {
             return userId -> {
                 CALLERS.add(userId);
-                return List.of(new ListClientsUseCase.Client(LINK, "Marina", WHEN));
+                return List.of(new ListClientsUseCase.Client(LINK, UserId.random(), "Marina", WHEN));
             };
         }
 

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
 import { jsonResponse } from '../diary/testSupport.ts'
+import { cutting, summary } from '../plans/testSupport.ts'
 import { calls, fetchMock, USER } from '../session/testSupport.ts'
 import { restoreKeptInvite } from './pendingInvite.ts'
 
@@ -9,7 +10,7 @@ const PAULA = { name: 'Paula Reis', crn: '123', crnRegion: 3 }
 const SINCE = '2026-12-08T12:00:00Z'
 
 function serve({ professional = false, accept = 204 } = {}) {
-  let clients = [{ linkId: 'link-1', name: 'Marina Costa', since: SINCE }]
+  let clients = [{ linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: SINCE }]
   let nutritionist: unknown = { ...PAULA, linkId: 'link-2', since: SINCE }
   fetchMock.mockImplementation(async (url, init) => {
     const path = String(url)
@@ -150,6 +151,152 @@ describe('the clients of a nutritionist', () => {
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Encerrar vínculo' }))
 
     expect(await screen.findByText('Nenhum paciente ainda')).toBeInTheDocument()
+  })
+})
+
+describe('the plans of a client', () => {
+  const CLIENT_PLANS = '/api/care/clients/client-1/plans'
+  const written = { ...cutting, name: 'Cutting da Marina', managed: true }
+
+  function serveClient(plans = [summary(written)]) {
+    serve({ professional: true })
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === CLIENT_PLANS) return jsonResponse(init?.method === 'POST' ? written : plans, init?.method === 'POST' ? 201 : 200)
+      if (path.startsWith(`${CLIENT_PLANS}/`)) return jsonResponse(written)
+      return answer(url, init)
+    })
+  }
+
+  it('opens from the list of clients and shows the plans written for them', async () => {
+    serveClient()
+    openAt('#consultorio')
+    expect(await screen.findByRole('link', { name: /^Marina Costa/ })).toHaveAttribute('href', '#consultorio/client-1')
+    act(() => {
+      window.location.hash = '#consultorio/client-1'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+
+    expect(await screen.findByRole('link', { name: /^Cutting da Marina/ })).toHaveAttribute('href', '#consultorio/client-1/plan-1')
+    expect(screen.getByRole('heading', { level: 1, name: 'Marina Costa' })).toBeInTheDocument()
+  })
+
+  it('edits a plan through the routes of the client', async () => {
+    serveClient()
+    openAt('#consultorio/client-1/plan-1')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    fireEvent.change(within(form).getByLabelText('Nome do plano'), { target: { value: 'Novo nome' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Salvar plano' }))
+
+    await waitFor(() => expect(calls(`${CLIENT_PLANS}/plan-1`, 'PUT')).toHaveLength(1))
+    expect(calls('/api/plans/plan-1', 'PUT')).toHaveLength(0)
+  })
+
+  it('deletes a plan only after the confirmation', async () => {
+    serveClient()
+    openAt('#consultorio/client-1/plan-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }))
+    expect(calls(`${CLIENT_PLANS}/plan-1`, 'DELETE')).toHaveLength(0)
+
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Excluir' }))
+
+    await waitFor(() => expect(calls(`${CLIENT_PLANS}/plan-1`, 'DELETE')).toHaveLength(1))
+  })
+
+  it('goes back to the list after deleting, without flashing an error', async () => {
+    let deleted = false
+    serve({ professional: true })
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === CLIENT_PLANS) return jsonResponse(deleted ? [] : [summary(written)])
+      if (path === `${CLIENT_PLANS}/plan-1`) {
+        if (init?.method === 'DELETE') {
+          deleted = true
+          return new Response(null, { status: 204 })
+        }
+        return deleted ? jsonResponse({ status: 404, detail: 'Plan not found' }, 404) : jsonResponse(written)
+      }
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1/plan-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Excluir' }))
+
+    expect(await screen.findByText('Nenhum plano seu ainda')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#consultorio/client-1')
+    expect(screen.queryByText('Não foi possível abrir o plano')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.filter(([url, init]) => url === `${CLIENT_PLANS}/plan-1` && !init?.method)).toHaveLength(1)
+  })
+
+  it('slides between the clients, the plans of one and a plan', async () => {
+    serveClient()
+    openAt('#consultorio')
+    await screen.findByRole('link', { name: /^Marina Costa/ })
+    const go = (hash: string) =>
+      act(() => {
+        window.location.hash = hash
+        window.dispatchEvent(new HashChangeEvent('hashchange'))
+      })
+
+    go('#consultorio/client-1')
+    const plan = await screen.findByRole('link', { name: /^Cutting da Marina/ })
+    expect(plan.closest('.enter-from-right')).not.toBeNull()
+
+    go('#consultorio')
+    const client = await screen.findByRole('link', { name: /^Marina Costa/ })
+    expect(client.closest('.enter-from-left')).not.toBeNull()
+  })
+
+  it('lists the active plan first', async () => {
+    serveClient([{ ...summary(written), id: 'plan-2', name: 'Antigo', active: false }, summary(written)])
+    openAt('#consultorio/client-1')
+
+    const list = await screen.findByRole('list', { name: 'Planos do paciente' })
+    expect(within(list).getAllByRole('link')[0]).toHaveTextContent('Cutting da Marina')
+  })
+
+  it('warns when the client is not using any of them', async () => {
+    serveClient([{ ...summary(written), active: false }])
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('O paciente não está usando um plano seu agora.')).toBeInTheDocument()
+  })
+})
+
+describe('a plan written by the nutritionist, seen by the client', () => {
+  const mine = { ...cutting, managed: true }
+
+  function servePlan() {
+    serve()
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      const path = String(url)
+      if (path === '/api/plans') return jsonResponse([summary(mine)])
+      if (path === '/api/plans/plan-1') return jsonResponse(mine)
+      return answer(url, init)
+    })
+  }
+
+  it('can be read but not edited or deleted, on a phone as well', async () => {
+    servePlan()
+    openAt('#plano')
+    expect(await screen.findByRole('link', { name: 'Ver' })).toHaveAttribute('href', '#plano/plan-1')
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument()
+
+    act(() => {
+      window.location.hash = '#plano/plan-1'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Almoço' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Mais ações' }), { key: 'ArrowDown' })
+    expect(within(await screen.findByRole('menu')).queryByRole('menuitem', { name: 'Excluir' })).not.toBeInTheDocument()
   })
 })
 

@@ -20,7 +20,7 @@ import java.util.UUID;
 class ReplacePlanService implements ReplacePlanUseCase {
 
     private final PlanRepository planRepository;
-    private final PlanFoodChecker foodChecker;
+    private final PlanWriter writer;
 
     @Override
     @Transactional
@@ -28,9 +28,7 @@ class ReplacePlanService implements ReplacePlanUseCase {
                             PlanPeriod period) {
         planRepository.lockPlanChanges(userId);
         DietPlan plan = planRepository.findById(userId, id).orElseThrow(() -> new PlanNotFoundException(id));
-        DietPlan changed = foodChecker.checked(userId, plan.withContent(name, targets, meals).withPeriod(period),
-                plan::storedMeasuresOf);
-        planRepository.save(userId, changed);
-        return changed;
+        writer.requireNotManaged(userId, plan);
+        return writer.write(userId, plan.withContent(name, targets, meals).withPeriod(period), plan::storedMeasuresOf);
     }
 }

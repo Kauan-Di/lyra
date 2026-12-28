@@ -59,6 +59,14 @@ class InMemoryCareRepository implements CareRepository {
     }
 
     @Override
+    public Optional<UUID> holdActiveLink(UserId nutritionistId, UserId clientId) {
+        return links.stream()
+                .filter(link -> link.isActive() && link.nutritionistId().equals(nutritionistId) && link.clientId().equals(clientId))
+                .map(CareLink::id)
+                .findFirst();
+    }
+
+    @Override
     public boolean endLink(UUID linkId, UserId user, Instant now) {
         return findLinks(user).stream()
                 .filter(link -> link.id().equals(linkId) && link.isActive())

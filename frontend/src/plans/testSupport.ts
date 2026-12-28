@@ -4,6 +4,7 @@ export const cutting: Plan = {
   id: 'plan-1',
   name: 'Cutting',
   active: true,
+  managed: false,
   startsOn: null,
   endsOn: null,
   targets: { kcal: 2000, protein: 140, carbohydrate: 200, fat: 60 },
@@ -32,6 +33,6 @@ export const cutting: Plan = {
 
 export const bulking: Plan = { ...cutting, id: 'plan-2', name: 'Bulking', active: false }
 
-export function summary({ id, name, active }: Plan): PlanSummary {
-  return { id, name, active }
+export function summary({ id, name, active, managed }: Plan): PlanSummary {
+  return { id, name, active, managed }
 }

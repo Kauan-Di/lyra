@@ -16,18 +16,13 @@ import java.util.UUID;
 class ActivatePlanService implements ActivatePlanUseCase {
 
     private final PlanRepository planRepository;
+    private final PlanActivation activation;
 
     @Override
     @Transactional
     public DietPlan activate(UserId userId, UUID id) {
         planRepository.lockPlanChanges(userId);
         DietPlan plan = planRepository.findById(userId, id).orElseThrow(() -> new PlanNotFoundException(id));
-        if (plan.isActive()) {
-            return plan;
-        }
-        planRepository.findActive(userId).ifPresent(current -> planRepository.save(userId, current.deactivated()));
-        DietPlan activated = plan.activated();
-        planRepository.save(userId, activated);
-        return activated;
+        return activation.activate(userId, plan);
     }
 }

@@ -41,10 +41,10 @@ export function ClientList() {
               <ul aria-label="Pacientes" className="divide-y">
                 {data.map((client) => (
                   <li key={client.linkId} className="flex items-center gap-3 px-4 py-3">
-                    <div className="flex min-w-0 flex-1 flex-col">
+                    <a href={`#consultorio/${client.clientId}`} className="flex min-w-0 flex-1 flex-col rounded-md outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                       <span className="truncate text-base font-semibold">{client.name}</span>
                       <span className="text-muted-foreground">Desde {formatSince(client.since)}</span>
-                    </div>
+                    </a>
                     <ConfirmButton
                       label="Encerrar"
                       title={`Encerrar o vínculo com ${client.name}?`}
