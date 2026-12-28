@@ -89,10 +89,10 @@ Só acréscimos; nada que existe muda de formato.
 | Rota | Uso |
 |---|---|
 | `GET`, `PUT` e `DELETE /api/me/professional` | Ver, ativar e desativar o modo profissional ([ADR-041](../adr/041-professional-mode.md)) |
-| `GET /api/me` | Ganha o campo `nutritionist` na etapa do vínculo |
 | `POST /api/care/invites` | Gerar convite |
-| `GET /api/care/invites/{code}`, `POST .../accept` | Ver e aceitar |
+| `POST /api/care/invites/lookup` e `/accept`, com o código no corpo | Ver e aceitar ([ADR-042](../adr/042-care-invite-and-link.md)) |
 | `GET /api/care/clients` | Lista de clientes |
+| `GET /api/care/nutritionist` | O nutricionista de quem pergunta |
 | `DELETE /api/care/links/{id}` | Encerrar |
 | `/api/care/clients/{clientId}/plans`, `/diary`, `/weights` | Plano (leitura e escrita), diário e peso (só leitura) |
 
