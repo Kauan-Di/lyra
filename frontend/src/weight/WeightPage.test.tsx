@@ -71,7 +71,7 @@ describe('WeightPage', () => {
     fetchMock.mockImplementation(() => new Promise(() => {}))
     render(<WeightPage />)
 
-    expect(screen.getByRole('status', { name: 'Carregando os pesos' })).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Carregando os pesos' })).toHaveClass('late-skeleton')
     expect(saveButton()).toBeInTheDocument()
   })
 

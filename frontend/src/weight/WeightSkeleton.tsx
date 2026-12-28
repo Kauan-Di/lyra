@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 export function WeightCalendarSkeleton() {
   return (
-    <Card role="status" aria-label="Carregando os pesos" className="gap-3 px-3">
+    <Card role="status" aria-label="Carregando os pesos" className="late-skeleton gap-3 px-3">
       <Skeleton className="h-9 w-32" />
       <Skeleton className="h-14 lg:h-64" />
       <Skeleton className="h-7 lg:hidden" />
@@ -12,5 +12,5 @@ export function WeightCalendarSkeleton() {
 }
 
 export function WeightHistorySkeleton() {
-  return <Skeleton aria-hidden className="h-12.5 rounded-lg" />
+  return <Skeleton aria-hidden className="late-skeleton h-12.5 rounded-lg" />
 }
