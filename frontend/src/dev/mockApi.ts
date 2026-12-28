@@ -206,6 +206,7 @@ export function installMockApi(): void {
     plans: [MOCK_PLAN],
     entries: demoEntries(todayIso()),
     weights: demoWeights(todayIso()),
+    professional: { crn: '12345', crnRegion: 3 },
   })
 }
 
