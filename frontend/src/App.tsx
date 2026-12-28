@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { Spinner } from '@/components/ui/spinner'
 import { ClientsPage } from './care/ClientsPage.tsx'
+import { InvitePage } from './care/InvitePage.tsx'
 import { ProfessionalGate } from './care/ProfessionalGate.tsx'
 import { professionalOf, useProfessional } from './care/useProfessional.ts'
 import { TodayPage } from './diary/TodayPage.tsx'
@@ -83,6 +84,7 @@ function App() {
           {tab === 'resumo' && <SummaryPage />}
           {tab === 'plano' && <PlansPage />}
           {tab === 'peso' && <WeightPage />}
+          {tab === 'convite' && <InvitePage />}
           {tab === 'consultorio' && (
             <ProfessionalGate state={professional}>{(profile) => <ClientsPage professional={profile} />}</ProfessionalGate>
           )}

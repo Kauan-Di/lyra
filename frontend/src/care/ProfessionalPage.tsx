@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Spinner } from '@/components/ui/spinner'
 import { profileHash } from '../session/profileRoutes.ts'
 import { useSubmit } from '../useSubmit.ts'
+import { ConfirmButton } from './ConfirmButton.tsx'
 import { deleteProfessional, saveProfessional, type Professional } from './professionalApi.ts'
 
 const REGIONS = Array.from({ length: 11 }, (_, index) => index + 1)
@@ -79,10 +80,14 @@ export function ProfessionalPage({ professional, onChange }: Props) {
       {professional && (
         <>
           {remove.error && <ErrorAlert title="Não foi possível desativar">{remove.error}</ErrorAlert>}
-          <Button variant="ghost" className="text-destructive" disabled={isBusy} onClick={turnOff}>
-            {remove.isRunning && <Spinner aria-hidden />}
-            Desativar modo profissional
-          </Button>
+          <ConfirmButton
+            label="Desativar modo profissional"
+            title="Desativar o modo profissional?"
+            description="Os vínculos com os seus pacientes são encerrados e os convites pendentes deixam de valer."
+            confirmLabel="Desativar"
+            isRunning={remove.isRunning}
+            onConfirm={turnOff}
+          />
         </>
       )}
     </div>

@@ -1,3 +1,4 @@
+import type { Client, Nutritionist } from '../care/careApi.ts'
 import type { Professional } from '../care/professionalApi.ts'
 import type { EntryChange, NewEntry, NewQuickEntry } from '../diary/diaryApi.ts'
 import type { Measure } from '../foods/foodApi.ts'
@@ -34,6 +35,8 @@ type MockState = DiaryState & {
   weights: Weight[]
   customPicture?: string
   professional?: Professional
+  clients?: Client[]
+  nutritionist?: Nutritionist
 }
 
 function json(body: unknown, status = 200): Response {
@@ -88,6 +91,24 @@ export function createMockFetch(state: MockState): typeof fetch {
         return new Response(null, { status: 204 })
       }
       return json({ profile: state.professional ?? null })
+    }
+    const invited = { name: 'Dra. Paula Reis', crn: '45678', crnRegion: 3 }
+    if (path === '/api/care/invites') return json({ code: 'demo', expiresAt: `${shiftDay(todayIso(), 7)}T12:00:00Z` }, 201)
+    if (path.startsWith('/api/care/invites/')) {
+      const { code } = JSON.parse(String(init?.body)) as { code: string }
+      if (code !== 'demo') return problem(404, 'Not found', 'Invite not found')
+      if (path.endsWith('/lookup')) return json(invited)
+      if (state.nutritionist) return problem(400, 'Invalid input', 'You already have a nutritionist')
+      state.nutritionist = { ...invited, linkId: 'link-mine', since: `${todayIso()}T12:00:00Z` }
+      return new Response(null, { status: 204 })
+    }
+    if (path === '/api/care/clients') return json(state.clients ?? [])
+    if (path === '/api/care/nutritionist') return json({ nutritionist: state.nutritionist ?? null })
+    if (path.startsWith('/api/care/links/') && method === 'DELETE') {
+      const linkId = path.slice('/api/care/links/'.length)
+      state.clients = state.clients?.filter((client) => client.linkId !== linkId)
+      if (state.nutritionist?.linkId === linkId) state.nutritionist = undefined
+      return new Response(null, { status: 204 })
     }
     if (path === '/api/me/export') return json({ account: USER, weights: state.weights })
 
@@ -208,6 +229,10 @@ export function installMockApi(): void {
     entries: demoEntries(todayIso()),
     weights: demoWeights(todayIso()),
     professional: { crn: '12345', crnRegion: 3 },
+    clients: [
+      { linkId: 'link-1', name: 'Marina Costa', since: `${shiftDay(todayIso(), -20)}T12:00:00Z` },
+      { linkId: 'link-2', name: 'Rui Almeida', since: `${shiftDay(todayIso(), -3)}T12:00:00Z` },
+    ],
   })
 }
 

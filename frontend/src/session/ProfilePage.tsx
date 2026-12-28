@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { Download, LogOut, Stethoscope, Trash2, UserRound, Users } from 'lucide-react'
+import { Download, LogOut, HeartHandshake, Stethoscope, Trash2, UserRound, Users } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
+import { NutritionistPage } from '../care/NutritionistPage.tsx'
 import { ProfessionalGate } from '../care/ProfessionalGate.tsx'
 import { ProfessionalPage } from '../care/ProfessionalPage.tsx'
 import { professionalOf, type ProfessionalState } from '../care/useProfessional.ts'
@@ -12,7 +13,7 @@ import { useAccountActions } from './accountActions.ts'
 import { AccountErrors, DeleteAccountDialog } from './AccountShared.tsx'
 import { AppearanceSheet } from './AppearanceSheet.tsx'
 import { EditProfilePage } from './EditProfilePage.tsx'
-import { EDIT_PAGE, PROFESSIONAL_PAGE, profileHash } from './profileRoutes.ts'
+import { EDIT_PAGE, NUTRITIONIST_PAGE, PROFESSIONAL_PAGE, profileHash } from './profileRoutes.ts'
 import { SettingsGroup, SettingsLink, SettingsRow } from './SettingsList.tsx'
 import type { User } from './sessionApi.ts'
 import { UserAvatar } from './UserAvatar.tsx'
@@ -37,6 +38,8 @@ export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, 
   const profile = professionalOf(professional)
 
   if (subpage === EDIT_PAGE) return <Subpage><EditProfilePage user={user} refreshUser={refreshUser} /></Subpage>
+
+  if (subpage === NUTRITIONIST_PAGE) return <Subpage><NutritionistPage /></Subpage>
 
   if (subpage === PROFESSIONAL_PAGE) {
     return (
@@ -65,6 +68,7 @@ export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, 
         <AppearanceSheet theme={theme} onThemeChange={onThemeChange} />
       </SettingsGroup>
       <SettingsGroup title="Nutricionista">
+        <SettingsLink href={profileHash(NUTRITIONIST_PAGE)} icon={HeartHandshake} label="Meu nutricionista" hasChevron />
         <SettingsLink
           href={profileHash(PROFESSIONAL_PAGE)}
           icon={Stethoscope}
