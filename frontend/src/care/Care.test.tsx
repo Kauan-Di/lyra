@@ -321,9 +321,11 @@ describe('the follow-up of a client', () => {
     openAt('#consultorio/client-1')
 
     expect(await screen.findByText('75%')).toBeInTheDocument()
-    expect(screen.getByText('6 de 8 itens do plano')).toBeInTheDocument()
-    expect(screen.getByText('3 de 7')).toBeInTheDocument()
-    expect(screen.getByText('Trocou Arroz por Batata (200g)')).toBeInTheDocument()
+    expect(screen.getByText('5 como no plano · 1 trocados ou ajustados · 2 pulados ou não marcados')).toBeInTheDocument()
+    expect(screen.getByText('Dias marcados: 3 de 7')).toBeInTheDocument()
+    const deviation = within(screen.getByRole('list', { name: 'O que mais saiu do plano' })).getByRole('listitem')
+    expect(deviation).toHaveTextContent('Arroz → BatataAlmoço · 100g → 200g1x')
+    expect(screen.getByRole('list', { name: 'Calorias por dia' })).toBeInTheDocument()
     expect(await screen.findByText('Peso, média de 7 dias')).toBeInTheDocument()
     expect(screen.getByText('-1,5 kg')).toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Pesos' })).getAllByRole('listitem')).toHaveLength(2)
@@ -355,7 +357,7 @@ describe('the follow-up of a client', () => {
     expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeEnabled()
   })
 
-  it('shows the latest changes and the rest on demand', async () => {
+  it('shows the most frequent deviations and the rest on demand', async () => {
     serveWeek()
     const answer = fetchMock.getMockImplementation()!
     fetchMock.mockImplementation(async (url, init) => {
@@ -366,13 +368,39 @@ describe('the follow-up of a client', () => {
     })
     openAt('#consultorio/client-1')
 
-    const list = await screen.findByRole('list', { name: 'Trocas e itens pulados' })
+    const list = await screen.findByRole('list', { name: 'O que mais saiu do plano' })
     expect(within(list).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Comida 6')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ver todas (7)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver todos (7)' }))
 
     expect(within(list).getAllByRole('listitem')).toHaveLength(7)
+  })
+
+  it('keeps the week on screen while the next one loads and slides it in from its side', async () => {
+    serveWeek()
+    const answer = fetchMock.getMockImplementation()!
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let isFirstWeek = true
+    fetchMock.mockImplementation(async (url, init) => {
+      if (!String(url).includes('/diary?from=') || isFirstWeek) {
+        if (String(url).includes('/diary?from=')) isFirstWeek = false
+        return answer(url, init)
+      }
+      await released
+      return answer(url, init)
+    })
+    openAt('#consultorio/client-1')
+    const shown = await screen.findByText('75%')
+    expect(shown.closest('.enter-from-left')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+
+    expect(shown).toBeInTheDocument()
+    expect(screen.queryByLabelText('Carregando a semana do paciente')).not.toBeInTheDocument()
+
+    await act(async () => release())
+    await waitFor(() => expect(screen.getByText('75%').closest('.enter-from-left')).not.toBeNull())
   })
 
   it('counts only the days that could have been marked', async () => {
@@ -381,7 +409,7 @@ describe('the follow-up of a client', () => {
     serveWeek()
     openAt('#consultorio/client-1')
 
-    expect(await screen.findByText('3 de 2')).toBeInTheDocument()
+    expect(await screen.findByText('Dias marcados: 3 de 2')).toBeInTheDocument()
   })
 
   it('stays on the same week after opening a plan and coming back', async () => {
@@ -418,6 +446,13 @@ describe('the follow-up of a client', () => {
 
     expect(await screen.findByText('Nada fora do plano nesta semana.')).toBeInTheDocument()
     expect(screen.getByText('Sem dados')).toBeInTheDocument()
+  })
+
+  it('says that no day was marked in an empty week', async () => {
+    serve({ professional: true })
+    openAt('#consultorio/client-1')
+
+    expect(await screen.findByText('Nenhum dia marcado')).toBeInTheDocument()
   })
 })
 

@@ -1,35 +1,52 @@
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { ResourceGate } from '@/components/ResourceGate'
+import { ErrorAlert } from '@/components/ErrorAlert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { formatFullDate, todayIso } from '../diary/dates.ts'
-import type { DiaryEntry } from '../diary/diaryApi.ts'
-import { formatKcal, formatQuantity } from '../foods/formatNutrients.ts'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Spinner } from '@/components/ui/spinner'
+import { todayIso } from '../diary/dates.ts'
+import { DailyMacros } from '../summary/DailyMacros.tsx'
 import { datesOf, periodLabel, shiftPeriod, type Period } from '../summary/periods.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
-import { formatDate } from '../weight/weightRules.ts'
+import { ENTER_CLASS } from '../useDirection.ts'
+import { useShownResource } from '../useShownResource.ts'
 import { fetchFollowUp, type FollowUp } from './careApi.ts'
+import { Deviations } from './Deviations.tsx'
+import { adherenceOf } from './followUp.ts'
 
-const SHOWN_CHANGES = 5
+const BUSY_CLASS = 'transition-opacity motion-reduce:transition-none aria-busy:opacity-60'
 
 type Props = {
   clientId: string
   week: Period
   onWeekChange: (week: Period) => void
+  children: ReactNode
 }
 
-export function ClientWeek({ clientId, week, onWeekChange }: Props) {
-  const followUp = useAsyncResource(`follow-up:${clientId}:${week.from}`, (signal) =>
-    fetchFollowUp(clientId, week.from, week.to, signal),
-  )
+type LoadedWeek = { followUp: FollowUp; week: Period }
+
+function positionOf({ week }: LoadedWeek): string {
+  return week.from
+}
+
+export function ClientWeek({ clientId, week, onWeekChange, children }: Props) {
+  const { resource, reload } = useAsyncResource(`follow-up:${clientId}:${week.from}`, async (signal) => ({
+    followUp: await fetchFollowUp(clientId, week.from, week.to, signal),
+    week,
+  }))
+  const visible = useShownResource(resource, positionOf)
+  const isLoading = resource.status === 'loading'
   const isCurrent = week.to >= todayIso()
-  const isFirst = followUp.resource.status === 'success' && week.from <= followUp.resource.data.since
+  const enterClass = visible?.direction ? ENTER_CLASS[visible.direction] : undefined
+  const isFirst = visible !== null && week.from <= visible.data.followUp.since
 
   return (
-    <section aria-label="Acompanhamento" className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center gap-1">
-        <h2 className="flex-1 text-base font-semibold">Semana de {periodLabel(week)}</h2>
+        <h2 aria-live="polite" className="flex-1 text-base font-semibold">
+          Semana de {periodLabel(week)}
+        </h2>
         <Button variant="ghost" size="icon" aria-label="Semana anterior" disabled={isFirst} onClick={() => onWeekChange(shiftPeriod(week, -1))}>
           <ChevronLeft aria-hidden />
         </Button>
@@ -37,15 +54,63 @@ export function ClientWeek({ clientId, week, onWeekChange }: Props) {
           <ChevronRight aria-hidden />
         </Button>
       </div>
-      <ResourceGate
-        resource={followUp.resource}
-        reload={followUp.reload}
-        loadingLabel="Carregando a semana do paciente"
-        errorTitle="Não foi possível carregar a semana"
-      >
-        {(data) => <Week key={week.from} week={week} followUp={data} />}
-      </ResourceGate>
-    </section>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section aria-label="Acompanhamento" className="flex flex-col gap-4">
+          {isLoading && visible === null && (
+            <Spinner className="mx-auto my-10 size-6 text-muted-foreground" aria-label="Carregando a semana do paciente" />
+          )}
+          {resource.status === 'error' && (
+            <>
+              <ErrorAlert title="Não foi possível carregar a semana">{resource.message}</ErrorAlert>
+              <Button variant="outline" onClick={reload}>
+                Tentar de novo
+              </Button>
+            </>
+          )}
+          {visible && (
+            <div aria-busy={isLoading} inert={isLoading} className={`flex flex-col gap-4 ${BUSY_CLASS}`}>
+              <WeekNumbers {...visible.data} enterClass={enterClass} />
+            </div>
+          )}
+        </section>
+        <div className="flex flex-col gap-4">
+          {visible && !isEmpty(visible.data.followUp) && (
+            <div aria-busy={isLoading} inert={isLoading} className={BUSY_CLASS}>
+              <div key={visible.key} className={enterClass}>
+                <Deviations changes={visible.data.followUp.changes} />
+              </div>
+            </div>
+          )}
+          {children}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function isEmpty({ summary, changes }: FollowUp): boolean {
+  return summary.loggedDays === 0 && changes.length === 0
+}
+
+function WeekNumbers({ week, followUp, enterClass }: LoadedWeek & { enterClass?: string }) {
+  if (isEmpty(followUp)) {
+    return (
+      <Empty key={week.from} className={`rounded-xl border bg-card ${enterClass ?? ''}`}>
+        <EmptyHeader>
+          <EmptyTitle>Nenhum dia marcado</EmptyTitle>
+          <EmptyDescription>O paciente não marcou o que comeu nesta semana.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  }
+
+  return (
+    <>
+      <div key={week.from} className={enterClass}>
+        <AdherenceCard week={week} followUp={followUp} />
+      </div>
+      {followUp.summary.loggedDays > 0 && <DailyMacros summary={followUp.summary} period={week} />}
+    </>
   )
 }
 
@@ -54,72 +119,23 @@ function possibleDays(week: Period, since: string): number {
   return datesOf(week).filter((date) => date >= since && date <= today).length
 }
 
-function Week({ week, followUp: { since, summary, plannedItems, followedItems, changes } }: { week: Period; followUp: FollowUp }) {
-  const figures = [
-    {
-      label: 'Adesão',
-      value: plannedItems === 0 ? 'Sem dados' : `${Math.round((followedItems / plannedItems) * 100)}%`,
-      note: plannedItems > 0 && `${followedItems} de ${plannedItems} itens do plano`,
-    },
-    { label: 'Dias marcados', value: `${summary.loggedDays} de ${possibleDays(week, since)}`, note: `Acompanhando desde ${formatFullDate(since)}` },
-    {
-      label: 'Média por dia',
-      value: summary.loggedDays === 0 ? 'Sem dados' : formatKcal(summary.eatenAverage.kcal),
-      note: summary.plannedDays > 0 && `Plano: ${formatKcal(summary.plannedAverage.kcal)}`,
-    },
-  ]
+function AdherenceCard({ week, followUp }: { week: Period; followUp: FollowUp }) {
+  const adherence = adherenceOf(followUp, todayIso())
 
   return (
-    <div className="flex flex-col gap-3">
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {figures.map(({ label, value, note }) => (
-          <Card key={label} className="gap-1 px-4">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-2xl font-semibold tracking-tight tabular-nums">{value}</dd>
-            {note && <dd className="text-xs text-muted-foreground">{note}</dd>}
-          </Card>
-        ))}
-      </dl>
-      <Changes changes={changes} />
-    </div>
-  )
-}
-
-function Changes({ changes }: { changes: DiaryEntry[] }) {
-  const [showsAll, setShowsAll] = useState(false)
-  const newestFirst = [...changes].reverse()
-  const shown = showsAll ? newestFirst : newestFirst.slice(0, SHOWN_CHANGES)
-
-  return (
-    <Card className="gap-2 px-4">
-      <h3 className="font-semibold">Trocas e itens pulados</h3>
-      {changes.length === 0 ? (
-        <p className="text-muted-foreground">Nada fora do plano nesta semana.</p>
-      ) : (
-        <ul aria-label="Trocas e itens pulados" className="flex flex-col divide-y">
-          {shown.map((entry) => (
-            <li key={entry.id} className="flex flex-col py-2">
-              <span className="font-medium">{describe(entry)}</span>
-              <span className="text-xs text-muted-foreground first-letter:uppercase">
-                {formatDate(entry.date)} · {entry.mealName}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {changes.length > SHOWN_CHANGES && (
-        <Button variant="ghost" size="sm" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
-          {showsAll ? 'Ver menos' : `Ver todas (${changes.length})`}
-        </Button>
-      )}
+    <Card className="gap-1 px-5">
+      <div className="flex justify-between gap-3 text-muted-foreground">
+        <h3>Adesão ao plano</h3>
+        <p className="tabular-nums">
+          Dias marcados: {followUp.summary.loggedDays} de {possibleDays(week, followUp.since)}
+        </p>
+      </div>
+      <p className="text-3xl font-semibold tracking-tight tabular-nums">{adherence ? `${adherence.percent}%` : 'Sem dados'}</p>
+      <p className="text-xs text-muted-foreground tabular-nums">
+        {adherence
+          ? `${adherence.asPlanned} como no plano · ${adherence.changed} trocados ou ajustados · ${adherence.missed} pulados ou não marcados`
+          : 'A adesão conta só os dias já terminados.'}
+      </p>
     </Card>
   )
-}
-
-function describe({ origin, foodName, quantity, measure, planned }: DiaryEntry): string {
-  const amount = formatQuantity(quantity, measure)
-  if (origin === 'SKIPPED') return `Pulou ${planned?.foodName ?? foodName}`
-  if (origin === 'SWAPPED') return `Trocou ${planned?.foodName} por ${foodName} (${amount})`
-  if (origin === 'EXTRA') return `Comeu fora do plano: ${foodName} (${amount})`
-  return `Mudou a quantidade de ${foodName}: ${amount}`
 }

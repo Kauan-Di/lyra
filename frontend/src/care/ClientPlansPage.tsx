@@ -19,6 +19,7 @@ import { fetchClients } from './careApi.ts'
 import { ClientWeek } from './ClientWeek.tsx'
 import { ClientWeights } from './ClientWeights.tsx'
 import { ConfirmButton } from './ConfirmButton.tsx'
+import { formatSince } from './formatSince.ts'
 
 const OFFICE = '#consultorio'
 
@@ -38,8 +39,8 @@ export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
   const openId = useHashDetail()
   const written = plans.resource.status === 'success' ? plans.resource.data : []
   const opened = written.find((plan) => plan.id === openId)
-  const clientName =
-    clients.resource.status === 'success' ? clients.resource.data.find((client) => client.clientId === clientId)?.name : undefined
+  const client =
+    clients.resource.status === 'success' ? clients.resource.data.find((client) => client.clientId === clientId) : undefined
 
   function edit(target: PlanTarget) {
     setEditing(target)
@@ -74,7 +75,7 @@ export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
         <ErrorAlert title="Não foi possível carregar o nome do paciente">{clients.resource.message}</ErrorAlert>
       )}
       {opened ? (
-        <PlanDetails plan={opened} path={path} backHref={`${OFFICE}/${clientId}`} backLabel={clientName ?? 'Paciente'}>
+        <PlanDetails plan={opened} path={path} backHref={`${OFFICE}/${clientId}`} backLabel={client?.name ?? 'Paciente'}>
           {!opened.active && (
             <Button disabled={action.isRunning} onClick={() => run(() => activatePlan(opened.id, path))}>
               Ativar
@@ -98,36 +99,33 @@ export function ClientPlansPage({ clientId, week, onWeekChange }: Props) {
             <ArrowLeft className="size-4" aria-hidden />
             Pacientes
           </a>
-          <PageHeader title={clientName ?? 'Paciente'} />
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-            <ClientWeek clientId={clientId} week={week} onWeekChange={onWeekChange} />
-            <div className="flex flex-col gap-4">
-              <section aria-label="Planos" className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <h2 className="flex-1 text-base font-semibold">Planos</h2>
-                  <Button onClick={() => edit({ kind: 'new' })}>
-                    <Plus aria-hidden />
-                    Novo plano
+          <PageHeader title={client?.name ?? 'Paciente'} subtitle={client && `Acompanhando desde ${formatSince(client.since)}`} />
+          <ClientWeek clientId={clientId} week={week} onWeekChange={onWeekChange}>
+            <section aria-label="Planos" className="flex flex-col gap-3">
+              <div className="flex items-center gap-3">
+                <h2 className="flex-1 text-base font-semibold">Planos</h2>
+                <Button onClick={() => edit({ kind: 'new' })}>
+                  <Plus aria-hidden />
+                  Novo plano
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">As mudanças valem a partir do próximo dia que o paciente abrir.</p>
+              <ResourceGate
+                resource={plans.resource}
+                reload={plans.reload}
+                loadingLabel="Carregando os planos do paciente"
+                errorTitle="Não foi possível carregar os planos"
+                errorAction={
+                  <Button asChild variant="outline">
+                    <a href={OFFICE}>Voltar para os pacientes</a>
                   </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">As mudanças valem a partir do próximo dia que o paciente abrir.</p>
-                <ResourceGate
-                  resource={plans.resource}
-                  reload={plans.reload}
-                  loadingLabel="Carregando os planos do paciente"
-                  errorTitle="Não foi possível carregar os planos"
-                  errorAction={
-                    <Button asChild variant="outline">
-                      <a href={OFFICE}>Voltar para os pacientes</a>
-                    </Button>
-                  }
-                >
-                  {(loaded) => <ClientPlanList clientId={clientId} plans={loaded} />}
-                </ResourceGate>
-              </section>
-              <ClientWeights clientId={clientId} />
-            </div>
-          </div>
+                }
+              >
+                {(loaded) => <ClientPlanList clientId={clientId} plans={loaded} />}
+              </ResourceGate>
+            </section>
+            <ClientWeights clientId={clientId} />
+          </ClientWeek>
         </>
       )}
       <PlanEditor clientId={clientId} target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
