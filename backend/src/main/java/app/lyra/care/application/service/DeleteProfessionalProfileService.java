@@ -19,8 +19,8 @@ class DeleteProfessionalProfileService implements DeleteProfessionalProfileUseCa
     @Override
     @Transactional
     public void deleteProfile(UserId userId) {
-        careRepository.endLinksOfNutritionist(userId, Instant.now());
         careRepository.deleteInvites(userId);
+        careRepository.endLinksOfNutritionist(userId, Instant.now());
         repository.delete(userId);
     }
 }
