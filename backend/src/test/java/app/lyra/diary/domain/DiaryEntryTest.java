@@ -26,6 +26,13 @@ class DiaryEntryTest {
     private static final Nutrients ONES = new Nutrients(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, null, null);
 
     @Test
+    void isAnsweredWhenItWasEatenOrSkipped() {
+        assertThat(planEntry("150").withEaten(false).isAnswered()).isFalse();
+        assertThat(planEntry("150").withEaten(true).isAnswered()).isTrue();
+        assertThat(planEntry("150").withEaten(false).withQuantity(grams("0"), null).isAnswered()).isTrue();
+    }
+
+    @Test
     void macrosScaleWithTheQuantityEaten() {
         Macros macros = riceEntry("150").macros();
 

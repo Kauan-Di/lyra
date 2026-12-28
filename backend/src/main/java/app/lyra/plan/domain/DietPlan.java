@@ -1,5 +1,6 @@
 package app.lyra.plan.domain;
 
+import java.util.Optional;
 import app.lyra.food.domain.Measure;
 import app.lyra.shared.domain.InvalidInputException;
 import lombok.EqualsAndHashCode;
@@ -28,8 +29,14 @@ public class DietPlan {
     private final List<PlannedMeal> meals;
     private final boolean active;
     private final PlanPeriod period;
+    private final UUID careLinkId;
 
     public DietPlan(UUID id, String name, DailyTargets targets, List<PlannedMeal> meals, boolean active, PlanPeriod period) {
+        this(id, name, targets, meals, active, period, null);
+    }
+
+    public DietPlan(UUID id, String name, DailyTargets targets, List<PlannedMeal> meals, boolean active, PlanPeriod period,
+                    UUID careLinkId) {
         if (id == null || name == null || targets == null || meals == null) {
             throw new InvalidInputException("id, name, targets and meals are required");
         }
@@ -53,6 +60,7 @@ public class DietPlan {
         this.meals = List.copyOf(meals);
         this.active = active;
         this.period = period;
+        this.careLinkId = careLinkId;
     }
 
     public static DietPlan create(String name, DailyTargets targets, List<PlannedMeal> meals) {
@@ -66,11 +74,11 @@ public class DietPlan {
     }
 
     public DietPlan withContent(String newName, DailyTargets newTargets, List<PlannedMeal> newMeals) {
-        return new DietPlan(id, newName, newTargets, newMeals, active, period);
+        return new DietPlan(id, newName, newTargets, newMeals, active, period, careLinkId);
     }
 
     public DietPlan withPeriod(PlanPeriod newPeriod) {
-        return new DietPlan(id, name, targets, meals, active, newPeriod);
+        return new DietPlan(id, name, targets, meals, active, newPeriod, careLinkId);
     }
 
     public boolean covers(LocalDate date) {
@@ -101,11 +109,19 @@ public class DietPlan {
         return stored;
     }
 
+    public DietPlan managedThrough(UUID linkId) {
+        return new DietPlan(id, name, targets, meals, active, period, linkId);
+    }
+
+    public boolean isManagedThrough(Optional<UUID> activeLink) {
+        return careLinkId != null && activeLink.filter(careLinkId::equals).isPresent();
+    }
+
     public DietPlan activated() {
-        return new DietPlan(id, name, targets, meals, true, period);
+        return new DietPlan(id, name, targets, meals, true, period, careLinkId);
     }
 
     public DietPlan deactivated() {
-        return new DietPlan(id, name, targets, meals, false, period);
+        return new DietPlan(id, name, targets, meals, false, period, careLinkId);
     }
 }

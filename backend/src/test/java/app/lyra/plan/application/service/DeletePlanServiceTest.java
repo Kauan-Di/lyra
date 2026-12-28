@@ -1,5 +1,6 @@
 package app.lyra.plan.application.service;
 
+import app.lyra.care.FakeCareAccess;
 import app.lyra.plan.domain.DietPlan;
 import app.lyra.plan.domain.PlanNotFoundException;
 import app.lyra.shared.domain.UserId;
@@ -17,7 +18,7 @@ class DeletePlanServiceTest {
     private static final UserId USER = UserId.random();
 
     private final InMemoryPlanRepository repository = new InMemoryPlanRepository();
-    private final DeletePlanService service = new DeletePlanService(repository);
+    private final DeletePlanService service = new DeletePlanService(repository, new PlanWriter(repository, null, new FakeCareAccess()));
 
     @Test
     void deletesThePlanAndKeepsTheOthers() {

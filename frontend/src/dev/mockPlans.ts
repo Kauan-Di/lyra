@@ -8,6 +8,7 @@ type PlanQuantity = { foodId: string; quantity: Quantity; measure?: Measure | nu
 export type PlanItem = PlanQuantity & { alternatives: PlanQuantity[] }
 
 export type MockPlan = {
+  managed?: boolean
   id: string
   name: string
   active: boolean
@@ -43,7 +44,7 @@ export function activePlan(state: DiaryState): MockPlan | null {
 let nextPlanId = 100
 
 export function listPlans(state: DiaryState): PlanSummary[] {
-  return state.plans.map(({ id, name, active }) => ({ id, name, active }))
+  return state.plans.map(({ id, name, active, managed = false }) => ({ id, name, active, managed }))
 }
 
 export function planOf(state: DiaryState, id: string): Plan | null {
@@ -55,6 +56,7 @@ export function planOf(state: DiaryState, id: string): Plan | null {
   }
   return {
     ...plan,
+    managed: plan.managed ?? false,
     meals: plan.meals.map((meal) => ({
       ...meal,
       items: meal.items.map((item) => ({
@@ -69,7 +71,7 @@ export function planOf(state: DiaryState, id: string): Plan | null {
 export function savePlan(state: DiaryState, id: string | null, request: PlanRequest): Plan | null {
   const existing = id === null ? null : state.plans.find((item) => item.id === id)
   if (id !== null && !existing) return null
-  const saved: MockPlan = { id: existing?.id ?? `plan-${nextPlanId++}`, active: existing?.active ?? false, ...request }
+  const saved: MockPlan = { id: existing?.id ?? `plan-${nextPlanId++}`, active: existing?.active ?? false, managed: existing?.managed, ...request }
   state.plans = existing ? state.plans.map((item) => (item.id === saved.id ? saved : item)) : [...state.plans, saved]
   return planOf(state, saved.id)
 }

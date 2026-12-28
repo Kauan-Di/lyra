@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export const TABS = ['hoje', 'resumo', 'plano', 'peso', 'perfil'] as const
+export const TABS = ['hoje', 'resumo', 'plano', 'peso', 'perfil', 'consultorio', 'convite'] as const
 
 export type Tab = (typeof TABS)[number]
 
@@ -28,4 +28,8 @@ export function useHashTab(): Tab {
 
 export function useHashSubpage(): string | null {
   return useSyncExternalStore(subscribe, () => subpageFromHash(window.location.hash))
+}
+
+export function useHashDetail(): string | null {
+  return useSyncExternalStore(subscribe, () => segmentsOf(window.location.hash)[2] ?? null)
 }

@@ -1,5 +1,6 @@
 package app.lyra.plan.application.service;
 
+import app.lyra.care.FakeCareAccess;
 import app.lyra.food.domain.Measure;
 import app.lyra.plan.domain.DietPlan;
 import app.lyra.plan.domain.PlanNotFoundException;
@@ -30,7 +31,8 @@ class ReplacePlanServiceTest {
     private static final UserId USER = UserId.random();
 
     private final InMemoryPlanRepository repository = new InMemoryPlanRepository();
-    private final ReplacePlanService service = new ReplacePlanService(repository, new PlanFoodChecker((userId, ids) -> Map.of(RICE.getId(), RICE), PlanTestData.NO_MEASURES));
+    private final ReplacePlanService service = new ReplacePlanService(repository, new PlanWriter(repository,
+            new PlanFoodChecker((userId, ids) -> Map.of(RICE.getId(), RICE), PlanTestData.NO_MEASURES), new FakeCareAccess()));
 
     @Test
     void replacesTheContentKeepingTheIdAndTheActiveState() {

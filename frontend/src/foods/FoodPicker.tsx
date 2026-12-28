@@ -8,14 +8,15 @@ type Props = {
   whenEmpty: ReactNode
   backLabel: string
   onBack: () => void
+  sharedOnly?: boolean
 }
 
-export function FoodPicker({ onSelect, whenEmpty, backLabel, onBack }: Props) {
+export function FoodPicker({ onSelect, whenEmpty, backLabel, onBack, sharedOnly }: Props) {
   const [query, setQuery] = useState('')
 
   return (
     <div className="flex flex-col gap-2">
-      <FoodSearch query={query} onQueryChange={setQuery} onSelect={onSelect} whenEmpty={whenEmpty} />
+      <FoodSearch query={query} onQueryChange={setQuery} onSelect={onSelect} whenEmpty={whenEmpty} sharedOnly={sharedOnly} />
       <Button type="button" variant="ghost" onClick={onBack}>
         {backLabel}
       </Button>

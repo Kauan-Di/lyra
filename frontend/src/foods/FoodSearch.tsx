@@ -26,14 +26,16 @@ type Props = {
   onSelect: (food: Food) => void
   whenEmpty: ReactNode
   uncapped?: boolean
+  sharedOnly?: boolean
 }
 
-export function FoodSearch({ query, onQueryChange, onSelect, whenEmpty, uncapped = false }: Props) {
+export function FoodSearch({ query, onQueryChange, onSelect, whenEmpty, uncapped = false, sharedOnly = false }: Props) {
   const { search, reload } = useFoodSearch(query)
   const isLoading = search.status === 'loading'
   const [lastFoods, setLastFoods] = useState(NO_FOODS)
-  const foods = search.status === 'success' ? search.data : isLoading ? lastFoods : NO_FOODS
-  if (foods !== lastFoods) setLastFoods(foods)
+  const found = search.status === 'success' ? search.data : isLoading ? lastFoods : NO_FOODS
+  if (found !== lastFoods) setLastFoods(found)
+  const foods = sharedOnly ? found.filter((food) => food.source !== 'CUSTOM') : found
 
   return (
     <div className="flex flex-col gap-3">

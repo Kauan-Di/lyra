@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPendingWrites, pendingWrites } from '../offline/pendingWrites.ts'
 import type { Weight } from './weightApi.ts'
+import { setWide } from '../mediaQueryTestSupport.ts'
 import { WeightPage } from './WeightPage.tsx'
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -81,6 +82,16 @@ describe('WeightPage', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(trigger)
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('keeps the month open and the history closed on a wide screen', async () => {
+    setWide(true)
+    serveWeights([{ date: '2026-11-25', kilograms: 81.9 }])
+    render(<WeightPage />)
+
+    expect(await screen.findByRole('table', { name: 'Calendário do mês' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ver o mês' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Histórico/ })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('shows the history a week at a time', async () => {

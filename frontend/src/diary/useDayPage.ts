@@ -21,11 +21,13 @@ export function useDayPage() {
     dayScroll.current = null
   }, [openPage])
 
-  function open(page: DayPage) {
-    dayScroll.current = document.documentElement.scrollTop
+  const askedMeal: string = openPage ? (window.history.state?.meal ?? '') : ''
+
+  function open(page: DayPage, { isOverlay = false, meal = '' } = {}) {
+    if (!isOverlay) dayScroll.current = document.documentElement.scrollTop
     window.location.hash = `${TODAY_HASH}/${page}`
-    window.history.replaceState({ openedFromDay: true }, '')
-    document.documentElement.scrollTop = 0
+    window.history.replaceState({ openedFromDay: true, meal }, '')
+    if (!isOverlay) document.documentElement.scrollTop = 0
   }
 
   function close() {
@@ -35,5 +37,5 @@ export function useDayPage() {
     else window.location.replace(TODAY_HASH)
   }
 
-  return { openPage, open, close }
+  return { openPage, askedMeal, open, close }
 }

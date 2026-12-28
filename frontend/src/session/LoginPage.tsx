@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { keepInviteForSignIn } from '../care/pendingInvite.ts'
 import { GoogleIcon } from './GoogleIcon.tsx'
 
 function hasFailed(): boolean {
@@ -12,6 +13,7 @@ export function LoginPage() {
   const [failed] = useState(hasFailed)
 
   useEffect(() => {
+    keepInviteForSignIn()
     if (hasFailed()) window.history.replaceState(null, '', window.location.pathname)
   }, [])
 

@@ -1,5 +1,7 @@
 package app.lyra.identity.application.port.in;
 
+import app.lyra.care.domain.CareLink;
+import app.lyra.care.domain.ProfessionalProfile;
 import app.lyra.diary.domain.DiaryEntry;
 import app.lyra.food.domain.Food;
 import app.lyra.food.domain.HouseholdMeasure;
@@ -18,6 +20,7 @@ public interface ExportAccountUseCase {
 
     record AccountExport(User user, Optional<ProfilePicture> picture, List<Food> customFoods, List<HouseholdMeasure> measures,
                          List<DietPlan> plans, List<DiaryEntry> diaryEntries,
-                         List<WeightEntry> weights) {
+                         List<WeightEntry> weights, Optional<ProfessionalProfile> professional,
+                         List<CareLink> careLinks) {
     }
 }

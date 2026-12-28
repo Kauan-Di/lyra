@@ -17,6 +17,10 @@ export function shiftDay(isoDate: string, days: number): ISODateString {
   return toIsoDate(new Date(year, month - 1, day + days))
 }
 
+export function daysBetween(from: string, to: string): number {
+  return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000)
+}
+
 export function weekOf(isoDate: string): ISODateString[] {
   const [year, month, day] = isoDate.split('-').map(Number)
   const daysSinceMonday = (new Date(year, month - 1, day).getDay() + 6) % 7

@@ -1,5 +1,6 @@
 package app.lyra.plan.adapter.out.persistence;
 
+import app.lyra.plan.domain.DailyTargets;
 import app.lyra.TestcontainersConfiguration;
 import app.lyra.TestUsers;
 import app.lyra.food.domain.MeasurementUnit;
@@ -153,5 +154,26 @@ class PlanPersistenceAdapterTest implements PlanRepositoryContract {
 
     private int count(String table) {
         return jdbc.sql("select count(*) from " + table).query(Integer.class).single();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void keepsTheLinkThatManagesAPlanAndForgetsItWithTheNutritionist() {
+        UserId client = owner;
+        UserId nutritionist = TestUsers.insert(jdbc);
+        UUID link = UUID.randomUUID();
+        jdbc.sql("insert into care_link (id, nutritionist_id, client_id, accepted_at) values (:id, :nutritionist, :client, now())")
+                .param("id", link).param("nutritionist", nutritionist.value()).param("client", client.value()).update();
+        UUID food = savedFoodId();
+        DietPlan plan = new DietPlan(UUID.randomUUID(), "Managed", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
+                List.of(new PlannedMeal("Lunch", null, List.of(new PlannedItem(food, new Quantity(BigDecimal.TEN, MeasurementUnit.GRAM))), null)),
+                false, null, link);
+        adapter.save(client, plan);
+
+        assertThat(adapter.findById(client, plan.getId()).orElseThrow().getCareLinkId()).isEqualTo(link);
+
+        jdbc.sql("delete from app_user where id = :id").param("id", nutritionist.value()).update();
+
+        assertThat(adapter.findById(client, plan.getId()).orElseThrow().getCareLinkId()).isNull();
     }
 }

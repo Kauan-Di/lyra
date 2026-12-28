@@ -40,6 +40,7 @@ class DietPlanJpaEntity {
     private BigDecimal targetFat;
     private LocalDate startsOn;
     private LocalDate endsOn;
+    private UUID careLinkId;
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
     @JoinColumn(name = "plan_id", nullable = false)

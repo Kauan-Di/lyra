@@ -12,6 +12,7 @@ export type PlanSummary = {
   id: string
   name: string
   active: boolean
+  managed: boolean
 }
 
 export type PlanAlternative = {
@@ -59,18 +60,24 @@ export type PlanRequest = {
   }[]
 }
 
-export async function fetchPlans(signal: AbortSignal): Promise<PlanSummary[]> {
-  const response = await send('/api/plans', { signal })
+const OWN_PLANS = '/api/plans'
+
+export function plansPath(clientId?: string): string {
+  return clientId ? `/api/care/clients/${clientId}/plans` : OWN_PLANS
+}
+
+export async function fetchPlans(signal: AbortSignal, path = OWN_PLANS): Promise<PlanSummary[]> {
+  const response = await send(path, { signal })
   return readJson<PlanSummary[]>(response)
 }
 
-export async function fetchPlan(id: string, signal: AbortSignal): Promise<Plan> {
-  const response = await send(`/api/plans/${id}`, { signal })
+export async function fetchPlan(id: string, signal: AbortSignal, path = OWN_PLANS): Promise<Plan> {
+  const response = await send(`${path}/${id}`, { signal })
   return readJson<Plan>(response)
 }
 
-export async function createPlan(request: PlanRequest): Promise<Plan> {
-  const response = await send('/api/plans', {
+export async function createPlan(request: PlanRequest, path = OWN_PLANS): Promise<Plan> {
+  const response = await send(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
@@ -78,8 +85,8 @@ export async function createPlan(request: PlanRequest): Promise<Plan> {
   return readJson<Plan>(response)
 }
 
-export async function replacePlan(id: string, request: PlanRequest): Promise<Plan> {
-  const response = await send(`/api/plans/${id}`, {
+export async function replacePlan(id: string, request: PlanRequest, path = OWN_PLANS): Promise<Plan> {
+  const response = await send(`${path}/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
@@ -87,13 +94,13 @@ export async function replacePlan(id: string, request: PlanRequest): Promise<Pla
   return readJson<Plan>(response)
 }
 
-export async function activatePlan(id: string): Promise<Plan> {
-  const response = await send(`/api/plans/${id}/activation`, { method: 'POST' })
+export async function activatePlan(id: string, path = OWN_PLANS): Promise<Plan> {
+  const response = await send(`${path}/${id}/activation`, { method: 'POST' })
   return readJson<Plan>(response)
 }
 
-export async function deletePlan(id: string): Promise<void> {
-  const response = await send(`/api/plans/${id}`, { method: 'DELETE' })
+export async function deletePlan(id: string, path = OWN_PLANS): Promise<void> {
+  const response = await send(`${path}/${id}`, { method: 'DELETE' })
   await ensureOk(response)
 }
 

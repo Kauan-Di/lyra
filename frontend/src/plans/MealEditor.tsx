@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Plus, Trash2 } from 'lucide-react'
+import { Copy, NotebookPen, Plus, Trash2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,10 @@ import { MealHeader } from './MealHeader.tsx'
 import { newKey, type AlternativeDraft, type ItemDraft, type MealDraft } from './planDraft.ts'
 import { mealTotals } from './planTotals.ts'
 import { TimeSelect } from './TimeSelect.tsx'
+import { AnimatePresence } from 'motion/react'
+import { cn } from '@/lib/utils'
+import { Collapse } from './Collapse.tsx'
+import { useIsWide } from '../useIsDesktop.ts'
 
 type Props = {
   meal: MealDraft
@@ -34,7 +38,10 @@ type Props = {
   onRemove: () => void
   onDuplicate: () => void
   onMove: (step: -1 | 1) => void
+  sharedFoodsOnly: boolean
 }
+
+const ENTER = 'lg:animate-in lg:fade-in lg:slide-in-from-top-2 lg:duration-200 motion-reduce:animate-none'
 
 function draftOf(food: Food): AlternativeDraft {
   return {
@@ -48,9 +55,14 @@ function draftOf(food: Food): AlternativeDraft {
   }
 }
 
-export function MealEditor({ meal, position, count, onChange, onRemove, onDuplicate, onMove }: Props) {
+export function MealEditor({ meal, position, count, onChange, onRemove, onDuplicate, onMove, sharedFoodsOnly }: Props) {
   const [isOpen, setIsOpen] = useState(() => count === 1 || meal.items.length === 0)
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
+  const isWide = useIsWide()
+  const [isRenaming, setIsRenaming] = useState(() => meal.name.trim() === '')
+  const [isNoting, setIsNoting] = useState(false)
+  const showsName = !isWide || isRenaming
+  const showsNotes = !isWide || isNoting || meal.notes !== ''
   const label = meal.name.trim() || `Refeição ${position}`
   const totals = mealTotals(meal)
   const summary = [meal.time, meal.items.length === 1 ? '1 alimento' : `${meal.items.length} alimentos`, totals && formatKcal(totals.kcal)]
@@ -86,6 +98,21 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
     updateItem(itemKey, (item) => ({ ...item, alternatives: item.alternatives.filter((alternative) => alternative.key !== key) }))
   }
 
+  const isInline = isWide && pickingFor !== null && pickingFor !== 'item'
+
+  const picker = pickingFor && (
+    <div className={cn('flex flex-col gap-2', ENTER, isInline && 'py-1.5 pr-2')}>
+      {pickingFor !== 'item' && <p className="text-sm text-muted-foreground">Substituição de {pickingFor.foodName}</p>}
+      <FoodPicker
+        onSelect={addFood}
+        whenEmpty={<p className="text-sm text-muted-foreground">Nenhum alimento encontrado.</p>}
+        backLabel="Cancelar"
+        sharedOnly={sharedFoodsOnly}
+        onBack={() => setPickingFor(null)}
+      />
+    </div>
+  )
+
   return (
     <Card className="gap-0 px-4">
       <MealHeader
@@ -96,10 +123,11 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
         isOpen={isOpen}
         onToggle={() => setIsOpen(!isOpen)}
         onMove={onMove}
+        onRename={showsName ? undefined : () => setIsRenaming(true)}
       />
       <Reveal open={isOpen}>
         <div className="flex flex-col gap-3 px-0.5 pt-3 pb-0.5">
-          <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+          {showsName && <div className={cn('grid grid-cols-[1fr_auto] items-end gap-3', ENTER)}>
             <Field>
               <FieldLabel htmlFor={`meal-name-${meal.key}`}>Refeição {position}</FieldLabel>
               <Input
@@ -116,45 +144,49 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
               <FieldLabel htmlFor={`meal-time-${meal.key}`}>Horário</FieldLabel>
               <TimeSelect id={`meal-time-${meal.key}`} value={meal.time} onChange={(time) => onChange((current) => ({ ...current, time }))} />
             </Field>
-          </div>
-          {meal.items.length > 0 && (
-            <ul className="flex flex-col divide-y rounded-lg border">
+          </div>}
+          <ul className="flex flex-col divide-y rounded-lg border empty:hidden">
+            <AnimatePresence initial={false}>
               {meal.items.map((item) => (
-                <li key={item.key} className="flex flex-col py-1.5 pr-1 pl-3">
+                <Collapse as="li" key={item.key} className="flex flex-col py-1.5 pr-1 pl-3">
                   <AmountRow
                     draft={item}
                     onChange={(change) => updateItem(item.key, (current) => ({ ...current, ...change }))}
                     onRemove={() => removeItem(item.key)}
                   />
-                  {item.alternatives.length > 0 && (
-                    <ul aria-label={`Substituições de ${item.foodName}`} className="flex flex-col border-l pl-3">
+                  <ul aria-label={`Substituições de ${item.foodName}`} className="flex flex-col border-l pl-3 empty:hidden">
+                    <AnimatePresence initial={false}>
                       {item.alternatives.map((alternative) => (
-                        <li key={alternative.key}>
+                        <Collapse as="li" key={alternative.key}>
                           <AmountRow
                             draft={alternative}
                             prefix="ou"
                             onChange={(change) => updateAlternative(item.key, alternative.key, change)}
                             onRemove={() => removeAlternative(item.key, alternative.key)}
                           />
-                        </li>
+                        </Collapse>
                       ))}
-                    </ul>
+                    </AnimatePresence>
+                  </ul>
+                  {isInline && pickingFor.key === item.key ? (
+                    picker
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="self-start text-muted-foreground"
+                      aria-label={`Adicionar substituição de ${item.foodName}`}
+                      onClick={() => setPickingFor(item)}
+                    >
+                      <Plus aria-hidden />
+                      Substituição
+                    </Button>
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="self-start text-muted-foreground"
-                    aria-label={`Adicionar substituição de ${item.foodName}`}
-                    onClick={() => setPickingFor(item)}
-                  >
-                    <Plus aria-hidden />
-                    Substituição
-                  </Button>
-                </li>
+                </Collapse>
               ))}
-            </ul>
-          )}
-          <Field>
+            </AnimatePresence>
+          </ul>
+          {showsNotes && <Field className={ENTER}>
             <FieldLabel htmlFor={`meal-notes-${meal.key}`}>Observações</FieldLabel>
             <Textarea
               id={`meal-notes-${meal.key}`}
@@ -166,25 +198,21 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
                 onChange((current) => ({ ...current, notes }))
               }}
             />
-          </Field>
-          {pickingFor ? (
-            <div className="flex flex-col gap-2">
-              {pickingFor !== 'item' && (
-                <p className="text-sm text-muted-foreground">Substituição de {pickingFor.foodName}</p>
-              )}
-              <FoodPicker
-                onSelect={addFood}
-                whenEmpty={<p className="text-sm text-muted-foreground">Nenhum alimento encontrado.</p>}
-                backLabel="Cancelar"
-                onBack={() => setPickingFor(null)}
-              />
-            </div>
+          </Field>}
+          {pickingFor && !isInline ? (
+            picker
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className={cn('flex flex-wrap gap-2', ENTER)}>
               <Button type="button" variant="outline" onClick={() => setPickingFor('item')}>
                 <Plus aria-hidden />
                 Adicionar alimento
               </Button>
+              {!showsNotes && (
+                <Button type="button" variant="ghost" onClick={() => setIsNoting(true)}>
+                  <NotebookPen aria-hidden />
+                  Observação
+                </Button>
+              )}
               <Button type="button" variant="ghost" onClick={onDuplicate}>
                 <Copy aria-hidden />
                 Duplicar

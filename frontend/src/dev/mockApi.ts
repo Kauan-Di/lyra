@@ -1,3 +1,5 @@
+import type { Client, ClientFollowUp, Nutritionist } from '../care/careApi.ts'
+import type { Professional } from '../care/professionalApi.ts'
 import type { EntryChange, NewEntry, NewQuickEntry } from '../diary/diaryApi.ts'
 import type { Measure } from '../foods/foodApi.ts'
 import type { PlanRequest } from '../plans/planApi.ts'
@@ -21,7 +23,7 @@ import {
   summaryOf,
   type DiaryState,
 } from './mockDiary.ts'
-import { activate, importPlanFile, listPlans, MOCK_PLAN, planFileOf, planOf, removePlan, savePlan } from './mockPlans.ts'
+import { activate, importPlanFile, listPlans, MOCK_PLAN, planFileOf, planOf, removePlan, savePlan, type MockPlan } from './mockPlans.ts'
 
 const DEMO_PICTURE =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23e5e5e5'/><circle cx='32' cy='26' r='12' fill='%23121212'/><path d='M8 64c2-16 14-22 24-22s22 6 24 22z' fill='%23121212'/></svg>"
@@ -32,6 +34,11 @@ type MockState = DiaryState & {
   signedIn: boolean
   weights: Weight[]
   customPicture?: string
+  professional?: Professional
+  clients?: Client[]
+  clientFollowUps?: ClientFollowUp[]
+  nutritionist?: Nutritionist
+  clientPlans?: Record<string, MockPlan[]>
 }
 
 function json(body: unknown, status = 200): Response {
@@ -79,6 +86,78 @@ export function createMockFetch(state: MockState): typeof fetch {
       return new Response(null, { status: 204 })
     }
     if (path === '/api/me') return json(state.customPicture ? { ...USER, pictureUrl: state.customPicture, hasCustomPicture: true } : USER)
+    if (path === '/api/me/professional') {
+      if (method === 'PUT') state.professional = JSON.parse(String(init?.body)) as Professional
+      if (method === 'DELETE') {
+        state.professional = undefined
+        return new Response(null, { status: 204 })
+      }
+      return json({ profile: state.professional ?? null })
+    }
+    const invited = { name: 'Dra. Paula Reis', crn: '45678', crnRegion: 3 }
+    if (path === '/api/care/invites') return json({ code: 'demo', expiresAt: `${shiftDay(todayIso(), 7)}T12:00:00Z` }, 201)
+    if (path.startsWith('/api/care/invites/')) {
+      const { code } = JSON.parse(String(init?.body)) as { code: string }
+      if (code !== 'demo') return problem(404, 'Not found', 'Invite not found')
+      if (path.endsWith('/lookup')) return json(invited)
+      if (state.nutritionist) return problem(400, 'Invalid input', 'You already have a nutritionist')
+      state.nutritionist = { ...invited, linkId: 'link-mine', since: `${todayIso()}T12:00:00Z` }
+      state.plans = [
+        ...state.plans.map((plan) => ({ ...plan, active: false })),
+        { ...MOCK_PLAN, id: 'plan-nutri', name: 'Plano da Dra. Paula', active: true, managed: true },
+      ]
+      return new Response(null, { status: 204 })
+    }
+    const clientPlanPath = path.match(/^\/api\/care\/clients\/([^/]+)\/plans(?:\/([^/]+?))?(\/activation)?$/)
+    if (clientPlanPath) {
+      const [, clientId, planId, activation] = clientPlanPath
+      const stored = (state.clientPlans ??= {})
+      const client = { ...state, plans: stored[clientId] ?? [] }
+      const answer = () => {
+        if (activation) return found(activate(client, planId))
+        if (!planId && method === 'GET') return json(listPlans(client))
+        if (!planId) {
+          const created = savePlan(client, null, JSON.parse(String(init?.body)) as PlanRequest)!
+          client.plans = client.plans.map((plan) => (plan.id === created.id ? { ...plan, managed: true, active: client.plans.length === 1 } : plan))
+          return json(planOf(client, created.id), 201)
+        }
+        if (method === 'PUT') return found(savePlan(client, planId, JSON.parse(String(init?.body)) as PlanRequest))
+        if (method === 'DELETE') return removePlan(client, planId) ? new Response(null, { status: 204 }) : problem(404, 'Not found', 'Plan not found')
+        return found(planOf(client, planId))
+      }
+      const response = answer()
+      stored[clientId] = client.plans
+      return response
+    }
+    const followed = path.match(/^\/api\/care\/clients\/[^/]+\/(diary|weights)(?:\?from=([^&]+)&to=([^&]+))?$/)
+    if (followed) {
+      const since = shiftDay(todayIso(), -20)
+      if (followed[1] === 'weights') return json(state.weights.filter((weight) => weight.date >= since))
+      const summary = summaryOf(state, followed[2], followed[3])
+      const entries = summary.days.flatMap(({ date }) => dayOf(state, date).meals.flatMap((meal) => meal.entries))
+      const counted = summary.days
+        .filter(({ date }) => date < todayIso())
+        .map(({ date }) => dayOf(state, date).meals.flatMap((meal) => meal.entries))
+        .filter((day) => day.some((entry) => entry.eaten || entry.origin === 'SKIPPED'))
+        .flat()
+      return json({
+        since,
+        summary,
+        plannedItems: counted.filter((entry) => entry.planned).length,
+        followedItems: counted.filter((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED').length,
+        changedItems: counted.filter((entry) => entry.eaten && (entry.origin === 'SWAPPED' || entry.origin === 'ADJUSTED')).length,
+        changes: entries.filter((entry) => entry.origin !== 'PLANNED'),
+      })
+    }
+    if (path === '/api/care/clients') return json(state.clients ?? [])
+    if (path === '/api/care/clients/diary') return json(state.clientFollowUps ?? [])
+    if (path === '/api/care/nutritionist') return json({ nutritionist: state.nutritionist ?? null })
+    if (path.startsWith('/api/care/links/') && method === 'DELETE') {
+      const linkId = path.slice('/api/care/links/'.length)
+      state.clients = state.clients?.filter((client) => client.linkId !== linkId)
+      if (state.nutritionist?.linkId === linkId) state.nutritionist = undefined
+      return new Response(null, { status: 204 })
+    }
     if (path === '/api/me/export') return json({ account: USER, weights: state.weights })
 
     if (path === '/api/weights') return json(state.weights)
@@ -195,7 +274,35 @@ export function installMockApi(): void {
     signedIn: true,
     foods: [...MOCK_FOODS],
     plans: [MOCK_PLAN],
-    entries: seedEntries(),
+    entries: demoEntries(todayIso()),
     weights: demoWeights(todayIso()),
+    professional: { crn: '12345', crnRegion: 3 },
+    clientPlans: { 'client-1': [{ ...MOCK_PLAN, id: 'plan-marina', name: 'Plano da Marina', managed: true }] },
+    clients: [
+      { linkId: 'link-1', clientId: 'client-1', name: 'Marina Costa', since: `${shiftDay(todayIso(), -20)}T12:00:00Z` },
+      { linkId: 'link-2', clientId: 'client-2', name: 'Rui Almeida', since: `${shiftDay(todayIso(), -3)}T12:00:00Z` },
+      { linkId: 'link-3', clientId: 'client-3', name: 'Bruno Lima', since: `${shiftDay(todayIso(), -40)}T12:00:00Z` },
+      { linkId: 'link-4', clientId: 'client-4', name: 'Carla Souza', since: `${shiftDay(todayIso(), -30)}T12:00:00Z` },
+      { linkId: 'link-5', clientId: 'client-5', name: 'Elisa Nunes', since: `${todayIso()}T12:00:00Z` },
+    ],
+    clientFollowUps: [
+      { clientId: 'client-1', plannedItems: 98, followedItems: 89, lastLoggedDate: todayIso() },
+      { clientId: 'client-2', plannedItems: 42, followedItems: 34, lastLoggedDate: shiftDay(todayIso(), -1) },
+      { clientId: 'client-3', plannedItems: 20, followedItems: 18, lastLoggedDate: shiftDay(todayIso(), -6) },
+      { clientId: 'client-4', plannedItems: 98, followedItems: 47, lastLoggedDate: shiftDay(todayIso(), -1) },
+      { clientId: 'client-5', plannedItems: 0, followedItems: 0, lastLoggedDate: null },
+    ],
   })
+}
+
+function demoEntries(today: string) {
+  return Array.from({ length: 30 }, (_, index) => index)
+    .filter((index) => index % 6 !== 4)
+    .flatMap((index) =>
+      seedEntries(shiftDay(today, -index))
+        .filter((_, position) => (position + index * 3) % 11 !== 0)
+        .map((entry) =>
+          entry.mealName === 'Almoço' && entry.foodId === 'rice' ? { ...entry, quantity: { ...entry.quantity, amount: 170 + (index % 4) * 25 } } : entry,
+        ),
+    )
 }

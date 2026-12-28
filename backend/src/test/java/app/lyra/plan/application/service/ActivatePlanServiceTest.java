@@ -17,7 +17,7 @@ class ActivatePlanServiceTest {
     private static final UserId USER = UserId.random();
 
     private final InMemoryPlanRepository repository = new InMemoryPlanRepository();
-    private final ActivatePlanService service = new ActivatePlanService(repository);
+    private final ActivatePlanService service = new ActivatePlanService(repository, new PlanActivation(repository));
 
     @Test
     void activatesAPlanWhenNoneIsActive() {

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -352,6 +353,62 @@ public interface DiaryEntryRepositoryContract {
         repository().save(owner(), after);
 
         assertThat(repository().findBetween(owner(), DATE, DATE.plusDays(2))).containsExactly(first, second, last);
+    }
+
+    @Test
+    default void findsTheEntriesOfSeveralUsersBetweenTwoDates() {
+        DiaryEntry before = entry(DATE.minusDays(1), "Almoço", "100", nutrients(null, null));
+        DiaryEntry last = entry(DATE.plusDays(1), "Almoço", "100", nutrients(null, null));
+        DiaryEntry first = entry(DATE, "Almoço", "100", nutrients(null, null));
+        DiaryEntry after = entry(DATE.plusDays(2), "Almoço", "100", nutrients(null, null));
+        DiaryEntry others = entry(DATE, "Jantar", "100", nutrients(null, null));
+        repository().addAll(owner(), List.of(before, last, first, after));
+        repository().save(otherOwner(), others);
+
+        assertThat(repository().findBetweenByUser(List.of(owner(), otherOwner()), DATE, DATE.plusDays(1)))
+                .containsOnly(Map.entry(owner(), List.of(first, last)), Map.entry(otherOwner(), List.of(others)));
+        assertThat(repository().findBetweenByUser(List.of(otherOwner()), DATE, DATE.plusDays(1))).containsOnlyKeys(otherOwner());
+        assertThat(repository().findBetweenByUser(List.of(), DATE, DATE.plusDays(1))).isEmpty();
+    }
+
+    @Test
+    default void findsTheLastDateOnWhichEachUserAnswered() {
+        UUID foodId = savedFoodId();
+        repository().save(owner(), entry(DATE, "Almoço", "100", nutrients(null, null)));
+        repository().save(owner(), entry(DATE.plusDays(1), "Almoço", "100", nutrients(null, null)));
+        repository().save(owner(), entry(DATE.plusDays(3), "Almoço", "100", nutrients(null, null)));
+        repository().save(otherOwner(), planEntry(DATE, "Almoço", foodId, foodId, 0, "150"));
+
+        assertThat(repository().findLastAnsweredDates(List.of(owner(), otherOwner()), DATE.plusDays(2)))
+                .containsOnly(Map.entry(owner(), DATE.plusDays(1)));
+        assertThat(repository().findLastAnsweredDates(List.of(), DATE)).isEmpty();
+    }
+
+    @Test
+    default void agreesWithTheDomainAboutWhichEntriesAreAnswered() {
+        UUID foodId = savedFoodId();
+        UUID otherFoodId = savedFoodId();
+        List<DiaryEntry> everyKind = List.of(
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "150"),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "150").withEaten(true),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "200"),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "200").withEaten(true),
+                planEntry(DATE, "Almoço", otherFoodId, foodId, 0, "150"),
+                planEntry(DATE, "Almoço", otherFoodId, foodId, 0, "150").withEaten(true),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "0"),
+                planEntry(DATE, "Almoço", foodId, foodId, 0, "0").withEaten(true),
+                entry(DATE, "Lanche", "50", nutrients(null, null)),
+                entry(DATE, "Lanche", "50", nutrients(null, null)).withEaten(false));
+
+        for (DiaryEntry entry : everyKind) {
+            repository().save(owner(), entry);
+
+            assertThat(repository().findLastAnsweredDates(List.of(owner()), DATE).containsKey(owner()))
+                    .as("%s, eaten: %s", entry.origin(), entry.isEaten())
+                    .isEqualTo(entry.isAnswered());
+
+            repository().deleteById(owner(), entry.getId());
+        }
     }
 
     @Test

@@ -92,6 +92,10 @@
   html {
     @apply font-sans;
     touch-action: pan-x pan-y;
+    scrollbar-gutter: stable;
+    }
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
     }
 }
 
@@ -135,6 +139,11 @@
     stroke-dasharray: 24;
     animation: save-check-draw 350ms 150ms ease-out backwards;
   }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
 }
 
 @keyframes save-check-draw {

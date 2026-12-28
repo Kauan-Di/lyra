@@ -1,5 +1,7 @@
 package app.lyra;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import app.lyra.TestUsers;
 import app.lyra.shared.domain.UserId;
 import com.jayway.jsonpath.JsonPath;
@@ -18,6 +20,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -156,6 +159,170 @@ class DataOwnershipApiTest {
         perform(ana, get("/api/weights"))
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].kilograms").value(82.4));
+    }
+
+    @Test
+    void theProfessionalProfileOfAnotherUserIsNeitherReadNorRemoved() throws Exception {
+        perform(ana, put("/api/me/professional").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"crn\": \"123\", \"crnRegion\": 3}"))
+                .andExpect(status().isOk());
+
+        perform(bruno, get("/api/me/professional")).andExpect(jsonPath("$.profile").isEmpty());
+        perform(bruno, delete("/api/me/professional")).andExpect(status().isNoContent());
+
+        perform(ana, get("/api/me/professional")).andExpect(jsonPath("$.profile.crn").value("123"));
+        perform(ana, get("/api/me/export")).andExpect(jsonPath("$.professional.crnRegion").value(3));
+    }
+
+    @Test
+    void anInviteLinksOnlyTheTwoAccountsAndAStrangerSeesAndChangesNothing() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        String code = inviteOf(ana);
+
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(code))
+                .andExpect(status().isNoContent());
+
+        perform(ana, get("/api/care/clients")).andExpect(jsonPath("$", hasSize(1)));
+        perform(bruno, get("/api/care/nutritionist")).andExpect(jsonPath("$.nutritionist.crn").value("123"));
+        String link = JsonPath.read(perform(ana, get("/api/care/clients")).andReturn().getResponse().getContentAsString(), "$[0].linkId");
+        perform(carla, post("/api/care/invites/lookup").contentType(MediaType.APPLICATION_JSON).content(code))
+                .andExpect(status().isNotFound());
+        perform(carla, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(code))
+                .andExpect(status().isNotFound());
+        perform(carla, get("/api/care/clients")).andExpect(jsonPath("$", hasSize(0)));
+        perform(carla, get("/api/care/nutritionist")).andExpect(jsonPath("$.nutritionist").isEmpty());
+        perform(carla, delete("/api/care/links/" + link)).andExpect(status().isNotFound());
+        perform(carla, get("/api/me/export")).andExpect(jsonPath("$.careLinks", hasSize(0)));
+        perform(bruno, get("/api/me/export")).andExpect(jsonPath("$.careLinks[0].role").value("CLIENT"));
+
+        perform(bruno, delete("/api/care/links/" + link)).andExpect(status().isNoContent());
+        perform(ana, get("/api/care/clients")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void aSecondNutritionistIsRefusedAndTheInviteStaysOpen() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(ana)))
+                .andExpect(status().isNoContent());
+        String second = inviteOf(carla);
+
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(second))
+                .andExpect(status().isBadRequest());
+
+        perform(ana, post("/api/care/invites/lookup").contentType(MediaType.APPLICATION_JSON).content(second))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void aNutritionistWritesThePlanOfAClientWhoCanOnlyReadItWhileTheLinkLasts() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(ana)))
+                .andExpect(status().isNoContent());
+        String plans = "/api/care/clients/" + bruno.value() + "/plans";
+        String own = createPlan(bruno, "Plano do Bruno", tacoFood(bruno));
+        String body = planJson("Da nutricionista", tacoFood(ana));
+
+        perform(ana, get(plans)).andExpect(jsonPath("$", hasSize(0)));
+        perform(ana, get(plans + "/" + own)).andExpect(status().isNotFound());
+        perform(carla, get(plans)).andExpect(status().isNotFound());
+        perform(carla, post(plans).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isNotFound());
+        String written = JsonPath.read(perform(ana, post(plans).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+
+        perform(bruno, get("/api/plans/" + written))
+                .andExpect(jsonPath("$.managed").value(true))
+                .andExpect(jsonPath("$.active").value(true));
+        perform(bruno, put("/api/plans/" + written).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        perform(bruno, delete("/api/plans/" + written)).andExpect(status().isBadRequest());
+        perform(carla, delete(plans + "/" + written)).andExpect(status().isNotFound());
+        perform(ana, put(plans + "/" + written).contentType(MediaType.APPLICATION_JSON)
+                .content(planJson("Mudado", tacoFood(ana)))).andExpect(status().isOk());
+        perform(bruno, get("/api/plans/" + written)).andExpect(jsonPath("$.name").value("Mudado"));
+        perform(ana, post(plans).contentType(MediaType.APPLICATION_JSON).content(planJson("Privado", anaFood)))
+                .andExpect(status().isNotFound());
+
+        perform(ana, delete("/api/me/professional")).andExpect(status().isNoContent());
+
+        perform(ana, get(plans)).andExpect(status().isNotFound());
+        perform(bruno, get("/api/plans/" + written)).andExpect(jsonPath("$.managed").value(false));
+        perform(bruno, delete("/api/plans/" + written)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aNutritionistReadsTheDiaryAndTheWeightOfAClientOnlyFromTheDayOfTheLink() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        LocalDate today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        String food = tacoFood(bruno);
+        for (LocalDate date : new LocalDate[] {today.minusDays(3), today}) {
+            perform(bruno, post("/api/diary/" + date + "/entries").contentType(MediaType.APPLICATION_JSON).content(entryJson(food)))
+                    .andExpect(status().isCreated());
+            perform(bruno, put("/api/weights/" + date).contentType(MediaType.APPLICATION_JSON).content("{\"kilograms\": 70}"))
+                    .andExpect(status().isOk());
+        }
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(ana)))
+                .andExpect(status().isNoContent());
+        String diary = "/api/care/clients/" + bruno.value() + "/diary?from=" + today.minusDays(6) + "&to=" + today;
+        String weights = "/api/care/clients/" + bruno.value() + "/weights";
+
+        perform(ana, get(diary))
+                .andExpect(jsonPath("$.summary.loggedDays").value(1))
+                .andExpect(jsonPath("$.changes", hasSize(1)));
+        perform(ana, get(weights)).andExpect(jsonPath("$", hasSize(1)));
+        perform(carla, get(diary)).andExpect(status().isNotFound());
+        perform(carla, get(weights)).andExpect(status().isNotFound());
+
+        perform(ana, delete("/api/me/professional")).andExpect(status().isNoContent());
+
+        perform(ana, get(diary)).andExpect(status().isNotFound());
+        perform(ana, get(weights)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theListOfANutritionistShowsOnlyTheirClientsFromTheDayOfTheLinkAndWhileItLasts() throws Exception {
+        UserId carla = TestUsers.insert(jdbc);
+        UserId diego = TestUsers.insert(jdbc);
+        LocalDate today = LocalDate.now(ZoneId.of("America/Sao_Paulo"));
+        String food = tacoFood(bruno);
+        logEntry(bruno, today.minusDays(3), food);
+        logEntry(diego, today, food);
+        perform(bruno, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(ana)))
+                .andExpect(status().isNoContent());
+        perform(diego, post("/api/care/invites/accept").contentType(MediaType.APPLICATION_JSON).content(inviteOf(carla)))
+                .andExpect(status().isNoContent());
+        String list = "/api/care/clients/diary";
+
+        perform(ana, get(list))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].clientId").value(bruno.value().toString()))
+                .andExpect(jsonPath("$[0].lastLoggedDate").value(nullValue()));
+        perform(carla, get(list))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].clientId").value(diego.value().toString()))
+                .andExpect(jsonPath("$[0].lastLoggedDate").value(today.toString()));
+        perform(bruno, get(list)).andExpect(jsonPath("$", hasSize(0)));
+
+        logEntry(bruno, today, food);
+        perform(ana, get(list)).andExpect(jsonPath("$[0].lastLoggedDate").value(today.toString()));
+
+        String link = JsonPath.read(perform(ana, get("/api/care/clients")).andReturn().getResponse().getContentAsString(), "$[0].linkId");
+        perform(bruno, delete("/api/care/links/" + link)).andExpect(status().isNoContent());
+
+        perform(ana, get(list)).andExpect(jsonPath("$", hasSize(0)));
+        perform(carla, get(list)).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    private void logEntry(UserId user, LocalDate date, String food) throws Exception {
+        perform(user, post("/api/diary/" + date + "/entries").contentType(MediaType.APPLICATION_JSON).content(entryJson(food)))
+                .andExpect(status().isCreated());
+    }
+
+    private String inviteOf(UserId nutritionist) throws Exception {
+        perform(nutritionist, put("/api/me/professional").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"crn\": \"123\", \"crnRegion\": 3}"))
+                .andExpect(status().isOk());
+        String body = perform(nutritionist, post("/api/care/invites")).andReturn().getResponse().getContentAsString();
+        return "{\"code\": \"" + JsonPath.<String>read(body, "$.code") + "\"}";
     }
 
     @Test
