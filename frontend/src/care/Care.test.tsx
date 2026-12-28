@@ -153,6 +153,11 @@ describe('the clients of a nutritionist', () => {
     expect((link as HTMLInputElement).value).toContain('#convite/abc')
   })
 
+  function answer(path: string, response: () => Response) {
+    const others = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => (String(url) === path ? response() : others(url, init)))
+  }
+
   it('ends a link only after the confirmation', async () => {
     serve({ professional: true })
     openAt('#consultorio')
@@ -162,6 +167,31 @@ describe('the clients of a nutritionist', () => {
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Encerrar vínculo' }))
 
     expect(await screen.findByText('Nenhum paciente ainda')).toBeInTheDocument()
+  })
+
+  it('ends a link from the page of the client, only after the confirmation, and goes back to the list', async () => {
+    serve({ professional: true })
+    openAt('#consultorio/client-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Encerrar vínculo' }))
+    expect(calls('/api/care/links/link-1', 'DELETE')).toHaveLength(0)
+
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Encerrar' }))
+
+    expect(await screen.findByText('Nenhum paciente ainda')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#consultorio')
+    expect(calls('/api/care/links/link-1', 'DELETE')).toHaveLength(1)
+  })
+
+  it('stays on the page of the client when the link does not end', async () => {
+    serve({ professional: true })
+    answer('/api/care/links/link-1', () => new Response(null, { status: 500 }))
+    openAt('#consultorio/client-1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Encerrar vínculo' }))
+
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Encerrar' }))
+
+    expect(await screen.findByText('Não foi possível encerrar o vínculo')).toBeInTheDocument()
+    expect(window.location.hash).toBe('#consultorio/client-1')
   })
 })
 
