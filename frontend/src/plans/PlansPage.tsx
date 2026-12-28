@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Upload } from 'lucide-react'
+import { ChevronRight, Plus, Upload } from 'lucide-react'
 import { ErrorAlert } from '@/components/ErrorAlert'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 import { useAsyncResource } from '../useAsyncResource.ts'
+import { useHashSubpage } from '../useHashTab.ts'
 import { useIsWide } from '../useIsDesktop.ts'
 import { useSubmit } from '../useSubmit.ts'
 import { ImportPlanSheet } from './ImportPlanSheet.tsx'
@@ -25,10 +26,10 @@ export function PlansPage() {
   const action = useSubmit()
   const download = useSubmit()
   const isWide = useIsWide()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [savedCount, setSavedCount] = useState(0)
   const sorted = plans.status === 'success' ? [...plans.data].sort((a, b) => Number(b.active) - Number(a.active)) : []
-  const selected = sorted.find((plan) => plan.id === selectedId) ?? sorted.at(0)
+  const openId = useHashSubpage()
+  const opened = isWide ? sorted.find((plan) => plan.id === openId) : undefined
 
   function actionsOf(plan: PlanSummary): PlanActionsProps {
     return {
@@ -67,17 +68,19 @@ export function PlansPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 lg:max-w-6xl">
-      <PageHeader title="Plano" subtitle="O plano ativo preenche o seu diário todo dia.">
-        <Button variant="outline" onClick={() => setIsImportOpen(true)}>
-          <Upload aria-hidden />
-          Importar
-        </Button>
-        <Button onClick={() => edit({ kind: 'new' })}>
-          <Plus aria-hidden />
-          Novo plano
-        </Button>
-      </PageHeader>
+    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+      {!opened && (
+        <PageHeader title="Plano" subtitle="O plano ativo preenche o seu diário todo dia.">
+          <Button variant="outline" onClick={() => setIsImportOpen(true)}>
+            <Upload aria-hidden />
+            Importar
+          </Button>
+          <Button onClick={() => edit({ kind: 'new' })}>
+            <Plus aria-hidden />
+            Novo plano
+          </Button>
+        </PageHeader>
+      )}
       {action.error && <ErrorAlert title="Não foi possível mudar o plano">{action.error}</ErrorAlert>}
       {download.error && <ErrorAlert title="Não foi possível exportar o plano">{download.error}</ErrorAlert>}
       {plans.status === 'loading' && <Spinner className="mx-auto my-10 size-6 text-muted-foreground" aria-label="Carregando os planos" />}
@@ -101,14 +104,8 @@ export function PlansPage() {
         </Empty>
       )}
       {!isWide && sorted.map((plan) => <PlanCard key={plan.id} {...actionsOf(plan)} />)}
-      {isWide && selected && (
-        <PlanDetails
-          key={`${selected.id}:${savedCount}`}
-          plans={sorted}
-          onSelect={setSelectedId}
-          actions={actionsOf(selected)}
-        />
-      )}
+      {isWide && !opened && sorted.length > 0 && <PlanList plans={sorted} />}
+      {opened && <PlanDetails key={`${opened.id}:${savedCount}`} {...actionsOf(opened)} />}
       <PlanEditor target={editing} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaved={showSaved} />
       <ImportPlanSheet isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} onImported={showImported} />
     </div>
@@ -124,5 +121,23 @@ function PlanCard(props: PlanActionsProps) {
       </div>
       <PlanActions {...props} />
     </Card>
+  )
+}
+
+function PlanList({ plans }: { plans: PlanSummary[] }) {
+  return (
+    <ul aria-label="Planos" className="flex flex-col gap-3">
+      {plans.map((plan) => (
+        <li key={plan.id}>
+          <a href={`#plano/${plan.id}`} className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Card className="flex-row items-center gap-3 px-4 hover:bg-muted">
+              <span className="truncate text-base font-semibold">{plan.name}</span>
+              {plan.active && <Badge>Ativo</Badge>}
+              <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Card>
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Copy, Download } from 'lucide-react'
 import {
   AlertDialog,
@@ -8,7 +9,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import type { PlanSummary } from './planApi.ts'
@@ -25,6 +25,8 @@ export type PlanActionsProps = {
 }
 
 export function PlanActions({ plan, isBusy, onEdit, onDuplicate, isDownloading, onExport, onActivate, onDelete }: PlanActionsProps) {
+  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
+
   return (
     <div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={onEdit}>
@@ -43,29 +45,40 @@ export function PlanActions({ plan, isBusy, onEdit, onDuplicate, isDownloading, 
           Ativar
         </Button>
       )}
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="ghost" className="ml-auto text-destructive" disabled={isBusy}>
-            Excluir
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir {plan.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {plan.active
-                ? 'Este é o plano ativo. Sem ele, os próximos dias não serão preenchidos e as metas somem de todos os dias até você ativar outro plano. Os dias já registrados não mudam.'
-                : 'O plano sai da lista. Os dias já registrados não mudam.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={onDelete}>
-              Excluir
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Button variant="ghost" className="ml-auto text-destructive" disabled={isBusy} onClick={() => setIsConfirmingRemoval(true)}>
+        Excluir
+      </Button>
+      <DeletePlanDialog plan={plan} isOpen={isConfirmingRemoval} onOpenChange={setIsConfirmingRemoval} onDelete={onDelete} />
     </div>
+  )
+}
+
+type DeletePlanDialogProps = {
+  plan: PlanSummary
+  isOpen: boolean
+  onOpenChange: (isOpen: boolean) => void
+  onDelete: () => void
+}
+
+export function DeletePlanDialog({ plan, isOpen, onOpenChange, onDelete }: DeletePlanDialogProps) {
+  return (
+    <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Excluir {plan.name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {plan.active
+              ? 'Este é o plano ativo. Sem ele, os próximos dias não serão preenchidos e as metas somem de todos os dias até você ativar outro plano. Os dias já registrados não mudam.'
+              : 'O plano sai da lista. Os dias já registrados não mudam.'}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onDelete}>
+            Excluir
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
