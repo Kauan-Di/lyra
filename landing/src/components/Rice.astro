@@ -1,8 +1,7 @@
 ---
 import { changeKcal, CHANGED_GRAMS, dayKcal, formatKcal, GRAM_STEP, MAX_GRAMS, MIN_GRAMS, PLANNED_GRAMS, PLANNED_KCAL, PLANNED_LUNCH_KCAL } from '../portion.ts'
 import { lunchPath } from '../lunchPath.ts'
-import { meals } from '../samplePlan.ts'
-import { LUNCH } from '../scene/poses.ts'
+import { LUNCH, meals } from '../samplePlan.ts'
 import { PHONE_MEALS } from '../stringPlaces.ts'
 ---
 
@@ -25,7 +24,7 @@ import { PHONE_MEALS } from '../stringPlaces.ts'
       e o total do dia se ajusta.
     </p>
     <div class="day" data-day data-changed>
-      {meals.map((meal) => meal.name === 'Almoço' ? (
+      {meals.map((meal, index) => index === LUNCH ? (
         <>
           <p class="row lunch"><span>{meal.name}</span><s>{PLANNED_LUNCH_KCAL}</s><b data-lunch-kcal>{formatKcal(PLANNED_LUNCH_KCAL + changeKcal(CHANGED_GRAMS))}</b></p>
           <p class="row item rice"><span>Arroz</span><s>{PLANNED_GRAMS}</s><b data-rice>{CHANGED_GRAMS} g</b></p>

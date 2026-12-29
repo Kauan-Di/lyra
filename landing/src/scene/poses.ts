@@ -1,9 +1,9 @@
+import { LUNCH } from '../samplePlan.ts'
 import { LYRE, OPENING, RICE, smooth } from './story.ts'
 
 export type StringPose = { x: number; y: number; z: number; tiltX: number; tiltZ: number; thickness: number }
 export type CameraPose = { distance: number; back: number }
 
-export const LUNCH = 1
 const MIDDLE_STRING = 2
 
 function poseOf(moment: number, index: number): StringPose {

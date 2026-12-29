@@ -1,5 +1,5 @@
 import { bendOf } from './portion.ts'
-import { LUNCH } from './scene/poses.ts'
+import { LUNCH } from './samplePlan.ts'
 import { PHONE_MEALS } from './stringPlaces.ts'
 
 const FULL_BEND = 16
