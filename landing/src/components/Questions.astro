@@ -1,0 +1,93 @@
+---
+import { BEFORE_QUESTIONS } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
+
+const questions = [
+  { question: 'É grátis?', answer: 'Sim. Você entra com a sua conta Google.' },
+  { question: 'Preciso de um nutricionista?', answer: 'Para usar o Lyra, não: você mesmo cadastra o seu plano. Mas ele não monta a dieta nem substitui um nutricionista.' },
+  { question: 'Funciona no celular e no computador?', answer: 'Sim, pelo navegador. Para instalar no iPhone, abra no Safari e toque em Compartilhar e Adicionar à Tela de Início. No Android, use a opção de instalar do Chrome.' },
+  { question: 'O que funciona sem internet?', answer: 'Ver os dias que você já abriu, marcar o que comeu e registrar o peso. Buscar e adicionar alimentos precisa de conexão.' },
+  { question: 'De onde vêm os valores dos alimentos?', answer: 'Da TACO (NEPA/Unicamp, 4. ed., 2011), do Open Food Facts, sob a licença ODbL, e das tabelas publicadas pelas marcas.' },
+]
+---
+
+<section id="perguntas" class="part">
+  <Strings class="along" from={BEFORE_QUESTIONS} />
+  <h2>Perguntas.</h2>
+  <div class="list">
+    {questions.map(({ question, answer }) => (
+      <details>
+        <summary>
+          {question}
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+        </summary>
+        <p class="part-text">{answer}</p>
+      </details>
+    ))}
+  </div>
+</section>
+
+<style>
+  .along {
+    top: 0;
+    height: calc(100% - var(--part-space));
+  }
+
+  .list {
+    margin-top: 3rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  details {
+    border-top: 1px solid var(--border);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.35rem 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary svg {
+    flex: none;
+    transition: rotate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  [open] summary svg {
+    rotate: 45deg;
+  }
+
+  p {
+    max-width: 60ch;
+    padding-bottom: 1.6rem;
+  }
+
+  @media (min-width: 56rem) {
+    section {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      align-items: start;
+    }
+
+    .list {
+      margin-top: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    summary svg {
+      transition: none;
+    }
+  }
+</style>

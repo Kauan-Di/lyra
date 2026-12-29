@@ -1,0 +1,56 @@
+---
+import { Image } from 'astro:assets'
+import client from '../assets/app-client.webp'
+---
+
+<section id="nutricionista" class="part dark">
+  <div class="copy">
+    <h2>Seu nutricionista pode acompanhar.</h2>
+    <div>
+      <p class="part-text">Com o seu aceite, o nutricionista escreve o plano direto no seu app. As mudanças valem para os dias seguintes.</p>
+      <p class="part-text">O diário e o peso só aparecem para ele a partir do dia do aceite. Você encerra quando quiser, e os planos ficam com você.</p>
+      <p class="part-text">O CRN é informado pelo profissional. O Lyra não o verifica.</p>
+    </div>
+  </div>
+  <figure>
+    <Image class="screen" src={client} alt="Tela do consultório no computador: adesão ao plano, média de calorias, o que mais saiu do plano e o peso de uma paciente" widths={[800, 1280, 2560]} sizes="92vw" />
+    <figcaption class="caption">Paciente e dados de exemplo</figcaption>
+  </figure>
+</section>
+
+<style>
+  section {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  .copy {
+    display: grid;
+    gap: 2rem;
+  }
+
+  p {
+    max-width: 48ch;
+  }
+
+  p + p {
+    margin-top: 1rem;
+  }
+
+  figure {
+    margin-top: 4rem;
+  }
+
+  figure :global(img) {
+    width: 100%;
+    border-radius: clamp(0.6rem, 1.6vw, 1.5rem);
+  }
+
+  @media (min-width: 56rem) {
+    .copy {
+      grid-template-columns: 1.4fr 1fr;
+      align-items: end;
+      gap: 4rem;
+    }
+  }
+</style>

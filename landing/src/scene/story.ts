@@ -1,3 +1,7 @@
+export const OPENING = 0
+export const RICE = 1
+export const LYRE = 2
+
 export function smooth(value: number): number {
   const part = Math.min(Math.max(value, 0), 1)
   return part * part * (3 - 2 * part)
@@ -12,11 +16,11 @@ export function momentAt(scrolled: number, tops: number[]): number {
 }
 
 export function changeAmount(moment: number): number {
-  return moment < 3 ? smooth(moment - 1) : 1 - smooth(moment - 3)
+  return smooth(1 - Math.abs(moment - RICE))
 }
 
 export function labelAmount(moment: number, index: number): number {
-  const entering = smooth((moment - 0.5 - index * 0.07) / 0.2)
-  const leaving = smooth((moment - 1.2) / 0.25)
+  const entering = smooth((moment - RICE + 0.5 - index * 0.07) / 0.2)
+  const leaving = smooth((moment - RICE - 0.2) / 0.25)
   return entering * (1 - leaving)
 }

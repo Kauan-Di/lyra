@@ -1,0 +1,68 @@
+---
+import { RIGHT_EDGE } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
+
+const features = [
+  { name: 'Alimentos', text: 'A tabela TACO com nomes fáceis de ler, redes de fast-food, refrigerantes e os alimentos que você cadastrar.' },
+  { name: 'Medidas de cozinha', text: 'Duas fatias, uma unidade, três colheres. A conta em gramas fica com o app.' },
+  { name: 'Peso', text: 'Registre quando quiser e veja quanto mudou nos últimos 7 dias ou no mês.' },
+  { name: 'Seus dados', text: 'Exporte tudo ou apague a conta pelo perfil. Não há anúncios nem rastreamento.' },
+]
+---
+
+<section id="recursos" class="part">
+  <Strings class="along" from={RIGHT_EDGE} />
+  <h2>O que mais ele faz.</h2>
+  <dl>
+    {features.map((feature) => (
+      <div>
+        <dt>{feature.name}</dt>
+        <dd class="part-text">{feature.text}</dd>
+      </div>
+    ))}
+  </dl>
+</section>
+
+<style>
+  .along {
+    top: 0;
+    height: 100%;
+  }
+
+  dl {
+    margin-top: 4rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  div {
+    display: grid;
+    gap: 0.35rem;
+    padding: 1.35rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  dt {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  dd {
+    max-width: 56ch;
+  }
+
+  @media (min-width: 56rem) {
+    div {
+      grid-template-columns: 1fr 1.4fr;
+      align-items: baseline;
+    }
+
+    dt {
+      font-size: 1.5rem;
+    }
+
+    dd {
+      margin-right: 12vw;
+    }
+  }
+</style>

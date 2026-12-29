@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { crossingPlace, nearestPlace, type Point } from './crossing.ts'
 import { bendOf, gramsAfterDrag } from '../portion.ts'
-import { cameraPose, LUNCH, stringPose } from './poses.ts'
-import { changeAmount, labelAmount, momentAt, smooth } from './story.ts'
+import { LUNCH } from '../samplePlan.ts'
+import { cameraPose, stringPose } from './poses.ts'
+import { changeAmount, labelAmount, momentAt, OPENING, RICE, smooth } from './story.ts'
 import { createStrings, STRING_LENGTH, STRING_RADII, type LyraString } from './strings.ts'
 import { advance, pluck } from './vibration.ts'
 
@@ -17,6 +18,7 @@ const LABEL_BOTTOM = 0.31
 const LABEL_SMALLEST_TOP = 76
 const LABEL_GAP = 8
 const GRAB_DISTANCE = 60
+const FULL_BEND = 1.5
 
 function tokenColor(name: string): THREE.Color {
   const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
@@ -56,9 +58,9 @@ function createDust(): THREE.Points {
   return new THREE.Points(geometry, new THREE.PointsMaterial({ color: tokenColor('--foreground'), size: 0.028, transparent: true, opacity: 0.3, depthWrite: false }))
 }
 
-function placeStrings(strings: LyraString[], moment: number, portrait: boolean): void {
+function placeStrings(strings: LyraString[], moment: number): void {
   strings.forEach(({ object }, index) => {
-    const pose = stringPose(moment, index, portrait)
+    const pose = stringPose(moment, index)
     object.position.set(pose.x, pose.y, pose.z)
     object.rotation.set(pose.tiltX, 0, pose.tiltZ)
     object.scale.set(pose.thickness, 1, pose.thickness)
@@ -115,20 +117,16 @@ export function startStage({ canvas, sections, labels, getGrams, onDrag, reduceM
 
   const toPlace = (place: number) => 0.5 + (place - 0.5) * REACHABLE_PART
 
-  const isPortrait = () => camera.aspect < 0.9
-
   const targetMoment = () => {
     const exact = momentAt(scrollY, sections.map((section) => section.offsetTop))
     return reduceMotion ? Math.round(exact) : exact
   }
 
-  const fullBend = () => (isPortrait() ? 0.8 : 1.5)
-
-  const targetBend = () => bendOf(getGrams()) * fullBend() * changeAmount(moment)
+  const targetBend = () => bendOf(getGrams()) * FULL_BEND * changeAmount(moment)
 
   const pixelsForFullBend = () => {
     const visibleHeight = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
-    return ((fullBend() * strings[LUNCH].object.scale.x) / visibleHeight) * canvas.clientHeight
+    return ((FULL_BEND * strings[LUNCH].object.scale.x) / visibleHeight) * canvas.clientHeight
   }
 
   const placeLabels = () => {
@@ -146,16 +144,15 @@ export function startStage({ canvas, sections, labels, getGrams, onDrag, reduceM
 
   const render = () => {
     const { lerp } = THREE.MathUtils
-    const { distance, drop, back } = cameraPose(moment, isPortrait(), camera.aspect)
-    placeStrings(strings, moment, isPortrait())
-    strings[LUNCH].light = smooth(moment - 1) * 0.75
+    const { distance, back } = cameraPose(moment)
+    placeStrings(strings, moment)
+    strings[LUNCH].light = smooth(moment - OPENING) * 0.75
     lyre.visible = back > 0
     lyre.scale.setScalar(lerp(LYRE_START_SCALE, 1, back))
     instrument.rotation.y = (LYRE_TURN + look.x * 0.5) * back
     instrument.updateMatrixWorld()
     camera.position.set(look.x * 0.7, -look.y * 0.4, distance)
     camera.lookAt(0, 0, 0)
-    camera.position.y -= drop
     camera.updateMatrixWorld()
     strings.forEach((string) => string.update())
     placeLabels()
@@ -227,7 +224,7 @@ export function startStage({ canvas, sections, labels, getGrams, onDrag, reduceM
       return { string, ...nearestPlace(point, start, end) }
     })
     const closest = hits.sort((a, b) => a.distance - b.distance)[0]
-    const canGrab = closest.string === strings[LUNCH] && Math.abs(moment - 3) < 0.4
+    const canGrab = closest.string === strings[LUNCH] && Math.abs(moment - RICE) < 0.4
     if (canGrab && closest.distance <= GRAB_DISTANCE) {
       drag = { id: event.pointerId, x: point.x, grams: getGrams() }
       return

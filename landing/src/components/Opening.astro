@@ -1,0 +1,127 @@
+---
+import { Image } from 'astro:assets'
+import appToday from '../assets/app-today.webp'
+import { PHONE_EDGE, PHONE_MEALS } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
+---
+
+<section id="abertura" class="scene" data-moment>
+  <Strings class="beside" from={PHONE_EDGE} />
+  <Strings class="leave" from={PHONE_EDGE} to={PHONE_MEALS} />
+  <h1>Lyra</h1>
+  <p class="tagline">Seu plano dá o tom.</p>
+  <p class="scene-text above">O diário já abre pronto com o seu plano alimentar. Você só muda o que foi diferente.</p>
+  <a href="/app/" class="button above">Entrar no Lyra</a>
+  <p class="caption example">Dados de exemplo</p>
+  <Image class="screen app" src={appToday} alt="Tela Hoje do Lyra, com as refeições do plano e as calorias do dia" widths={[390, 780]} sizes="72vw" />
+</section>
+
+<style>
+  @reference "../styles/global.css";
+
+  section {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: radial-gradient(90% 80% at 72% 40%, var(--secondary), transparent 68%);
+
+    @variant phone {
+      --fan: 9rem;
+      position: relative;
+      isolation: isolate;
+      height: max(100svh, 40rem);
+      justify-content: flex-start;
+      overflow: hidden;
+      padding-bottom: 0;
+      background: none;
+    }
+  }
+
+  h1 {
+    margin-left: -0.05em;
+    font-size: min(24vw, 46svh);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.06em;
+
+    @variant phone {
+      font-size: min(38vw, 22svh);
+    }
+  }
+
+  .tagline {
+    margin-top: 0.15em;
+    font-size: min(5.6vw, 11svh);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.045em;
+
+    @variant phone {
+      font-size: max(1.5rem, min(8.4vw, 5svh));
+    }
+  }
+
+  .above {
+    position: relative;
+    z-index: 2;
+    margin-top: 1.5rem;
+
+    @variant phone {
+      max-width: 72vw;
+      margin-top: 1rem;
+    }
+  }
+
+  .button {
+    align-self: flex-start;
+  }
+
+  .beside,
+  .leave,
+  .example,
+  .app {
+    display: none;
+
+    @variant phone {
+      display: block;
+    }
+  }
+
+  :global(.still) section {
+    @variant wide {
+      background: center / cover no-repeat url('../assets/posters/wide-1.webp');
+    }
+  }
+
+  .beside {
+    @variant phone {
+      top: 0;
+      height: calc(100% - var(--fan));
+    }
+  }
+
+  .leave {
+    @variant phone {
+      bottom: 0;
+      height: var(--fan);
+    }
+  }
+
+  .example {
+    @variant phone {
+      margin-top: 2rem;
+    }
+  }
+
+  .app {
+    @variant phone {
+      flex: 1 1 0;
+      width: min(72vw, 24rem);
+      min-height: 0;
+      margin-top: 0.75rem;
+      object-fit: cover;
+      object-position: top;
+      mask-image: linear-gradient(black calc(100% - 6rem), transparent);
+    }
+  }
+</style>

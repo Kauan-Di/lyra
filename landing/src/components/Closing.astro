@@ -1,0 +1,111 @@
+---
+import { BEFORE_QUESTIONS, OPEN } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
+
+const github = 'https://github.com/Kauan-Di/lyra'
+---
+
+<section class="part">
+  <Strings class="cross" from={BEFORE_QUESTIONS} to={OPEN} />
+  <Strings class="along" from={OPEN} />
+  <div>
+    <h2><span>Traga o seu plano.</span> <span>Anote só o que mudar.</span></h2>
+    <p class="part-text motto">O plano é a música. O seu dia é como você toca.</p>
+    <a href="/app/" class="button">Entrar no Lyra</a>
+  </div>
+  <footer>
+    <p><strong>Lyra</strong></p>
+    <nav aria-label="Rodapé">
+      <a href="/privacidade/">Privacidade</a>
+      <a href={github}>Código no GitHub</a>
+    </nav>
+  </footer>
+</section>
+
+<style>
+  @reference "../styles/global.css";
+
+  section {
+    --footer: 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6rem;
+    padding-top: 4rem;
+    padding-bottom: 2rem;
+
+    @variant phone {
+      gap: 3.5rem;
+    }
+  }
+
+  .cross {
+    top: calc(-1 * var(--part-space));
+    height: calc(var(--part-space) + 4rem);
+  }
+
+  .along {
+    top: 4rem;
+    height: calc(100% - 4rem - var(--footer) - 2rem);
+  }
+
+  h2 {
+    max-width: none;
+  }
+
+  span {
+    display: block;
+  }
+
+  .motto {
+    display: none;
+
+    @variant phone {
+      display: block;
+      margin-top: 1rem;
+      text-wrap: balance;
+    }
+  }
+
+  .button {
+    margin-top: 2.5rem;
+
+    @variant phone {
+      margin-top: 1.75rem;
+    }
+  }
+
+  footer {
+    display: flex;
+    min-height: var(--footer);
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.95rem;
+    color: var(--muted-foreground);
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  nav {
+    display: flex;
+    gap: 2rem;
+  }
+
+  nav a {
+    padding-block: 0.75rem;
+    text-decoration: underline transparent;
+    text-underline-offset: 0.3em;
+    transition: color 0.2s, text-decoration-color 0.2s;
+  }
+
+  nav a:hover {
+    color: var(--foreground);
+    text-decoration-color: currentColor;
+  }
+</style>
