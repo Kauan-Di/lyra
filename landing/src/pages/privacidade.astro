@@ -6,7 +6,7 @@ const issues = 'https://github.com/Kauan-Di/lyra/issues'
 
 <Base title="Privacidade · Lyra" description="Que dados o Lyra guarda, onde eles ficam e como apagá-los.">
   <main>
-    <p><a href="/">Voltar ao início</a></p>
+    <p><a href="/" data-back>Voltar</a></p>
     <h1>Privacidade</h1>
     <p>O Lyra é um diário alimentar pessoal e gratuito. Esta página diz que dados ele guarda e o que você pode fazer com eles. Atualizada em 28 de dezembro de 2026.</p>
 
@@ -86,3 +86,13 @@ const issues = 'https://github.com/Kauan-Di/lyra/issues'
     text-underline-offset: 0.2em;
   }
 </style>
+
+<script>
+  const cameFromLanding = document.referrer === `${location.origin}/`
+
+  document.querySelector('[data-back]')?.addEventListener('click', (event) => {
+    if (!cameFromLanding) return
+    event.preventDefault()
+    history.back()
+  })
+</script>
