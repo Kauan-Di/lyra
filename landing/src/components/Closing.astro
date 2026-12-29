@@ -23,6 +23,8 @@ const github = 'https://github.com/Kauan-Di/lyra'
 </section>
 
 <style>
+  @reference "../styles/global.css";
+
   section {
     --footer: 5rem;
     display: flex;
@@ -30,6 +32,10 @@ const github = 'https://github.com/Kauan-Di/lyra'
     gap: 6rem;
     padding-top: 4rem;
     padding-bottom: 2rem;
+
+    @variant phone {
+      gap: 3.5rem;
+    }
   }
 
   .cross {
@@ -52,24 +58,18 @@ const github = 'https://github.com/Kauan-Di/lyra'
 
   .motto {
     display: none;
-  }
 
-  .button {
-    margin-top: 2.5rem;
-  }
-
-  @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
-    section {
-      gap: 3.5rem;
-    }
-
-    .motto {
+    @variant phone {
       display: block;
       margin-top: 1rem;
       text-wrap: balance;
     }
+  }
 
-    .button {
+  .button {
+    margin-top: 2.5rem;
+
+    @variant phone {
       margin-top: 1.75rem;
     }
   }

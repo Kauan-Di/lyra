@@ -12,12 +12,18 @@ import appToday from '../assets/app-today.webp'
 </section>
 
 <style>
+  @reference "../styles/global.css";
+
   section {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
     gap: 4rem;
     margin-top: 15svh;
+
+    @variant phone {
+      display: none;
+    }
   }
 
   h2,
@@ -58,11 +64,5 @@ import appToday from '../assets/app-today.webp'
 
   :global(.still) section {
     background: center / cover no-repeat url('../assets/posters/wide-3.webp');
-  }
-
-  @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
-    section {
-      display: none;
-    }
   }
 </style>

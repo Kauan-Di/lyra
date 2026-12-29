@@ -17,10 +17,12 @@ import { PHONE_MEALS } from '../stringPlaces.ts'
 </div>
 
 <style>
+  @reference "../styles/global.css";
+
   .meals {
     display: none;
 
-    @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @variant phone {
       display: block;
       position: relative;
       height: max(30svh, 12rem);

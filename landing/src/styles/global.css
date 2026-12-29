@@ -2,6 +2,18 @@
 @import "@fontsource-variable/geist";
 @import "../../../design/tokens.css";
 
+@custom-variant phone {
+  @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @slot;
+  }
+}
+
+@custom-variant wide {
+  @media not ((max-aspect-ratio: 9/10) or (max-height: 30rem)) {
+    @slot;
+  }
+}
+
 @theme inline {
   --font-sans: "Geist Variable", sans-serif;
 }
@@ -45,6 +57,11 @@
     position: relative;
     isolation: isolate;
     padding: var(--part-space) max(2.75rem, 4vw) var(--part-space) clamp(1.25rem, 4vw, 4rem);
+
+    @variant phone {
+      --part-space: clamp(4.5rem, 9vh, 5rem);
+      padding-right: clamp(1.25rem, 4vw, 4rem);
+    }
   }
 
   .part > .strings {
@@ -92,13 +109,6 @@
 
   .button:hover {
     background: color-mix(in oklab, var(--primary) 82%, var(--background));
-  }
-}
-
-@media (max-aspect-ratio: 9/10), (max-height: 30rem) {
-  .part {
-    --part-space: clamp(4.5rem, 9vh, 5rem);
-    padding-right: clamp(1.25rem, 4vw, 4rem);
   }
 }
 

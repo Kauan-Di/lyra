@@ -40,12 +40,14 @@ import RiceStrings from './RiceStrings.astro'
 </section>
 
 <style>
+  @reference "../styles/global.css";
+
   section {
     display: flex;
     align-items: center;
     margin-top: 15svh;
 
-    @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @variant phone {
       display: block;
       min-height: 0;
       margin-top: 0;
@@ -57,7 +59,7 @@ import RiceStrings from './RiceStrings.astro'
   .with-finger {
     display: none;
 
-    @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @variant phone {
       display: inline;
     }
   }
@@ -67,7 +69,7 @@ import RiceStrings from './RiceStrings.astro'
     z-index: 2;
     width: min(34rem, 42vw);
 
-    @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @variant phone {
       width: 100%;
       padding-top: 2rem;
     }
@@ -85,7 +87,7 @@ import RiceStrings from './RiceStrings.astro'
     margin-top: 2rem;
     font-variant-numeric: tabular-nums;
 
-    @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @variant phone {
       margin-top: 1.25rem;
     }
   }
@@ -150,7 +152,7 @@ import RiceStrings from './RiceStrings.astro'
     cursor: grab;
     touch-action: pan-y;
 
-    @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @variant phone {
       margin-top: 0;
     }
   }
@@ -166,13 +168,13 @@ import RiceStrings from './RiceStrings.astro'
   }
 
   .with-mouse {
-    @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @variant phone {
       display: none;
     }
   }
 
   .copy .scene-text {
-    @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    @variant phone {
       margin-top: 1rem;
       text-wrap: balance;
     }

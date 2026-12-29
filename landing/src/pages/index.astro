@@ -9,6 +9,7 @@ import Questions from '../components/Questions.astro'
 import Rail from '../components/Rail.astro'
 import Rice from '../components/Rice.astro'
 import Base from '../layouts/Base.astro'
+import { WIDE } from '../phone.ts'
 import { meals } from '../samplePlan.ts'
 ---
 
@@ -16,7 +17,7 @@ import { meals } from '../samplePlan.ts'
   title="Lyra · o diário alimentar que segue o seu plano"
   description="O diário já abre pronto com o seu plano alimentar. Você só muda o que foi diferente."
 >
-  <link slot="head" rel="preload" href="/models/lyre.glb" as="fetch" type="model/gltf-binary" crossorigin="anonymous" media="(min-aspect-ratio: 9/10) and (min-height: 30.01rem)" />
+  <link slot="head" rel="preload" href="/models/lyre.glb" as="fetch" type="model/gltf-binary" crossorigin="anonymous" media={WIDE} />
   <header>
     <a href="/" class="wordmark">Lyra</a>
     <a href="/app/">Entrar</a>
@@ -46,9 +47,15 @@ import { meals } from '../samplePlan.ts'
 </Base>
 
 <style>
+  @reference "../styles/global.css";
+
   .story {
     position: relative;
     touch-action: pan-y;
+
+    @variant phone {
+      touch-action: auto;
+    }
   }
 
   .backdrop {
@@ -62,6 +69,10 @@ import { meals } from '../samplePlan.ts'
     position: sticky;
     top: 0;
     height: 100lvh;
+
+    @variant phone {
+      display: none;
+    }
   }
 
   canvas {
@@ -123,16 +134,6 @@ import { meals } from '../samplePlan.ts'
     letter-spacing: -0.03em;
   }
 
-  @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
-    .story {
-      touch-action: auto;
-    }
-
-    .stage {
-      display: none;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     canvas {
       transition: none;
@@ -145,6 +146,7 @@ import { meals } from '../samplePlan.ts'
   import { lunchPath } from '../lunchPath.ts'
   import { changeKcal, dayKcal, formatKcal, gramsOnTheWay, PLANNED_GRAMS, PLANNED_LUNCH_KCAL } from '../portion.ts'
   import { find } from '../find.ts'
+  import { PHONE } from '../phone.ts'
   import { changeAmount, LYRE, momentAt, RICE } from '../scene/story.ts'
 
   const stage = find<HTMLElement>('[data-stage]')
@@ -157,7 +159,7 @@ import { meals } from '../samplePlan.ts'
   const sections = [...document.querySelectorAll<HTMLElement>('[data-moment]')]
   const labels = [...document.querySelectorAll<HTMLElement>('[data-label]')]
   const lunchString = find<SVGPathElement>('[data-lunch-string]')
-  const phone = matchMedia('(max-aspect-ratio: 9/10), (max-height: 30rem)')
+  const phone = matchMedia(PHONE)
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let refresh = () => {}

@@ -18,6 +18,8 @@ const stops = [
 </nav>
 
 <style>
+  @reference "../styles/global.css";
+
   .scroll {
     --track: 34svh;
     position: fixed;
@@ -28,6 +30,10 @@ const stops = [
     transform: translateY(-50%);
     color: var(--card);
     mix-blend-mode: difference;
+
+    @variant phone {
+      display: none;
+    }
   }
 
   .scroll::before {
@@ -90,12 +96,6 @@ const stops = [
     .scroll {
       right: 0;
       pointer-events: none;
-    }
-  }
-
-  @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
-    .scroll {
-      display: none;
     }
   }
 </style>

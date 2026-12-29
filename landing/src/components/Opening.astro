@@ -17,11 +17,24 @@ import Strings from './Strings.astro'
 </section>
 
 <style>
+  @reference "../styles/global.css";
+
   section {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     background: radial-gradient(90% 80% at 72% 40%, var(--secondary), transparent 68%);
+
+    @variant phone {
+      --fan: 9rem;
+      position: relative;
+      isolation: isolate;
+      height: max(100svh, 40rem);
+      justify-content: flex-start;
+      overflow: hidden;
+      padding-bottom: 0;
+      background: none;
+    }
   }
 
   h1 {
@@ -30,6 +43,10 @@ import Strings from './Strings.astro'
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.06em;
+
+    @variant phone {
+      font-size: min(38vw, 22svh);
+    }
   }
 
   .tagline {
@@ -38,12 +55,21 @@ import Strings from './Strings.astro'
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.045em;
+
+    @variant phone {
+      font-size: max(1.5rem, min(8.4vw, 5svh));
+    }
   }
 
   .above {
     position: relative;
     z-index: 2;
     margin-top: 1.5rem;
+
+    @variant phone {
+      max-width: 72vw;
+      margin-top: 1rem;
+    }
   }
 
   .button {
@@ -55,59 +81,38 @@ import Strings from './Strings.astro'
   .example,
   .app {
     display: none;
+
+    @variant phone {
+      display: block;
+    }
   }
 
   :global(.still) section {
     background: center / cover no-repeat url('../assets/posters/wide-1.webp');
   }
 
-  @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
-    section {
-      --fan: 9rem;
-      position: relative;
-      isolation: isolate;
-      height: max(100svh, 40rem);
-      justify-content: flex-start;
-      overflow: hidden;
-      padding-bottom: 0;
-      background: none;
-    }
-
-    .beside,
-    .leave {
-      display: block;
-    }
-
-    .beside {
+  .beside {
+    @variant phone {
       top: 0;
       height: calc(100% - var(--fan));
     }
+  }
 
-    .leave {
+  .leave {
+    @variant phone {
       bottom: 0;
       height: var(--fan);
     }
+  }
 
-    h1 {
-      font-size: min(38vw, 22svh);
-    }
-
-    .tagline {
-      font-size: max(1.5rem, min(8.4vw, 5svh));
-    }
-
-    .above {
-      max-width: 72vw;
-      margin-top: 1rem;
-    }
-
-    .example {
-      display: block;
+  .example {
+    @variant phone {
       margin-top: 2rem;
     }
+  }
 
-    .app {
-      display: block;
+  .app {
+    @variant phone {
       flex: 1 1 0;
       width: min(72vw, 24rem);
       min-height: 0;
