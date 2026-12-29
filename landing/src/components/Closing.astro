@@ -10,6 +10,7 @@ const github = 'https://github.com/Kauan-Di/lyra'
   <Strings class="along" from={OPEN} />
   <div>
     <h2><span>Traga o seu plano.</span> <span>Anote só o que mudar.</span></h2>
+    <p class="part-text motto">O plano é a música. O seu dia é como você toca.</p>
     <a href="/app/" class="button">Entrar no Lyra</a>
   </div>
   <footer>
@@ -49,8 +50,28 @@ const github = 'https://github.com/Kauan-Di/lyra'
     display: block;
   }
 
+  .motto {
+    display: none;
+  }
+
   .button {
     margin-top: 2.5rem;
+  }
+
+  @media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+    section {
+      gap: 3.5rem;
+    }
+
+    .motto {
+      display: block;
+      margin-top: 1rem;
+      text-wrap: balance;
+    }
+
+    .button {
+      margin-top: 1.75rem;
+    }
   }
 
   footer {

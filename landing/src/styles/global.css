@@ -87,6 +87,13 @@
   }
 }
 
+@media (max-aspect-ratio: 9/10), (max-height: 30rem) {
+  .part {
+    --part-space: clamp(4.5rem, 9vh, 5rem);
+    padding-right: clamp(1.25rem, 4vw, 4rem);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
