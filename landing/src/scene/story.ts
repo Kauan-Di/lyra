@@ -12,7 +12,7 @@ export function momentAt(scrolled: number, tops: number[]): number {
 }
 
 export function changeAmount(moment: number): number {
-  return moment < 3 ? smooth(moment - 1) : 1 - smooth(moment - 3)
+  return moment < 1 ? smooth(moment) : 1 - smooth(moment - 1)
 }
 
 export function labelAmount(moment: number, index: number): number {

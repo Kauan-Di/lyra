@@ -21,6 +21,39 @@
   }
 }
 
+@layer components {
+  .part {
+    --part-space: clamp(5rem, 12vh, 8rem);
+    --part-title: clamp(2.5rem, 5vw, 5.25rem);
+    position: relative;
+    isolation: isolate;
+    padding: var(--part-space) max(2.75rem, 4vw) var(--part-space) clamp(1.25rem, 4vw, 4rem);
+  }
+
+  .part h2 {
+    max-width: 18ch;
+    font-size: var(--part-title);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  .button {
+    display: inline-block;
+    padding: 1rem 1.75rem;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 600;
+    transition: background-color 0.2s;
+  }
+
+  .button:hover {
+    background: color-mix(in oklab, var(--primary) 82%, var(--background));
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;

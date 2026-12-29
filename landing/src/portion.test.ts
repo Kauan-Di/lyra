@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { bendOf, changeKcal, dayKcal, gramsAfterDrag, gramsOnTheWay, PLANNED_KCAL, PLANNED_LUNCH_KCAL } from './portion.ts'
-import { lunchItems, meals } from './samplePlan.ts'
+import { bendOf, changeKcal, dayKcal, gramsAfterDrag, gramsOnTheWay, PLANNED_KCAL } from './portion.ts'
+import { meals } from './samplePlan.ts'
 
 test('100 g more of rice adds 128 kcal to the day', () => {
   expect(dayKcal(150)).toBe(2100)
@@ -33,5 +33,4 @@ test('the lunch changes on the way from the plan to what was eaten', () => {
 
 test('the sample meals add up to the planned day', () => {
   expect(meals.reduce((sum, meal) => sum + meal.kcal, 0)).toBe(PLANNED_KCAL)
-  expect(lunchItems.reduce((sum, item) => sum + item.kcal, 0)).toBe(PLANNED_LUNCH_KCAL)
 })

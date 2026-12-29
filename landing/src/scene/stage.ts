@@ -148,7 +148,7 @@ export function startStage({ canvas, sections, labels, getGrams, onDrag, reduceM
     const { lerp } = THREE.MathUtils
     const { distance, drop, back } = cameraPose(moment, isPortrait(), camera.aspect)
     placeStrings(strings, moment, isPortrait())
-    strings[LUNCH].light = smooth(moment - 1) * 0.75
+    strings[LUNCH].light = smooth(moment) * 0.75
     lyre.visible = back > 0
     lyre.scale.setScalar(lerp(LYRE_START_SCALE, 1, back))
     instrument.rotation.y = (LYRE_TURN + look.x * 0.5) * back
@@ -227,7 +227,7 @@ export function startStage({ canvas, sections, labels, getGrams, onDrag, reduceM
       return { string, ...nearestPlace(point, start, end) }
     })
     const closest = hits.sort((a, b) => a.distance - b.distance)[0]
-    const canGrab = closest.string === strings[LUNCH] && Math.abs(moment - 3) < 0.4
+    const canGrab = closest.string === strings[LUNCH] && Math.abs(moment - 1) < 0.4
     if (canGrab && closest.distance <= GRAB_DISTANCE) {
       drag = { id: event.pointerId, x: point.x, grams: getGrams() }
       return

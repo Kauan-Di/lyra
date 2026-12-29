@@ -5,7 +5,7 @@ export type CameraPose = { distance: number; drop: number; back: number }
 
 export const LUNCH = 1
 const MIDDLE_STRING = 2
-const LAST_MOMENT = 4
+const LAST_MOMENT = 2
 
 function poseOf(moment: number, index: number, portrait: boolean): StringPose {
   const middle = index - MIDDLE_STRING
@@ -16,7 +16,6 @@ function poseOf(moment: number, index: number, portrait: boolean): StringPose {
     const x = portrait ? middle * 0.95 + 0.3 : middle * 1.75 + 3.5
     return { x, y: portrait ? 1 : 0, z: middle * 0.75, tiltX: -0.12, tiltZ, thickness: portrait ? 0.6 : 1 }
   }
-  if (moment === 1) return { ...straight, x: portrait ? middle * 0.76 : middle * 1.15 + 2.9, thickness: portrait ? 0.4 : 0.7 }
   if (moment < LAST_MOMENT) return { ...straight, x: portrait ? fromLunch * 1.15 - 0.4 : fromLunch * 2.5 + 2.3, thickness: portrait ? 0.6 : 1.1 }
   return { ...straight, x: middle * 1.5, z: 0.75, thickness: 1 }
 }

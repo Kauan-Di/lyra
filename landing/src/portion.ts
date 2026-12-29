@@ -7,7 +7,7 @@ export const PLANNED_KCAL = 2100
 export const PLANNED_LUNCH_KCAL = 620
 const RICE_KCAL_PER_100_GRAMS = 128
 
-export function riceKcal(grams: number): number {
+function riceKcal(grams: number): number {
   return Math.round((grams * RICE_KCAL_PER_100_GRAMS) / 100)
 }
 

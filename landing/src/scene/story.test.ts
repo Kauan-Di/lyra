@@ -17,8 +17,8 @@ test('the moment stays between the first and the last', () => {
   expect(momentAt(9000, tops)).toBe(3)
 })
 
-test('the change shows only from the third to the fourth moment', () => {
-  expect([0, 1, 2, 3, 4].map(changeAmount)).toEqual([0, 0, 1, 1, 0])
+test('the change shows only on the second moment', () => {
+  expect([0, 1, 2].map(changeAmount)).toEqual([0, 1, 0])
 })
 
 test('the labels enter one by one and are all shown on the second moment', () => {
@@ -27,5 +27,5 @@ test('the labels enter one by one and are all shown on the second moment', () =>
 })
 
 test('no label is left on the other moments', () => {
-  expect([0, 2, 3, 4].map((moment) => labelAmount(moment, 0))).toEqual([0, 0, 0, 0])
+  expect([0, 2].map((moment) => labelAmount(moment, 0))).toEqual([0, 0])
 })
