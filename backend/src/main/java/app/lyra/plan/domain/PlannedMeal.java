@@ -1,5 +1,6 @@
 package app.lyra.plan.domain;
 
+import app.lyra.food.domain.Measure;
 import app.lyra.food.domain.Quantity;
 import app.lyra.shared.domain.InvalidInputException;
 
@@ -28,20 +29,20 @@ public record PlannedMeal(String name, LocalTime time, List<PlannedItem> items, 
         }
     }
 
-    PlannedMeal withItemReplaced(UUID foodId, UUID newFoodId, Quantity quantity) {
+    PlannedMeal withItemReplaced(UUID foodId, UUID newFoodId, Quantity quantity, Measure measure) {
         int position = positionOf(foodId);
         if (!newFoodId.equals(foodId)) {
             requireAbsent(newFoodId);
         }
         List<PlannedItem> changed = new ArrayList<>(items);
-        changed.set(position, items.get(position).replacedBy(newFoodId, quantity));
+        changed.set(position, items.get(position).replacedBy(newFoodId, quantity, measure));
         return withItems(changed);
     }
 
-    PlannedMeal withItemAdded(UUID foodId, Quantity quantity) {
+    PlannedMeal withItemAdded(UUID foodId, Quantity quantity, Measure measure) {
         requireAbsent(foodId);
         List<PlannedItem> changed = new ArrayList<>(items);
-        changed.add(new PlannedItem(foodId, quantity));
+        changed.add(new PlannedItem(foodId, quantity, measure, List.of()));
         return withItems(changed);
     }
 

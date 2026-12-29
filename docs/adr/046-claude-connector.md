@@ -1,7 +1,7 @@
 # ADR-046: Conector do Claude para o dono do Lyra
 
 - **Data**: 2026-12-28
-- **Status**: Proposta, complementa a [ADR-012](012-user-identity-and-data-ownership.md) (segunda forma de autenticar, restrita ao conector) e a [ADR-001](001-hexagonal-modular-monolith.md) (módulo novo `connector`)
+- **Status**: Proposta, alterada pela [ADR-047](047-connector-diary-and-measures.md); complementa a [ADR-012](012-user-identity-and-data-ownership.md) (segunda forma de autenticar, restrita ao conector) e a [ADR-001](001-hexagonal-modular-monolith.md) (módulo novo `connector`)
 - **Decisores**: Kauan Di Nubila
 - **Tags**: backend, integração, segurança, ia, deploy
 

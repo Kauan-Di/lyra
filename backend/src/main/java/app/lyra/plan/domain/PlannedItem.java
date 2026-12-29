@@ -37,7 +37,7 @@ public record PlannedItem(UUID foodId, Quantity quantity, Measure measure, List<
         this(foodId, quantity, null, List.of());
     }
 
-    PlannedItem replacedBy(UUID newFoodId, Quantity newQuantity) {
+    PlannedItem replacedBy(UUID newFoodId, Quantity newQuantity, Measure newMeasure) {
         if (newFoodId.equals(foodId)) {
             return new PlannedItem(foodId, newQuantity, measure, alternatives);
         }
@@ -49,6 +49,6 @@ public record PlannedItem(UUID foodId, Quantity quantity, Measure measure, List<
                 return new PlannedItem(newFoodId, newQuantity, alternative.measure(), changed);
             }
         }
-        return new PlannedItem(newFoodId, newQuantity, changed);
+        return new PlannedItem(newFoodId, newQuantity, newMeasure, changed);
     }
 }

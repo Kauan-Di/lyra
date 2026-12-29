@@ -97,7 +97,8 @@ class ConnectorApiTest {
                         "get_diary_summary", "list_weights", "search_foods");
         assertThat(JsonPath.<java.util.List<String>>read(body, "$.result.tools[?(@.annotations.readOnlyHint == false)].name"))
                 .containsExactlyInAnyOrder("create_plan", "activate_plan", "replace_plan_item", "add_plan_item",
-                        "remove_plan_item", "swap_today_entry");
+                        "remove_plan_item", "swap_today_entry", "quick_add_entry", "add_diary_entry",
+                        "change_diary_entry", "remove_diary_entry");
     }
 
     @Test
@@ -136,7 +137,7 @@ class ConnectorApiTest {
         try (McpSyncClient client = McpClient.sync(transport).build()) {
             client.initialize();
 
-            assertThat(client.listTools().tools()).hasSize(13);
+            assertThat(client.listTools().tools()).hasSize(17);
             var result = client.callTool(McpSchema.CallToolRequest.builder("list_weights")
                     .arguments(Map.of("from", "2026-11-01", "to", "2026-11-30"))
                     .build());
@@ -252,6 +253,91 @@ class ConnectorApiTest {
         assertThat(errorOf("swap_today_entry",
                 "{\"entryId\":\"" + oldEntry + "\",\"newFoodId\":\"" + beans + "\",\"amount\":90}"))
                 .contains("Only an entry of today");
+    }
+
+    @Test
+    void aFoodGoesIntoTheDiaryAfterThePlanFillsTheDayAndCanBeChangedAndRemoved() throws Exception {
+        String rice = riceId();
+        String egg = foodId("ovo cozido");
+        createActivePlan(owner, "Cutting", rice);
+        String today = app.lyra.shared.domain.AppCalendar.today().toString();
+        String dayAndMeal = "{\"date\":\"" + today + "\",\"mealName\":\"Almoço\",";
+
+        String added = text(tool("add_diary_entry", dayAndMeal + "\"foodId\":\"" + egg + "\",\"amount\":90}"));
+
+        assertThat(JsonPath.<java.util.List<?>>read(added, "$.meals[0].entries")).hasSize(2);
+        assertThat(JsonPath.<String>read(added, "$.meals[0].entries[1].measure.name")).isEqualTo("unidade");
+        String planned = JsonPath.read(added, "$.meals[0].entries[0].entryId");
+        String entry = JsonPath.read(added, "$.meals[0].entries[1].entryId");
+        String inDay = "{\"date\":\"" + today + "\",\"entryId\":\"";
+
+        String changed = text(tool("change_diary_entry", inDay + entry + "\",\"amount\":135}"));
+        assertThat(JsonPath.<String>read(changed, "$.meals[0].entries[1].measure.name")).isEqualTo("unidade");
+        assertThat(changed).contains("135");
+        String unmarked = text(tool("change_diary_entry", inDay + entry + "\",\"eaten\":false}"));
+        assertThat(JsonPath.<Boolean>read(unmarked, "$.meals[0].entries[1].eaten")).isFalse();
+
+        assertThat(errorOf("remove_diary_entry", inDay + planned + "\"}")).contains("cannot be deleted");
+        String removed = text(tool("remove_diary_entry", inDay + entry + "\"}"));
+        assertThat(JsonPath.<java.util.List<?>>read(removed, "$.meals[0].entries")).hasSize(1);
+        assertThat(errorOf("remove_diary_entry", inDay + entry + "\"}")).contains("no such entry");
+    }
+
+    @Test
+    void anAmountThatDoesNotFitTheMeasureStaysAsItWasSent() throws Exception {
+        String egg = foodId("ovo cozido");
+
+        String day = text(tool("add_diary_entry",
+                "{\"date\":\"2026-11-19\",\"mealName\":\"Jantar\",\"foodId\":\"" + egg + "\",\"amount\":100}"));
+
+        assertThat(JsonPath.<Number>read(day, "$.meals[0].entries[0].quantity.amount").doubleValue()).isEqualTo(100.0);
+        assertThat(JsonPath.<Object>read(day, "$.meals[0].entries[0].measure")).isNull();
+    }
+
+    @Test
+    void aCorrectedMeasureRoundsTheEntryThatKeptTheOldOne() throws Exception {
+        String egg = foodId("ovo cozido");
+        String added = text(tool("add_diary_entry",
+                "{\"date\":\"2026-11-19\",\"mealName\":\"Jantar\",\"foodId\":\"" + egg + "\",\"amount\":90}"));
+        String entry = JsonPath.read(added, "$.meals[0].entries[0].entryId");
+        api(owner, "/api/foods/" + egg + "/measures", """
+                {"name": "unidade", "pluralName": "unidades", "amount": 50}
+                """);
+
+        String changed = text(tool("change_diary_entry",
+                "{\"date\":\"2026-11-19\",\"entryId\":\"" + entry + "\",\"amount\":150}"));
+
+        assertThat(JsonPath.<Number>read(changed, "$.meals[0].entries[0].quantity.amount").doubleValue()).isEqualTo(150.0);
+    }
+
+    @Test
+    void aFoodOutsideTheCatalogIsQuickAddedWithoutAnActivePlan() throws Exception {
+        String day = text(tool("quick_add_entry", """
+                {"date": "2026-11-19", "mealName": "Jantar", "name": "Coxinha", "portions": 2,
+                 "kcal": 250, "protein": 8, "carbohydrate": 25, "fat": 13}
+                """));
+
+        assertThat(JsonPath.<String>read(day, "$.meals[0].entries[0].food")).isEqualTo("Coxinha");
+        assertThat(JsonPath.<Double>read(day, "$.eatenTotal.kcal")).isEqualTo(500.0);
+    }
+
+    @Test
+    void aSwapAndANewPlanItemKeepTheHouseholdMeasure() throws Exception {
+        String rice = riceId();
+        String egg = foodId("ovo cozido");
+        String planId = createActivePlan(owner, "Cutting", rice);
+        String today = app.lyra.shared.domain.AppCalendar.today().toString();
+        api(owner, "/api/diary/" + today + "/plan", "");
+        String entry = JsonPath.read(text(tool("get_diary_day", "{\"date\":\"" + today + "\"}")),
+                "$.meals[0].entries[0].entryId");
+
+        String day = text(tool("swap_today_entry",
+                "{\"entryId\":\"" + entry + "\",\"newFoodId\":\"" + egg + "\",\"amount\":90}"));
+        String plan = text(tool("add_plan_item", item(planId, egg, ",\"amount\":90")));
+
+        assertThat(JsonPath.<String>read(day, "$.meals[0].entries[0].measure.name")).isEqualTo("unidade");
+        assertThat(JsonPath.<String>read(plan, "$.meals[0].items[1].measure.name")).isEqualTo("unidade");
+        assertThat(text(tool("search_foods", "{\"query\":\"ovo cozido\"}"))).contains("\"unidade\"");
     }
 
     private static String item(String planId, String foodId, String more) {
