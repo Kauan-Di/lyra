@@ -1,4 +1,7 @@
 ---
+import { RIGHT_EDGE } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
+
 const features = [
   { name: 'Alimentos', text: 'A tabela TACO com nomes fáceis de ler, redes de fast-food, refrigerantes e os alimentos que você cadastrar.' },
   { name: 'Medidas de cozinha', text: 'Duas fatias, uma unidade, três colheres. A conta em gramas fica com o app.' },
@@ -8,6 +11,7 @@ const features = [
 ---
 
 <section id="recursos" class="part" data-stop>
+  <Strings class="along" from={RIGHT_EDGE} />
   <h2>O que mais ele faz.</h2>
   <dl>
     {features.map((feature) => (
@@ -20,6 +24,11 @@ const features = [
 </section>
 
 <style>
+  .along {
+    top: 0;
+    height: 100%;
+  }
+
   dl {
     margin-top: 4rem;
     border-bottom: 1px solid var(--border);
@@ -52,6 +61,10 @@ const features = [
 
     dt {
       font-size: 1.5rem;
+    }
+
+    dd {
+      margin-right: 12vw;
     }
   }
 </style>

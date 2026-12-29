@@ -1,8 +1,13 @@
 ---
+import { BEFORE_QUESTIONS, OPEN } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
+
 const github = 'https://github.com/Kauan-Di/lyra'
 ---
 
 <section id="entrar" class="part">
+  <Strings class="cross" from={BEFORE_QUESTIONS} to={OPEN} />
+  <Strings class="along" from={OPEN} />
   <div>
     <h2><span>Traga o seu plano.</span> <span>Anote só o que mudar.</span></h2>
     <a href="/app/" class="button">Entrar no Lyra</a>
@@ -18,11 +23,22 @@ const github = 'https://github.com/Kauan-Di/lyra'
 
 <style>
   section {
+    --footer: 5rem;
     display: flex;
     flex-direction: column;
     gap: 6rem;
     padding-top: 4rem;
     padding-bottom: 2rem;
+  }
+
+  .cross {
+    top: calc(-1 * var(--part-space));
+    height: calc(var(--part-space) + 4rem);
+  }
+
+  .along {
+    top: 4rem;
+    height: calc(100% - 4rem - var(--footer) - 2rem);
   }
 
   h2 {
@@ -39,6 +55,7 @@ const github = 'https://github.com/Kauan-Di/lyra'
 
   footer {
     display: flex;
+    min-height: var(--footer);
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;

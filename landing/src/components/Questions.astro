@@ -1,4 +1,7 @@
 ---
+import { BEFORE_QUESTIONS } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
+
 const questions = [
   { question: 'É grátis?', answer: 'Sim. Você entra com a sua conta Google.' },
   { question: 'Preciso de um nutricionista?', answer: 'Para usar o Lyra, não: você mesmo cadastra o seu plano. Mas ele não monta a dieta nem substitui um nutricionista.' },
@@ -9,6 +12,7 @@ const questions = [
 ---
 
 <section id="perguntas" class="part" data-stop>
+  <Strings class="along" from={BEFORE_QUESTIONS} />
   <h2>Perguntas.</h2>
   <div class="list">
     {questions.map(({ question, answer }) => (
@@ -24,6 +28,11 @@ const questions = [
 </section>
 
 <style>
+  .along {
+    top: 0;
+    height: calc(100% - var(--part-space));
+  }
+
   .list {
     margin-top: 3rem;
     border-bottom: 1px solid var(--border);
@@ -50,12 +59,12 @@ const questions = [
     display: none;
   }
 
-  svg {
+  summary svg {
     flex: none;
     transition: rotate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  [open] svg {
+  [open] summary svg {
     rotate: 45deg;
   }
 
@@ -79,7 +88,7 @@ const questions = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    svg {
+    summary svg {
       transition: none;
     }
   }

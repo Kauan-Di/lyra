@@ -3,6 +3,8 @@ import { Image } from 'astro:assets'
 import search from '../assets/app-search.webp'
 import summary from '../assets/app-summary.webp'
 import swap from '../assets/app-swap.webp'
+import { BETWEEN_SCREENS, OPEN, RIGHT_EDGE } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
 
 const screens = [
   {
@@ -27,6 +29,9 @@ const screens = [
 ---
 
 <section id="no-dia-a-dia" class="part" data-stop>
+  <Strings class="enter" from={OPEN} to={BETWEEN_SCREENS} />
+  <Strings class="along" from={BETWEEN_SCREENS} />
+  <Strings class="leave" from={BETWEEN_SCREENS} to={RIGHT_EDGE} />
   <h2>Quando o dia sai do plano.</h2>
   <ul>
     {screens.map((screen) => (
@@ -41,6 +46,26 @@ const screens = [
 </section>
 
 <style>
+  section {
+    --head: calc(var(--part-space) + var(--part-title) + 4rem);
+  }
+
+  .enter {
+    top: 0;
+    height: var(--head);
+    mask-image: linear-gradient(transparent, black 40%);
+  }
+
+  .along {
+    top: var(--head);
+    height: calc(100% - var(--head) - var(--part-space));
+  }
+
+  .leave {
+    bottom: 0;
+    height: var(--part-space);
+  }
+
   ul {
     display: grid;
     gap: 4.5rem;
