@@ -53,7 +53,7 @@ class PlanWriteTools {
     @McpTool(name = "replace_plan_item",
             description = "Swaps the food of one item of a meal, or changes its amount when both food ids are the same. "
                     + "Swapping with one of the alternatives makes the two trade places. An item with a household measure "
-                    + "is rounded to half measures",
+                    + "is rounded to half measures. Amounts are still sent in the unit of the food",
             annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true, openWorldHint = false))
     PlanTools.PlanView replaceItem(@McpToolParam(description = "Plan id") String planId,
                                    @McpToolParam(description = "Meal name, as in the plan") String mealName,
@@ -62,7 +62,8 @@ class PlanWriteTools {
                                    @McpToolParam(description = AMOUNT) BigDecimal amount) {
         return edit("replace_plan_item", planId, mealName, plan -> {
             UUID food = ToolCalls.id(newFoodId);
-            return plan.withItemReplaced(mealName, ToolCalls.id(foodId), food, quantities.of(food, amount));
+            FoodQuantities.Measured measured = quantities.of(food, amount);
+            return plan.withItemReplaced(mealName, ToolCalls.id(foodId), food, measured.quantity(), measured.measure());
         });
     }
 
@@ -74,7 +75,8 @@ class PlanWriteTools {
                                @McpToolParam(description = AMOUNT) BigDecimal amount) {
         return edit("add_plan_item", planId, mealName, plan -> {
             UUID food = ToolCalls.id(foodId);
-            return plan.withItemAdded(mealName, food, quantities.of(food, amount));
+            FoodQuantities.Measured measured = quantities.of(food, amount);
+            return plan.withItemAdded(mealName, food, measured.quantity(), measured.measure());
         });
     }
 
@@ -102,12 +104,14 @@ class PlanWriteTools {
         List<PlannedAlternative> alternatives = item.alternatives() == null
                 ? List.of()
                 : item.alternatives().stream().map(this::alternative).toList();
-        return new PlannedItem(food, quantities.of(food, item.amount()), alternatives);
+        FoodQuantities.Measured measured = quantities.of(food, item.amount());
+        return new PlannedItem(food, measured.quantity(), measured.measure(), alternatives);
     }
 
     private PlannedAlternative alternative(PlanInput.Alternative alternative) {
         UUID food = ToolCalls.id(alternative.foodId());
-        return new PlannedAlternative(food, quantities.of(food, alternative.amount()));
+        FoodQuantities.Measured measured = quantities.of(food, alternative.amount());
+        return new PlannedAlternative(food, measured.quantity(), measured.measure());
     }
 
     private static LocalTime time(String value) {

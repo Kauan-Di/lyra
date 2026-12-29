@@ -34,7 +34,7 @@ class DietPlanItemChangeTest {
 
     @Test
     void anAlternativeAndTheItemTradePlacesKeepingTheirMeasures() {
-        PlannedMeal lunch = plan.withItemReplaced("Almoço", CHICKEN, BEEF, grams("220")).getMeals().getFirst();
+        PlannedMeal lunch = plan.withItemReplaced("Almoço", CHICKEN, BEEF, grams("220"), null).getMeals().getFirst();
 
         assertThat(lunch.items().getFirst()).isEqualTo(new PlannedItem(BEEF, grams("220"), STEAK, List.of(
                 new PlannedAlternative(CHICKEN, grams("150"), FILLET),
@@ -45,7 +45,7 @@ class DietPlanItemChangeTest {
 
     @Test
     void aFoodFromOutsideTakesThePlaceAndKeepsTheAlternatives() {
-        PlannedItem item = plan.withItemReplaced("Almoço", CHICKEN, PASTA, grams("90")).getMeals().getFirst().items().getFirst();
+        PlannedItem item = plan.withItemReplaced("Almoço", CHICKEN, PASTA, grams("90"), null).getMeals().getFirst().items().getFirst();
 
         assertThat(item.foodId()).isEqualTo(PASTA);
         assertThat(item.measure()).isNull();
@@ -54,7 +54,7 @@ class DietPlanItemChangeTest {
 
     @Test
     void changingOnlyTheAmountKeepsTheMeasureAndTheAlternatives() {
-        PlannedItem item = plan.withItemReplaced("Almoço", CHICKEN, CHICKEN, grams("200")).getMeals().getFirst().items().getFirst();
+        PlannedItem item = plan.withItemReplaced("Almoço", CHICKEN, CHICKEN, grams("200"), null).getMeals().getFirst().items().getFirst();
 
         assertThat(item.quantity()).isEqualTo(grams("200"));
         assertThat(item.measure()).isEqualTo(FILLET);
@@ -63,7 +63,7 @@ class DietPlanItemChangeTest {
 
     @Test
     void addsAndRemovesAnItemOfOneMealOnly() {
-        DietPlan added = plan.withItemAdded("Jantar", PASTA, grams("80"));
+        DietPlan added = plan.withItemAdded("Jantar", PASTA, grams("80"), null);
         DietPlan removed = added.withItemRemoved("Jantar", RICE);
 
         assertThat(removed.getMeals().get(1).items()).extracting(PlannedItem::foodId).containsExactly(PASTA);
@@ -72,9 +72,9 @@ class DietPlanItemChangeTest {
 
     @Test
     void aMealNeverGetsTheSameFoodTwice() {
-        assertThatThrownBy(() -> plan.withItemAdded("Almoço", RICE, grams("1")))
+        assertThatThrownBy(() -> plan.withItemAdded("Almoço", RICE, grams("1"), null))
                 .isInstanceOf(InvalidInputException.class).hasMessage("The meal already has this food");
-        assertThatThrownBy(() -> plan.withItemReplaced("Almoço", CHICKEN, RICE, grams("1")))
+        assertThatThrownBy(() -> plan.withItemReplaced("Almoço", CHICKEN, RICE, grams("1"), null))
                 .hasMessage("The meal already has this food");
     }
 

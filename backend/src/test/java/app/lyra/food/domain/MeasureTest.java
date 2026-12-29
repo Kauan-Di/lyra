@@ -110,4 +110,21 @@ class MeasureTest {
         assertThatThrownBy(() -> new HouseholdMeasure(id, id, null, true)).isInstanceOf(InvalidInputException.class);
         assertThat(HouseholdMeasure.create(id, slice).own()).isTrue();
     }
+
+    @Test
+    void theDefaultMeasureFollowsTheOrderOfTheScreenAndNeedsHalfOfIt() {
+        UUID food = UUID.randomUUID();
+        List<HouseholdMeasure> measures = List.of(
+                HouseholdMeasure.create(food, new Measure("fatia", "fatias", new BigDecimal("20"))),
+                HouseholdMeasure.create(food, new Measure("unidade", "unidades", new BigDecimal("45"))),
+                HouseholdMeasure.create(food, new Measure("concha", "conchas", new BigDecimal("80"))));
+
+        assertThat(HouseholdMeasure.defaultFor(measures, new BigDecimal("90")))
+                .map(Measure::name).contains("unidade");
+        assertThat(HouseholdMeasure.defaultFor(measures, new BigDecimal("22"))).isEmpty();
+        assertThat(HouseholdMeasure.defaultFor(measures, new BigDecimal("100"))).isEmpty();
+        assertThat(HouseholdMeasure.defaultFor(measures, new BigDecimal("67.5")))
+                .map(Measure::name).contains("unidade");
+        assertThat(HouseholdMeasure.defaultFor(measures.subList(2, 3), new BigDecimal("90"))).isEmpty();
+    }
 }

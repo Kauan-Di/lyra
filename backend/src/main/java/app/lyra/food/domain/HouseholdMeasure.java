@@ -2,11 +2,15 @@ package app.lyra.food.domain;
 
 import app.lyra.shared.domain.InvalidInputException;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public record HouseholdMeasure(UUID id, UUID foodId, Measure measure, boolean own) {
+
+    private static final List<String> DEFAULT_NAMES = List.of("unidade", "fatia", "lata", "garrafa");
+    private static final BigDecimal TWO = BigDecimal.valueOf(2);
 
     public HouseholdMeasure {
         if (id == null || foodId == null || measure == null) {
@@ -26,6 +30,18 @@ public record HouseholdMeasure(UUID id, UUID foodId, Measure measure, boolean ow
 
     private boolean replaces(HouseholdMeasure seeded) {
         return own && foodId.equals(seeded.foodId) && measure.hasName(seeded.measure.name());
+    }
+
+    public static Optional<Measure> defaultFor(List<HouseholdMeasure> measures, BigDecimal amount) {
+        return DEFAULT_NAMES.stream()
+                .flatMap(name -> named(measures, name).stream())
+                .findFirst()
+                .filter(measure -> fitsInHalves(amount, measure));
+    }
+
+    private static boolean fitsInHalves(BigDecimal amount, Measure measure) {
+        BigDecimal doubled = amount.multiply(TWO);
+        return doubled.compareTo(measure.amount()) >= 0 && doubled.remainder(measure.amount()).signum() == 0;
     }
 
     public static Optional<Measure> ownNamed(List<HouseholdMeasure> measures, String name) {
