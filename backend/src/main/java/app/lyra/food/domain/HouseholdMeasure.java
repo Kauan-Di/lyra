@@ -36,7 +36,12 @@ public record HouseholdMeasure(UUID id, UUID foodId, Measure measure, boolean ow
         return DEFAULT_NAMES.stream()
                 .flatMap(name -> named(measures, name).stream())
                 .findFirst()
-                .filter(measure -> amount.multiply(TWO).compareTo(measure.amount()) >= 0);
+                .filter(measure -> fitsInHalves(amount, measure));
+    }
+
+    private static boolean fitsInHalves(BigDecimal amount, Measure measure) {
+        BigDecimal doubled = amount.multiply(TWO);
+        return doubled.compareTo(measure.amount()) >= 0 && doubled.remainder(measure.amount()).signum() == 0;
     }
 
     public static Optional<Measure> ownNamed(List<HouseholdMeasure> measures, String name) {

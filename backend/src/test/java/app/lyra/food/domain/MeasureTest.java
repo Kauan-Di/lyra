@@ -122,6 +122,9 @@ class MeasureTest {
         assertThat(HouseholdMeasure.defaultFor(measures, new BigDecimal("90")))
                 .map(Measure::name).contains("unidade");
         assertThat(HouseholdMeasure.defaultFor(measures, new BigDecimal("22"))).isEmpty();
+        assertThat(HouseholdMeasure.defaultFor(measures, new BigDecimal("100"))).isEmpty();
+        assertThat(HouseholdMeasure.defaultFor(measures, new BigDecimal("67.5")))
+                .map(Measure::name).contains("unidade");
         assertThat(HouseholdMeasure.defaultFor(measures.subList(2, 3), new BigDecimal("90"))).isEmpty();
     }
 }

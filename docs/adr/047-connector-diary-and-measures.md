@@ -27,8 +27,8 @@ No primeiro uso, o dono não conseguiu registrar pelo Claude um alimento que nã
 
 ### Medida caseira
 
-- Quando um alimento entra ou é trocado, o conector usa a medida dele na ordem unidade, fatia, lata, garrafa, se a quantidade vale pelo menos meia medida. É a regra da tela e da [ADR-033](033-default-measure-for-existing-plan-items.md). A quantidade é arredondada em meias medidas ([ADR-039](039-whole-and-half-measures.md)).
-- Mudar só a quantidade mantém a medida que a entrada já tem.
+- Quando um alimento entra ou é trocado, o conector usa a medida dele na ordem unidade, fatia, lata, garrafa (a ordem da tela e da [ADR-033](033-default-measure-for-existing-plan-items.md)), só se a quantidade fecha em meias medidas. Como na ADR-033, a quantidade não muda: 90 g de ovo viram 2 unidades e 100 g continuam em gramas.
+- Mudar só a quantidade mantém a medida que a entrada já tem, arredondada em meias medidas ([ADR-039](039-whole-and-half-measures.md)) pelo valor atual da medida.
 - A busca de alimentos passa a devolver as medidas.
 - Vale para o diário e para o plano.
 

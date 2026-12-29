@@ -284,6 +284,33 @@ class ConnectorApiTest {
     }
 
     @Test
+    void anAmountThatDoesNotFitTheMeasureStaysAsItWasSent() throws Exception {
+        String egg = foodId("ovo cozido");
+
+        String day = text(tool("add_diary_entry",
+                "{\"date\":\"2026-11-19\",\"mealName\":\"Jantar\",\"foodId\":\"" + egg + "\",\"amount\":100}"));
+
+        assertThat(JsonPath.<Number>read(day, "$.meals[0].entries[0].quantity.amount").doubleValue()).isEqualTo(100.0);
+        assertThat(JsonPath.<Object>read(day, "$.meals[0].entries[0].measure")).isNull();
+    }
+
+    @Test
+    void aCorrectedMeasureRoundsTheEntryThatKeptTheOldOne() throws Exception {
+        String egg = foodId("ovo cozido");
+        String added = text(tool("add_diary_entry",
+                "{\"date\":\"2026-11-19\",\"mealName\":\"Jantar\",\"foodId\":\"" + egg + "\",\"amount\":90}"));
+        String entry = JsonPath.read(added, "$.meals[0].entries[0].entryId");
+        api(owner, "/api/foods/" + egg + "/measures", """
+                {"name": "unidade", "pluralName": "unidades", "amount": 50}
+                """);
+
+        String changed = text(tool("change_diary_entry",
+                "{\"date\":\"2026-11-19\",\"entryId\":\"" + entry + "\",\"amount\":150}"));
+
+        assertThat(JsonPath.<Number>read(changed, "$.meals[0].entries[0].quantity.amount").doubleValue()).isEqualTo(150.0);
+    }
+
+    @Test
     void aFoodOutsideTheCatalogIsQuickAddedWithoutAnActivePlan() throws Exception {
         String day = text(tool("quick_add_entry", """
                 {"date": "2026-11-19", "mealName": "Jantar", "name": "Coxinha", "portions": 2,

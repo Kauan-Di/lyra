@@ -17,6 +17,7 @@ import app.lyra.food.domain.Quantity;
 import app.lyra.shared.domain.AppCalendar;
 import app.lyra.shared.domain.InvalidInputException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
@@ -26,6 +27,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class DiaryWriteTools {
@@ -52,7 +54,8 @@ class DiaryWriteTools {
                                 @McpToolParam(description = "Carbohydrate grams of one portion") BigDecimal carbohydrate,
                                 @McpToolParam(description = "Fat grams of one portion") BigDecimal fat) {
         return ToolCalls.write("quick_add_entry date=" + date + " meal=" + mealName, () -> {
-            LocalDate day = filled(ToolCalls.date(date));
+            LocalDate day = ToolCalls.date(date);
+            fillFromPlan(day);
             Nutrients nutrients = new Nutrients(kcal, protein, carbohydrate, fat, null, null);
             quickAdd.quickAdd(settings.owner(), new QuickAddCommand(day, mealName, name, portions, nutrients));
             return view(day);
@@ -69,7 +72,8 @@ class DiaryWriteTools {
         return ToolCalls.write("add_diary_entry date=" + date + " meal=" + mealName, () -> {
             UUID food = ToolCalls.id(foodId);
             FoodQuantities.Measured measured = quantities.of(food, amount);
-            LocalDate day = filled(ToolCalls.date(date));
+            LocalDate day = ToolCalls.date(date);
+            fillFromPlan(day);
             logEntry.log(settings.owner(), new LogEntryCommand(day, mealName, food, measured.quantity(), measured.measure()));
             return view(day);
         });
@@ -89,8 +93,9 @@ class DiaryWriteTools {
             LocalDate day = ToolCalls.date(date);
             DiaryEntry entry = entryOf(day, ToolCalls.id(entryId));
             Quantity quantity = amount == null ? null : new Quantity(amount, entry.getQuantity().unit());
-            changeEntry.change(settings.owner(), entry.getId(), new ChangeEntryCommand(null, quantity,
-                    amount == null ? null : entry.getMeasure(), mealName, eaten));
+            Measure measure = amount == null ? null : quantities.current(entry.getFoodId(), entry.getMeasure());
+            changeEntry.change(settings.owner(), entry.getId(),
+                    new ChangeEntryCommand(null, quantity, measure, mealName, eaten));
             return view(day);
         });
     }
@@ -123,7 +128,9 @@ class DiaryWriteTools {
         DiaryEntry entry = find(today, entryId)
                 .orElseThrow(() -> new InvalidInputException("Only an entry of today can be swapped"));
         FoodQuantities.Measured measured = quantities.of(foodId, amount);
-        Measure measure = entry.getFoodId().equals(foodId) ? entry.getMeasure() : measured.measure();
+        Measure measure = entry.getFoodId().equals(foodId)
+                ? quantities.current(foodId, entry.getMeasure())
+                : measured.measure();
         changeEntry.change(settings.owner(), entryId,
                 new ChangeEntryCommand(foodId, measured.quantity(), measure, null, null));
         return view(today);
@@ -140,13 +147,12 @@ class DiaryWriteTools {
                 .findFirst();
     }
 
-    private LocalDate filled(LocalDate date) {
+    private void fillFromPlan(LocalDate date) {
         try {
             fillDay.fillDay(settings.owner(), date, false, date.isBefore(AppCalendar.today()));
         } catch (NoActivePlanException noPlanToFillFrom) {
-            return date;
+            log.debug("No active plan to fill {} from", date);
         }
-        return date;
     }
 
     private DiaryTools.DayView view(LocalDate date) {

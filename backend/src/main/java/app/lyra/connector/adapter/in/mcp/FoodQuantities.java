@@ -23,10 +23,17 @@ class FoodQuantities {
 
     Measured of(UUID foodId, BigDecimal amount) {
         Food food = findFoods.findByIds(settings.owner(), List.of(foodId)).get(foodId);
-        List<HouseholdMeasure> measures = findMeasures.findMeasures(settings.owner(), List.of(foodId))
-                .getOrDefault(foodId, List.of());
+        List<HouseholdMeasure> measures = measuresOf(foodId);
         return new Measured(new Quantity(amount, food.getReferenceAmount().unit()),
                 HouseholdMeasure.defaultFor(measures, amount).orElse(null));
+    }
+
+    Measure current(UUID foodId, Measure stored) {
+        return stored == null ? null : HouseholdMeasure.named(measuresOf(foodId), stored.name()).orElse(stored);
+    }
+
+    private List<HouseholdMeasure> measuresOf(UUID foodId) {
+        return findMeasures.findMeasures(settings.owner(), List.of(foodId)).getOrDefault(foodId, List.of());
     }
 
     record Measured(Quantity quantity, Measure measure) {
