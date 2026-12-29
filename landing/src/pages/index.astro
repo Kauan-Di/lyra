@@ -653,7 +653,7 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
 <script>
   import Lenis from 'lenis'
   import { changeKcal, dayKcal, gramsOnTheWay, PLANNED_GRAMS, PLANNED_LUNCH_KCAL } from '../portion.ts'
-  import { changeAmount, momentAt } from '../scene/story.ts'
+  import { changeAmount, momentAt, RICE } from '../scene/story.ts'
 
   function find<T extends Element>(selector: string): T {
     const element = document.querySelector<T>(selector)
@@ -683,7 +683,7 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
   const kcalOf = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
 
   const showDay = (moment: number) => {
-    const amount = changeAmount(reduceMotion ? Math.round(moment) : Math.min(moment, 1))
+    const amount = changeAmount(reduceMotion ? Math.round(moment) : Math.min(moment, RICE))
     const grams = gramsOnTheWay(getGrams(), amount)
     day.toggleAttribute('data-changed', grams !== PLANNED_GRAMS)
     riceText.textContent = `${grams} g`
