@@ -180,8 +180,12 @@ import { meals } from '../samplePlan.ts'
   }
 
   const showPlace = () => {
+    if (phone.matches) {
+      showDay(RICE)
+      return
+    }
     const place = momentAt(scrollY, stops.map((stop) => stop.offsetTop))
-    showDay(phone.matches ? RICE : Math.min(place, LYRE))
+    showDay(Math.min(place, LYRE))
     thumb.style.setProperty('--place', String(place / (stops.length - 1)))
     stopLinks.forEach((link, index) => {
       link.ariaCurrent = index === Math.round(place) ? 'true' : null
