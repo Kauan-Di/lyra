@@ -7,7 +7,7 @@ export const PLANNED_KCAL = 2100
 export const PLANNED_LUNCH_KCAL = 620
 const RICE_KCAL_PER_100_GRAMS = 128
 
-export function riceKcal(grams: number): number {
+function riceKcal(grams: number): number {
   return Math.round((grams * RICE_KCAL_PER_100_GRAMS) / 100)
 }
 
@@ -32,4 +32,8 @@ export function gramsAfterDrag(grams: number, moved: number, pixelsForFullBend: 
   const raw = grams + (moved / pixelsForFullBend) * (MAX_GRAMS - PLANNED_GRAMS)
   const stepped = Math.round(raw / GRAM_STEP) * GRAM_STEP
   return Math.min(Math.max(stepped, MIN_GRAMS), MAX_GRAMS)
+}
+
+export function formatKcal(value: number): string {
+  return `${value.toLocaleString('pt-BR')} kcal`
 }

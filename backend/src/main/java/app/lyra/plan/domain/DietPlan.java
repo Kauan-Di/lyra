@@ -116,6 +116,13 @@ public class DietPlan {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    public Set<PlannedAlternative> portions() {
+        return meals.stream()
+                .flatMap(meal -> meal.items().stream())
+                .flatMap(item -> Stream.concat(Stream.of(item.ownPortion()), item.alternatives().stream()))
+                .collect(Collectors.toSet());
+    }
+
     public List<Measure> storedMeasuresOf(UUID foodId) {
         List<Measure> stored = new ArrayList<>();
         for (PlannedMeal meal : meals) {

@@ -1,0 +1,133 @@
+---
+import { Image } from 'astro:assets'
+import search from '../assets/app-search.webp'
+import summary from '../assets/app-summary.webp'
+import swap from '../assets/app-swap.webp'
+import { BETWEEN_SCREENS, OPEN, RIGHT_EDGE } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
+
+const screens = [
+  {
+    title: 'Trocou o arroz pela batata?',
+    text: 'Cada alimento mostra as substituições do seu plano, já com a quantidade. Escolha uma e veja o que muda nas calorias e nos macros.',
+    image: swap,
+    alt: 'Batata inglesa cozida no lugar do arroz: 370 g, 192,4 kcal, 0,4 kcal a mais que o plano',
+  },
+  {
+    title: 'Comeu algo fora do plano?',
+    text: 'Busque o alimento, leia o código de barras ou digite as calorias.',
+    image: search,
+    alt: 'Busca de alimentos com sete resultados, cada um com calorias e macros em 100 g',
+  },
+  {
+    title: 'Como foi a semana?',
+    text: 'Veja a média por dia e compare com o seu plano, na semana ou no mês.',
+    image: summary,
+    alt: 'Resumo da semana, com a média de calorias, os macros e um gráfico com as calorias de cada dia',
+  },
+]
+---
+
+<section id="fora-do-plano" class="part">
+  <Strings class="enter" from={OPEN} to={BETWEEN_SCREENS} />
+  <Strings class="along" from={BETWEEN_SCREENS} />
+  <Strings class="leave" from={BETWEEN_SCREENS} to={RIGHT_EDGE} />
+  <h2>Quando o dia sai do plano.</h2>
+  <ul>
+    {screens.map((screen) => (
+      <li>
+        <h3>{screen.title}</h3>
+        <p class="part-text">{screen.text}</p>
+        <Image class="screen" src={screen.image} alt={screen.alt} widths={[390, 780]} sizes="(min-width: 56rem) 22vw, 18rem" />
+      </li>
+    ))}
+  </ul>
+  <p class="caption example">Dados de exemplo</p>
+</section>
+
+<style>
+  section {
+    --head: calc(var(--part-space) + var(--part-title) + 4rem);
+  }
+
+  .enter {
+    top: 0;
+    height: var(--head);
+    mask-image: linear-gradient(transparent, black 40%);
+  }
+
+  .along {
+    top: var(--head);
+    height: calc(100% - var(--head) - var(--part-space));
+  }
+
+  .leave {
+    bottom: 0;
+    height: var(--part-space);
+  }
+
+  ul {
+    --edge: clamp(1.25rem, 4vw, 4rem);
+    display: flex;
+    gap: 1.5rem;
+    margin: 2.5rem calc(-1 * var(--edge)) 0;
+    padding-inline: var(--edge);
+    overflow-x: auto;
+    scroll-padding-inline: var(--edge);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  li {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: min(18rem, 76vw);
+    scroll-snap-align: start;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  li p {
+    max-width: 36ch;
+    margin-block: 0.75rem 1.5rem;
+  }
+
+  li :global(img) {
+    width: 100%;
+    margin-top: auto;
+  }
+
+  .example {
+    margin-top: 2rem;
+  }
+
+  @media (min-width: 56rem) {
+    ul {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5vw;
+      margin: 4rem 0 0;
+      padding-inline: 0;
+      overflow: visible;
+    }
+
+    li {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      gap: 0;
+      width: auto;
+    }
+
+    li :global(img) {
+      width: min(22rem, 100%);
+      margin-top: 0.5rem;
+    }
+  }
+</style>

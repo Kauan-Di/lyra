@@ -1,0 +1,70 @@
+---
+import { Image } from 'astro:assets'
+import appToday from '../assets/app-today.webp'
+---
+
+<section id="lira" class="scene" data-moment>
+  <h2><span>O plano é a música.</span> <span>O seu dia é como você toca.</span></h2>
+  <figure>
+    <Image class="screen" src={appToday} alt="Tela Hoje do Lyra, com as refeições do plano e as calorias do dia" widths={[390, 780]} sizes="320px" />
+    <figcaption class="caption">Dados de exemplo</figcaption>
+  </figure>
+</section>
+
+<style>
+  @reference "../styles/global.css";
+
+  section {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4rem;
+    margin-top: 15svh;
+
+    @variant phone {
+      display: none;
+    }
+  }
+
+  h2,
+  figure {
+    position: relative;
+    z-index: 2;
+  }
+
+  h2 {
+    max-width: 30vw;
+    font-size: clamp(2rem, 3.6vw, 4.25rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  span {
+    display: block;
+  }
+
+  span + span {
+    margin-top: 0.4em;
+    color: var(--muted-foreground);
+  }
+
+  figure {
+    width: min(20rem, 24vw);
+  }
+
+  figure :global(img) {
+    width: 100%;
+  }
+
+  figcaption {
+    text-align: center;
+  }
+
+  :global(.still) section {
+    @variant wide {
+      background: center / cover no-repeat url('../assets/posters/wide-3.webp');
+    }
+  }
+</style>

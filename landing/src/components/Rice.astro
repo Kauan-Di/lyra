@@ -1,0 +1,190 @@
+---
+import { changeKcal, CHANGED_GRAMS, dayKcal, formatKcal, GRAM_STEP, MAX_GRAMS, MIN_GRAMS, PLANNED_GRAMS, PLANNED_KCAL, PLANNED_LUNCH_KCAL } from '../portion.ts'
+import { LUNCH, meals } from '../samplePlan.ts'
+import RiceStrings from './RiceStrings.astro'
+---
+
+<section id="arroz" class="scene" data-moment>
+  <RiceStrings />
+  <div class="copy">
+    <h2>Mudou o almoço? Mude só o almoço.</h2>
+    <p class="scene-text">
+      Cada corda é uma refeição do seu plano.{' '}
+      <span class="with-mouse">Puxe a do almoço ou use o controle,</span><span class="with-finger">Arraste o controle,</span>{' '}
+      e o total do dia se ajusta.
+    </p>
+    <div class="day" data-day data-changed>
+      {meals.map((meal, index) => index === LUNCH ? (
+        <>
+          <p class="row lunch"><span>{meal.name}</span><s>{PLANNED_LUNCH_KCAL}</s><b data-lunch-kcal>{formatKcal(PLANNED_LUNCH_KCAL + changeKcal(CHANGED_GRAMS))}</b></p>
+          <p class="row item rice"><span>Arroz</span><s>{PLANNED_GRAMS}</s><b data-rice>{CHANGED_GRAMS} g</b></p>
+          <input
+            type="range"
+            min={MIN_GRAMS}
+            max={MAX_GRAMS}
+            step={GRAM_STEP}
+            value={CHANGED_GRAMS}
+            autocomplete="off"
+            aria-label="Arroz no almoço, em gramas"
+            aria-valuetext={`${CHANGED_GRAMS} gramas, ${formatKcal(dayKcal(CHANGED_GRAMS))} no dia`}
+            data-slider
+          />
+        </>
+      ) : (
+        <p class="row other"><span>{meal.name}</span><b>{formatKcal(meal.kcal)}</b></p>
+      ))}
+      <p class="row total"><span>Dia</span><s>{PLANNED_KCAL.toLocaleString('pt-BR')}</s><b data-day-kcal>{formatKcal(dayKcal(CHANGED_GRAMS))}</b></p>
+    </div>
+    <p class="caption">Dados de exemplo</p>
+  </div>
+</section>
+
+<style>
+  @reference "../styles/global.css";
+
+  section {
+    display: flex;
+    align-items: center;
+    margin-top: 15svh;
+
+    @variant phone {
+      display: block;
+      min-height: 0;
+      margin-top: 0;
+      padding-block: 0 2rem;
+      background: none;
+    }
+  }
+
+  .with-finger {
+    display: none;
+
+    @variant phone {
+      display: inline;
+    }
+  }
+
+  .copy {
+    position: relative;
+    z-index: 2;
+    width: min(34rem, 42vw);
+
+    @variant phone {
+      width: 100%;
+      padding-top: 2rem;
+    }
+  }
+
+  h2 {
+    font-size: clamp(2.5rem, 5vw, 5.25rem);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .day {
+    margin-top: 2rem;
+    font-variant-numeric: tabular-nums;
+
+    @variant phone {
+      margin-top: 1.25rem;
+    }
+  }
+
+  .row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--border);
+    font-size: clamp(0.95rem, 1.1vw, 1.15rem);
+    line-height: 1.3;
+    color: var(--muted-foreground);
+  }
+
+  .row span {
+    margin-right: auto;
+  }
+
+  .row b {
+    min-width: 5.5em;
+    font-weight: 400;
+    text-align: right;
+  }
+
+  .row s {
+    font-weight: 400;
+    color: var(--muted-foreground);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  [data-changed] s {
+    opacity: 1;
+  }
+
+  .lunch,
+  .rice,
+  .total {
+    color: var(--foreground);
+  }
+
+  .lunch b,
+  .lunch span,
+  .rice b,
+  .total,
+  .total b {
+    font-weight: 600;
+  }
+
+  .item {
+    padding: 0.2rem 0 0.2rem 1.25rem;
+    border-top: 0;
+    font-size: clamp(0.875rem, 1vw, 1rem);
+  }
+
+  input {
+    width: 100%;
+    height: 2.75rem;
+    margin-top: 1rem;
+    accent-color: var(--foreground);
+    cursor: grab;
+    touch-action: pan-y;
+
+    @variant phone {
+      margin-top: 0;
+    }
+  }
+
+  :global(.still) section {
+    @variant wide {
+      background: center / cover no-repeat url('../assets/posters/wide-2.webp');
+    }
+  }
+
+  @media (max-height: 44rem) {
+    .other {
+      display: none;
+    }
+  }
+
+  .with-mouse {
+    @variant phone {
+      display: none;
+    }
+  }
+
+  .copy .scene-text {
+    @variant phone {
+      margin-top: 1rem;
+      text-wrap: balance;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row s {
+      transition: none;
+    }
+  }
+</style>
