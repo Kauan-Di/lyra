@@ -37,6 +37,10 @@ public record PlannedItem(UUID foodId, Quantity quantity, Measure measure, List<
         this(foodId, quantity, null, List.of());
     }
 
+    public PlannedAlternative ownPortion() {
+        return new PlannedAlternative(foodId, quantity, measure);
+    }
+
     PlannedItem replacedBy(UUID newFoodId, Quantity newQuantity, Measure newMeasure) {
         if (newFoodId.equals(foodId)) {
             return new PlannedItem(foodId, newQuantity, measure, alternatives);

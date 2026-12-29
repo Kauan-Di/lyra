@@ -25,6 +25,6 @@ class EditPlanService implements EditPlanUseCase {
         planRepository.lockPlanChanges(userId);
         DietPlan plan = planRepository.findById(userId, id).orElseThrow(() -> new PlanNotFoundException(id));
         writer.requireNotManaged(userId, plan);
-        return writer.write(userId, change.apply(plan), plan::storedMeasuresOf);
+        return writer.writeChange(userId, plan, change.apply(plan));
     }
 }

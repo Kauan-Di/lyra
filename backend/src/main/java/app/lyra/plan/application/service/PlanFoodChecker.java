@@ -18,8 +18,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 @Component
 @RequiredArgsConstructor
@@ -31,28 +33,50 @@ class PlanFoodChecker {
     DietPlan checked(UserId userId, DietPlan plan, Function<UUID, List<Measure>> keptMeasures) {
         Map<UUID, Food> foods = findFoods.findByIds(userId, plan.foodIds());
         Map<UUID, List<HouseholdMeasure>> measures = findMeasures.findMeasures(userId, plan.foodIds());
+        return withPortions(plan, portion -> {
+            Measure measure = checkedMeasure(portion, foods, measures, keptMeasures);
+            return counted(portion, portion.measure(), measure);
+        });
+    }
+
+    DietPlan checkedChange(UserId userId, DietPlan stored, DietPlan changed) {
+        Map<UUID, Food> foods = findFoods.findByIds(userId, changed.foodIds());
+        Map<UUID, List<HouseholdMeasure>> measures = findMeasures.findMeasures(userId, changed.foodIds());
+        Set<PlannedAlternative> untouched = stored.portions();
+        return withPortions(changed, portion -> {
+            if (untouched.contains(portion)) {
+                return portion;
+            }
+            Measure measure = checkedMeasure(portion, foods, measures, foodId -> List.of(portion.measure()));
+            return counted(portion, measure, measure);
+        });
+    }
+
+    private static DietPlan withPortions(DietPlan plan, UnaryOperator<PlannedAlternative> check) {
         List<PlannedMeal> meals = plan.getMeals().stream()
                 .map(meal -> new PlannedMeal(meal.name(), meal.time(),
-                        meal.items().stream().map(item -> checkedItem(item, foods, measures, keptMeasures)).toList(), meal.notes()))
+                        meal.items().stream().map(item -> checkedItem(item, check)).toList(), meal.notes()))
                 .toList();
         return plan.withContent(plan.getName(), plan.getTargets(), meals);
     }
 
-    private static PlannedItem checkedItem(PlannedItem item, Map<UUID, Food> foods, Map<UUID, List<HouseholdMeasure>> measures,
-                                           Function<UUID, List<Measure>> keptMeasures) {
-        Food food = foods.get(item.foodId());
-        checkUnit(food, item.quantity());
-        List<PlannedAlternative> alternatives = item.alternatives().stream()
-                .map(alternative -> {
-                    Food alternativeFood = foods.get(alternative.foodId());
-                    checkUnit(alternativeFood, alternative.quantity());
-                    Measure measure = storedMeasure(alternativeFood, alternative.measure(), measures, keptMeasures);
-                    return new PlannedAlternative(alternative.foodId(),
-                            Measure.inWholesAndHalves(alternative.quantity(), alternative.measure(), measure), measure);
-                })
-                .toList();
-        Measure measure = storedMeasure(food, item.measure(), measures, keptMeasures);
-        return new PlannedItem(item.foodId(), Measure.inWholesAndHalves(item.quantity(), item.measure(), measure), measure, alternatives);
+    private static PlannedItem checkedItem(PlannedItem item, UnaryOperator<PlannedAlternative> check) {
+        List<PlannedAlternative> alternatives = item.alternatives().stream().map(check).toList();
+        PlannedAlternative own = check.apply(item.ownPortion());
+        return new PlannedItem(own.foodId(), own.quantity(), own.measure(), alternatives);
+    }
+
+    private static Measure checkedMeasure(PlannedAlternative portion, Map<UUID, Food> foods,
+                                          Map<UUID, List<HouseholdMeasure>> measures,
+                                          Function<UUID, List<Measure>> keptMeasures) {
+        Food food = foods.get(portion.foodId());
+        checkUnit(food, portion.quantity());
+        return storedMeasure(food, portion.measure(), measures, keptMeasures);
+    }
+
+    private static PlannedAlternative counted(PlannedAlternative portion, Measure countedBy, Measure measure) {
+        return new PlannedAlternative(portion.foodId(),
+                Measure.inWholesAndHalves(portion.quantity(), countedBy, measure), measure);
     }
 
     private static void checkUnit(Food food, Quantity quantity) {
