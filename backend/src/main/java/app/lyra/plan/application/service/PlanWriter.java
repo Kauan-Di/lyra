@@ -27,6 +27,12 @@ class PlanWriter {
         return checked;
     }
 
+    DietPlan writeChange(UserId owner, DietPlan stored, DietPlan changed) {
+        DietPlan checked = foodChecker.checkedChange(owner, stored, changed);
+        planRepository.save(owner, checked);
+        return checked;
+    }
+
     void requireNotManaged(UserId owner, DietPlan plan) {
         if (plan.isManagedThrough(careAccess.activeLinkOfClient(owner))) {
             throw new InvalidInputException("This plan is managed by your nutritionist. Duplicate it to make your own");
