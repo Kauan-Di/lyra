@@ -33,3 +33,7 @@ export function gramsAfterDrag(grams: number, moved: number, pixelsForFullBend: 
   const stepped = Math.round(raw / GRAM_STEP) * GRAM_STEP
   return Math.min(Math.max(stepped, MIN_GRAMS), MAX_GRAMS)
 }
+
+export function formatKcal(value: number): string {
+  return `${value.toLocaleString('pt-BR')} kcal`
+}

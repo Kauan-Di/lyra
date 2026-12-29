@@ -15,6 +15,10 @@
     scrollbar-width: none;
   }
 
+  html::-webkit-scrollbar {
+    display: none;
+  }
+
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 4px;
@@ -22,6 +26,19 @@
 }
 
 @layer components {
+  .scene {
+    min-height: max(100svh, 34rem);
+    padding: 6rem clamp(1.25rem, 4vw, 4rem) clamp(2.5rem, 8vh, 6rem);
+  }
+
+  .scene-text {
+    max-width: 30ch;
+    margin-top: 2rem;
+    font-size: clamp(1.05rem, 1.35vw, 1.35rem);
+    line-height: 1.45;
+    color: var(--muted-foreground);
+  }
+
   .part {
     --part-space: clamp(5rem, 12vh, 8rem);
     --part-title: clamp(2.5rem, 5vw, 5.25rem);
