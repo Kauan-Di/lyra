@@ -18,18 +18,11 @@ const { from, to = from, class: className, ...rest } = Astro.props
 
 <style>
   .strings {
-    display: none;
     position: absolute;
     left: 0;
     z-index: -1;
     width: 100%;
     fill: none;
     stroke: color-mix(in oklab, var(--foreground) 24%, var(--background));
-  }
-
-  @media (min-width: 56rem) {
-    .strings {
-      display: block;
-    }
   }
 </style>

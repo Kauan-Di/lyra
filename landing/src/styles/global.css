@@ -47,6 +47,14 @@
     padding: var(--part-space) max(2.75rem, 4vw) var(--part-space) clamp(1.25rem, 4vw, 4rem);
   }
 
+  .part > .strings {
+    display: none;
+
+    @media (min-width: 56rem) {
+      display: block;
+    }
+  }
+
   .part h2 {
     max-width: 18ch;
     font-size: var(--part-title);
