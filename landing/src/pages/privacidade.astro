@@ -88,9 +88,11 @@ const issues = 'https://github.com/Kauan-Di/lyra/issues'
 </style>
 
 <script>
+  import { find } from '../find.ts'
+
   const cameFromLanding = document.referrer === `${location.origin}/`
 
-  document.querySelector('[data-back]')?.addEventListener('click', (event) => {
+  find('[data-back]').addEventListener('click', (event) => {
     if (!cameFromLanding) return
     event.preventDefault()
     history.back()

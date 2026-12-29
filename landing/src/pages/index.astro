@@ -48,14 +48,14 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
         </div>
       </div>
 
-      <section id="abertura" class="opening" data-moment data-stop>
+      <section id="abertura" class="opening" data-moment>
         <h1>Lyra</h1>
         <p class="tagline">Seu plano dá o tom.</p>
         <p class="above">O diário já abre pronto com o seu plano alimentar. Você só muda o que foi diferente.</p>
         <a href="/app/" class="button above">Entrar no Lyra</a>
       </section>
 
-      <section id="arroz" class="chapter" data-moment data-stop>
+      <section id="arroz" class="chapter" data-moment>
         <div class="above">
           <h2>Mudou o almoço? Mude só o almoço.</h2>
           <p>Cada corda é uma refeição do seu plano. Puxe a do almoço ou use o controle, e o total do dia se ajusta.</p>
@@ -85,7 +85,7 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
         </div>
       </section>
 
-      <section id="lira" class="ending" data-moment data-stop>
+      <section id="lira" class="ending" data-moment>
         <div class="ending-copy above">
           <h2><span>O plano é a música.</span> <span>O seu dia é como você toca.</span></h2>
         </div>
@@ -653,13 +653,8 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
 <script>
   import Lenis from 'lenis'
   import { changeKcal, dayKcal, gramsOnTheWay, PLANNED_GRAMS, PLANNED_LUNCH_KCAL } from '../portion.ts'
-  import { changeAmount, momentAt, RICE } from '../scene/story.ts'
-
-  function find<T extends Element>(selector: string): T {
-    const element = document.querySelector<T>(selector)
-    if (!element) throw new Error(`The page is missing ${selector}`)
-    return element
-  }
+  import { find } from '../find.ts'
+  import { changeAmount, LYRE, momentAt, RICE } from '../scene/story.ts'
 
   const stage = find<HTMLElement>('[data-stage]')
   const canvas = find<HTMLCanvasElement>('[data-canvas]')
@@ -675,8 +670,8 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
   let refresh = () => {}
 
   const thumb = find<HTMLElement>('[data-thumb]')
-  const stops = [...document.querySelectorAll<HTMLElement>('[data-stop]')]
   const stopLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-stop-link]')]
+  const stops = stopLinks.map((link) => find<HTMLElement>(link.hash))
 
   const getGrams = () => slider.valueAsNumber
 
@@ -692,8 +687,8 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
   }
 
   const showPlace = () => {
-    showDay(momentAt(scrollY, sections.map((section) => section.offsetTop)))
     const place = momentAt(scrollY, stops.map((stop) => stop.offsetTop))
+    showDay(Math.min(place, LYRE))
     thumb.style.setProperty('--place', String(place / (stops.length - 1)))
     stopLinks.forEach((link, index) => {
       link.ariaCurrent = index === Math.round(place) ? 'true' : null
