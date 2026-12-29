@@ -79,12 +79,13 @@ public class DietPlan {
         return new DietPlan(id, newName, newTargets, newMeals, active, period, careLinkId);
     }
 
-    public DietPlan withItemReplaced(String mealName, UUID foodId, UUID newFoodId, Quantity quantity) {
-        return withMeal(mealName, meal -> meal.withItemReplaced(foodId, newFoodId, quantity));
+    public DietPlan withItemReplaced(String mealName, UUID foodId, UUID newFoodId, Quantity quantity,
+                                     Measure measure) {
+        return withMeal(mealName, meal -> meal.withItemReplaced(foodId, newFoodId, quantity, measure));
     }
 
-    public DietPlan withItemAdded(String mealName, UUID foodId, Quantity quantity) {
-        return withMeal(mealName, meal -> meal.withItemAdded(foodId, quantity));
+    public DietPlan withItemAdded(String mealName, UUID foodId, Quantity quantity, Measure measure) {
+        return withMeal(mealName, meal -> meal.withItemAdded(foodId, quantity, measure));
     }
 
     public DietPlan withItemRemoved(String mealName, UUID foodId) {
