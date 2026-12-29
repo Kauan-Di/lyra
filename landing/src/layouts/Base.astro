@@ -7,6 +7,7 @@ interface Props {
 }
 
 const { title, description } = Astro.props
+const shareImage = new URL('/og.png', Astro.site)
 ---
 
 <!doctype html>
@@ -17,6 +18,8 @@ const { title, description } = Astro.props
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:image" content={shareImage} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/lyra.svg" />
     <slot name="head" />
     <title>{title}</title>
