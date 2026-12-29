@@ -67,9 +67,23 @@ const screens = [
   }
 
   ul {
-    display: grid;
-    gap: 4.5rem;
-    margin-top: 4rem;
+    --edge: clamp(1.25rem, 4vw, 4rem);
+    display: flex;
+    gap: 1.5rem;
+    margin: 2.5rem calc(-1 * var(--edge)) 0;
+    padding-inline: var(--edge);
+    overflow-x: auto;
+    scroll-padding-inline: var(--edge);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  li {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: min(18rem, 76vw);
+    scroll-snap-align: start;
   }
 
   h3 {
@@ -81,12 +95,12 @@ const screens = [
 
   li p {
     max-width: 36ch;
-    margin-top: 0.75rem;
+    margin-block: 0.75rem 1.5rem;
   }
 
   li :global(img) {
-    width: min(18rem, 100%);
-    margin-top: 2rem;
+    width: 100%;
+    margin-top: auto;
   }
 
   .example {
@@ -95,8 +109,12 @@ const screens = [
 
   @media (min-width: 56rem) {
     ul {
+      display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 5vw;
+      margin: 4rem 0 0;
+      padding-inline: 0;
+      overflow: visible;
     }
 
     li {
@@ -104,10 +122,12 @@ const screens = [
       grid-row: span 3;
       grid-template-rows: subgrid;
       gap: 0;
+      width: auto;
     }
 
     li :global(img) {
       width: min(22rem, 100%);
+      margin-top: 0.5rem;
     }
   }
 </style>
