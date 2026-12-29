@@ -63,6 +63,8 @@ import appToday from '../assets/app-today.webp'
   }
 
   :global(.still) section {
-    background: center / cover no-repeat url('../assets/posters/wide-3.webp');
+    @variant wide {
+      background: center / cover no-repeat url('../assets/posters/wide-3.webp');
+    }
   }
 </style>

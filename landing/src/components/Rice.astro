@@ -158,7 +158,9 @@ import RiceStrings from './RiceStrings.astro'
   }
 
   :global(.still) section {
-    background: center / cover no-repeat url('../assets/posters/wide-2.webp');
+    @variant wide {
+      background: center / cover no-repeat url('../assets/posters/wide-2.webp');
+    }
   }
 
   @media (max-height: 44rem) {

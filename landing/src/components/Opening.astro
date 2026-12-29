@@ -88,7 +88,9 @@ import Strings from './Strings.astro'
   }
 
   :global(.still) section {
-    background: center / cover no-repeat url('../assets/posters/wide-1.webp');
+    @variant wide {
+      background: center / cover no-repeat url('../assets/posters/wide-1.webp');
+    }
   }
 
   .beside {
