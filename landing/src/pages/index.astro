@@ -90,8 +90,8 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
           <h2><span>O plano é a música.</span> <span>O seu dia é como você toca.</span></h2>
         </div>
         <figure class="above">
-          <Image src={appToday} alt="Tela Hoje do Lyra, com as refeições do plano e as calorias do dia" widths={[390, 780]} sizes="320px" />
-          <figcaption>Dados de exemplo</figcaption>
+          <Image class="screen" src={appToday} alt="Tela Hoje do Lyra, com as refeições do plano e as calorias do dia" widths={[390, 780]} sizes="320px" />
+          <figcaption class="caption">Dados de exemplo</figcaption>
         </figure>
       </section>
     </div>
@@ -446,18 +446,11 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
   }
 
   figure :global(img) {
-    display: block;
     width: 100%;
-    height: auto;
-    border: 1px solid var(--border);
-    border-radius: 2.25rem;
   }
 
   figcaption {
-    margin-top: 1rem;
-    font-size: 0.875rem;
     text-align: center;
-    color: var(--muted-foreground);
   }
 
   :global(.still) .story > section:nth-of-type(1) {

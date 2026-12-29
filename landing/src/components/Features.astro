@@ -17,7 +17,7 @@ const features = [
     {features.map((feature) => (
       <div>
         <dt>{feature.name}</dt>
-        <dd>{feature.text}</dd>
+        <dd class="part-text">{feature.text}</dd>
       </div>
     ))}
   </dl>
@@ -49,8 +49,6 @@ const features = [
 
   dd {
     max-width: 56ch;
-    line-height: 1.5;
-    color: var(--muted-foreground);
   }
 
   @media (min-width: 56rem) {

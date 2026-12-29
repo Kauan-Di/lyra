@@ -7,14 +7,14 @@ import client from '../assets/app-client.webp'
   <div class="copy">
     <h2>Seu nutricionista pode acompanhar.</h2>
     <div>
-      <p>Com o seu aceite, o nutricionista escreve o plano direto no seu app. As mudanças valem para os dias seguintes.</p>
-      <p>O diário e o peso só aparecem para ele a partir do dia do aceite. Você encerra quando quiser, e os planos ficam com você.</p>
-      <p>O CRN é informado pelo profissional. O Lyra não o verifica.</p>
+      <p class="part-text">Com o seu aceite, o nutricionista escreve o plano direto no seu app. As mudanças valem para os dias seguintes.</p>
+      <p class="part-text">O diário e o peso só aparecem para ele a partir do dia do aceite. Você encerra quando quiser, e os planos ficam com você.</p>
+      <p class="part-text">O CRN é informado pelo profissional. O Lyra não o verifica.</p>
     </div>
   </div>
   <figure>
-    <Image src={client} alt="Tela do consultório no computador: adesão ao plano, média de calorias, o que mais saiu do plano e o peso de uma paciente" widths={[800, 1280, 2560]} sizes="92vw" />
-    <figcaption>Paciente e dados de exemplo</figcaption>
+    <Image class="screen" src={client} alt="Tela do consultório no computador: adesão ao plano, média de calorias, o que mais saiu do plano e o peso de uma paciente" widths={[800, 1280, 2560]} sizes="92vw" />
+    <figcaption class="caption">Paciente e dados de exemplo</figcaption>
   </figure>
 </section>
 
@@ -31,8 +31,6 @@ import client from '../assets/app-client.webp'
 
   p {
     max-width: 48ch;
-    line-height: 1.5;
-    color: var(--muted-foreground);
   }
 
   p + p {
@@ -45,15 +43,7 @@ import client from '../assets/app-client.webp'
 
   figure :global(img) {
     width: 100%;
-    height: auto;
-    border: 1px solid var(--border);
     border-radius: clamp(0.6rem, 1.6vw, 1.5rem);
-  }
-
-  figcaption {
-    margin-top: 1rem;
-    font-size: 0.875rem;
-    color: var(--muted-foreground);
   }
 
   @media (min-width: 56rem) {

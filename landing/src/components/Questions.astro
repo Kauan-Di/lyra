@@ -21,7 +21,7 @@ const questions = [
           {question}
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
         </summary>
-        <p>{answer}</p>
+        <p class="part-text">{answer}</p>
       </details>
     ))}
   </div>
@@ -71,8 +71,6 @@ const questions = [
   p {
     max-width: 60ch;
     padding-bottom: 1.6rem;
-    line-height: 1.55;
-    color: var(--muted-foreground);
   }
 
   @media (min-width: 56rem) {

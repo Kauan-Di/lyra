@@ -37,12 +37,12 @@ const screens = [
     {screens.map((screen) => (
       <li>
         <h3>{screen.title}</h3>
-        <p>{screen.text}</p>
-        <Image src={screen.image} alt={screen.alt} widths={[390, 780]} sizes="(min-width: 56rem) 22vw, 18rem" />
+        <p class="part-text">{screen.text}</p>
+        <Image class="screen" src={screen.image} alt={screen.alt} widths={[390, 780]} sizes="(min-width: 56rem) 22vw, 18rem" />
       </li>
     ))}
   </ul>
-  <p class="example">Dados de exemplo</p>
+  <p class="caption example">Dados de exemplo</p>
 </section>
 
 <style>
@@ -82,22 +82,15 @@ const screens = [
   li p {
     max-width: 36ch;
     margin-top: 0.75rem;
-    line-height: 1.5;
-    color: var(--muted-foreground);
   }
 
   li :global(img) {
     width: min(18rem, 100%);
-    height: auto;
     margin-top: 2rem;
-    border: 1px solid var(--border);
-    border-radius: 2.25rem;
   }
 
   .example {
     margin-top: 2rem;
-    font-size: 0.875rem;
-    color: var(--muted-foreground);
   }
 
   @media (min-width: 56rem) {
