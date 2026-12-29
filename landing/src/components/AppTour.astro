@@ -1,0 +1,95 @@
+---
+import { Image } from 'astro:assets'
+import search from '../assets/app-search.webp'
+import summary from '../assets/app-summary.webp'
+import swap from '../assets/app-swap.webp'
+
+const screens = [
+  {
+    title: 'Trocou o arroz pela batata?',
+    text: 'Cada alimento mostra as substituições do seu plano, já com a quantidade. Escolha uma e veja o que muda nas calorias e nos macros.',
+    image: swap,
+    alt: 'Batata inglesa cozida no lugar do arroz: 370 g, 192,4 kcal, 0,4 kcal a mais que o plano',
+  },
+  {
+    title: 'Comeu algo fora do plano?',
+    text: 'Busque o alimento, leia o código de barras ou digite as calorias.',
+    image: search,
+    alt: 'Busca de alimentos com sete resultados, cada um com calorias e macros em 100 g',
+  },
+  {
+    title: 'Como foi a semana?',
+    text: 'Veja a média por dia e compare com o seu plano, na semana ou no mês.',
+    image: summary,
+    alt: 'Resumo da semana, com a média de calorias, os macros e um gráfico com as calorias de cada dia',
+  },
+]
+---
+
+<section id="no-dia-a-dia" class="part" data-stop>
+  <h2>Quando o dia sai do plano.</h2>
+  <ul>
+    {screens.map((screen) => (
+      <li>
+        <h3>{screen.title}</h3>
+        <p>{screen.text}</p>
+        <Image src={screen.image} alt={screen.alt} widths={[390, 780]} sizes="(min-width: 56rem) 22vw, 18rem" />
+      </li>
+    ))}
+  </ul>
+  <p class="example">Dados de exemplo</p>
+</section>
+
+<style>
+  ul {
+    display: grid;
+    gap: 4.5rem;
+    margin-top: 4rem;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  li p {
+    max-width: 36ch;
+    margin-top: 0.75rem;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+  }
+
+  li :global(img) {
+    width: min(18rem, 100%);
+    height: auto;
+    margin-top: 2rem;
+    border: 1px solid var(--border);
+    border-radius: 2.25rem;
+  }
+
+  .example {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+
+  @media (min-width: 56rem) {
+    ul {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5vw;
+    }
+
+    li {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      gap: 0;
+    }
+
+    li :global(img) {
+      width: min(22rem, 100%);
+    }
+  }
+</style>

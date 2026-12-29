@@ -1,7 +1,11 @@
 ---
 import { Image } from 'astro:assets'
 import appToday from '../assets/app-today.webp'
+import AppTour from '../components/AppTour.astro'
 import Closing from '../components/Closing.astro'
+import Features from '../components/Features.astro'
+import Nutritionist from '../components/Nutritionist.astro'
+import Questions from '../components/Questions.astro'
 import Base from '../layouts/Base.astro'
 import { changeKcal, CHANGED_GRAMS, dayKcal, GRAM_STEP, MAX_GRAMS, MIN_GRAMS, PLANNED_GRAMS, PLANNED_KCAL, PLANNED_LUNCH_KCAL } from '../portion.ts'
 import { meals } from '../samplePlan.ts'
@@ -10,6 +14,10 @@ const stops = [
   { id: 'abertura', name: 'Abertura' },
   { id: 'arroz', name: 'A mudança' },
   { id: 'lira', name: 'A lira' },
+  { id: 'no-dia-a-dia', name: 'Fora do plano' },
+  { id: 'recursos', name: 'Recursos' },
+  { id: 'nutricionista', name: 'Nutricionista' },
+  { id: 'perguntas', name: 'Perguntas' },
 ]
 const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
 ---
@@ -88,6 +96,10 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
       </section>
     </div>
 
+    <AppTour />
+    <Features />
+    <Nutritionist />
+    <Questions />
     <Closing />
   </main>
 </Base>
