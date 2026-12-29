@@ -14,7 +14,7 @@ const stops = [
   { id: 'abertura', name: 'Abertura' },
   { id: 'arroz', name: 'A mudança' },
   { id: 'lira', name: 'A lira' },
-  { id: 'no-dia-a-dia', name: 'Fora do plano' },
+  { id: 'fora-do-plano', name: 'Fora do plano' },
   { id: 'recursos', name: 'Recursos' },
   { id: 'nutricionista', name: 'Nutricionista' },
   { id: 'perguntas', name: 'Perguntas' },
@@ -62,8 +62,8 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
           <div class="day" data-day data-changed>
             {meals.map((meal) => meal.name === 'Almoço' ? (
               <>
-                <p class="row lunch"><span>{meal.name}</span><s data-change>{PLANNED_LUNCH_KCAL}</s><b data-lunch-kcal>{kcal(PLANNED_LUNCH_KCAL + changeKcal(CHANGED_GRAMS))}</b></p>
-                <p class="row item rice"><span>Arroz</span><s data-change>{PLANNED_GRAMS}</s><b data-rice>{CHANGED_GRAMS} g</b></p>
+                <p class="row lunch"><span>{meal.name}</span><s>{PLANNED_LUNCH_KCAL}</s><b data-lunch-kcal>{kcal(PLANNED_LUNCH_KCAL + changeKcal(CHANGED_GRAMS))}</b></p>
+                <p class="row item rice"><span>Arroz</span><s>{PLANNED_GRAMS}</s><b data-rice>{CHANGED_GRAMS} g</b></p>
                 <input
                   type="range"
                   min={MIN_GRAMS}
@@ -79,7 +79,7 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
             ) : (
               <p class="row other"><span>{meal.name}</span><b>{kcal(meal.kcal)}</b></p>
             ))}
-            <p class="row total"><span>Dia</span><s data-change>{PLANNED_KCAL.toLocaleString('pt-BR')}</s><b data-day-kcal>{kcal(dayKcal(CHANGED_GRAMS))}</b></p>
+            <p class="row total"><span>Dia</span><s>{PLANNED_KCAL.toLocaleString('pt-BR')}</s><b data-day-kcal>{kcal(dayKcal(CHANGED_GRAMS))}</b></p>
           </div>
           <p class="note">Dados de exemplo</p>
         </div>
@@ -400,10 +400,7 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
   }
 
   h2 {
-    font-size: clamp(5rem, 11vw, 12rem);
     font-weight: 600;
-    line-height: 0.86;
-    letter-spacing: -0.06em;
   }
 
   p {
@@ -538,7 +535,6 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
     }
 
     .ending {
-      margin-top: 15svh;
       grid-template-columns: 1fr;
       padding-top: 0;
       gap: 5rem;
@@ -555,10 +551,6 @@ const kcal = (value: number) => `${value.toLocaleString('pt-BR')} kcal`
 
     .ending h2 {
       max-width: none;
-    }
-
-    h2 {
-      font-size: clamp(2.5rem, 8svh, 4.5rem);
     }
 
     figure {
