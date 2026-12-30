@@ -6,7 +6,8 @@ import Strings from './Strings.astro'
 ---
 
 <section id="nutricionista" class="part">
-  <Strings class="cross" from={RIGHT_EDGE} to={BEFORE_QUESTIONS} />
+  <Strings class="along" from={RIGHT_EDGE} />
+  <Strings class="leave" from={RIGHT_EDGE} to={BEFORE_QUESTIONS} />
   <div class="copy">
     <h2>Seu nutricionista pode acompanhar.</h2>
     <div>
@@ -22,9 +23,18 @@ import Strings from './Strings.astro'
 </section>
 
 <style>
-  .cross {
+  section {
+    --behind-screen: calc(var(--part-space) + 40vw);
+  }
+
+  .along {
     top: 0;
-    height: 100%;
+    height: calc(100% - var(--behind-screen));
+  }
+
+  .leave {
+    bottom: 0;
+    height: var(--behind-screen);
   }
 
   .copy {
