@@ -17,7 +17,6 @@ import { LoginPage } from './session/LoginPage.tsx'
 import { ProfilePage } from './session/ProfilePage.tsx'
 import { hasSignedInBefore, useSession } from './session/useSession.ts'
 import { SummaryPage } from './summary/SummaryPage.tsx'
-import { useTheme } from './theme.ts'
 import { useIsDesktop, useIsWide } from './useIsDesktop.ts'
 import { ENTER_CLASS, useDirection } from './useDirection.ts'
 import { TABS, useHashTab } from './useHashTab.ts'
@@ -33,7 +32,6 @@ function App() {
   const tab = useHashTab()
   const isDayPageOpen = useOpenDayPage() !== null
   const direction = useDirection(TABS.indexOf(tab))
-  const theme = useTheme()
   const isDesktop = useIsDesktop()
   const isOnline = useOnline()
   const isWide = useIsWide()
@@ -69,8 +67,6 @@ function App() {
           tab={tab}
           isProfessional={professionalOf(professional) !== null}
           user={session.user}
-          theme={theme.choice}
-          onThemeChange={theme.choose}
           signOut={signOut}
           deleteAccount={deleteAccount}
         />
@@ -95,8 +91,6 @@ function App() {
           {tab === 'perfil' && (
             <ProfilePage
               user={session.user}
-              theme={theme.choice}
-              onThemeChange={theme.choose}
               refreshUser={refreshUser}
               signOut={signOut}
               deleteAccount={deleteAccount}

@@ -11,44 +11,47 @@ export function SettingsGroup({ title, children }: { title?: string; children: R
   )
 }
 
-type RowContentProps = {
+type RowProps = {
   icon: ComponentType<{ className?: string }>
   label: string
+}
+
+type LinkProps = RowProps & {
+  href: string
   value?: string
   hasChevron?: boolean
 }
 
 const ROW_CLASS = 'flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-muted disabled:opacity-50'
 
-function RowContent({ icon: Icon, label, value, hasChevron }: RowContentProps) {
+function RowLabel({ icon: Icon, label }: RowProps) {
   return (
     <>
       <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted">
         <Icon className="size-4" />
       </span>
       <span className="flex-1">{label}</span>
-      {value && <span className="text-muted-foreground">{value}</span>}
-      {hasChevron && <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
     </>
   )
 }
 
-export function SettingsRow({ isDanger, className, ...props }: ComponentProps<'button'> & RowContentProps & { isDanger?: boolean }) {
-  const { icon, label, value, hasChevron, ...buttonProps } = props
+export function SettingsRow({ icon, label, isDanger, className, ...buttonProps }: ComponentProps<'button'> & RowProps & { isDanger?: boolean }) {
   return (
     <li>
       <button type="button" {...buttonProps} className={cn(ROW_CLASS, isDanger && 'text-destructive', className)}>
-        <RowContent icon={icon} label={label} value={value} hasChevron={hasChevron} />
+        <RowLabel icon={icon} label={label} />
       </button>
     </li>
   )
 }
 
-export function SettingsLink({ href, ...content }: RowContentProps & { href: string }) {
+export function SettingsLink({ href, icon, label, value, hasChevron }: LinkProps) {
   return (
     <li>
       <a href={href} className={ROW_CLASS}>
-        <RowContent {...content} />
+        <RowLabel icon={icon} label={label} />
+        {value && <span className="text-muted-foreground">{value}</span>}
+        {hasChevron && <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
       </a>
     </li>
   )

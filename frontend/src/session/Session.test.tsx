@@ -86,7 +86,7 @@ describe('opening the app', () => {
 
     await screen.findByRole('link', { name: 'Continuar com Google' })
 
-    expect(localStorage.getItem('lyra:signed-in')).toBeNull()
+    await waitFor(() => expect(localStorage.getItem('lyra:signed-in')).toBeNull())
   })
 
   it('shows the app with the name of the user when there is a session', async () => {
