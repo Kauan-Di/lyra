@@ -6,12 +6,10 @@ import { NutritionistPage } from '../care/NutritionistPage.tsx'
 import { ProfessionalGate } from '../care/ProfessionalGate.tsx'
 import { ProfessionalPage } from '../care/ProfessionalPage.tsx'
 import { professionalOf, type ProfessionalState } from '../care/useProfessional.ts'
-import type { ThemeChoice } from '../theme.ts'
 import { ENTER_CLASS, useDirection } from '../useDirection.ts'
 import { useHashSubpage } from '../useHashTab.ts'
 import { useAccountActions } from './accountActions.ts'
 import { AccountErrors, DeleteAccountDialog } from './AccountShared.tsx'
-import { AppearanceSheet } from './AppearanceSheet.tsx'
 import { EditProfilePage } from './EditProfilePage.tsx'
 import { EDIT_PAGE, NUTRITIONIST_PAGE, PROFESSIONAL_PAGE, profileHash } from './profileRoutes.ts'
 import { SettingsGroup, SettingsLink, SettingsRow } from './SettingsList.tsx'
@@ -23,15 +21,13 @@ const PAGE_RANK = 1
 
 type Props = {
   user: User
-  theme: ThemeChoice
-  onThemeChange: (theme: ThemeChoice) => void
   refreshUser: () => void
   signOut: () => Promise<void>
   deleteAccount: () => Promise<void>
   professional: ProfessionalState
 }
 
-export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, deleteAccount, professional }: Props) {
+export function ProfilePage({ user, refreshUser, signOut, deleteAccount, professional }: Props) {
   const subpage = useHashSubpage()
   const direction = useDirection(subpage === null ? LIST_RANK : PAGE_RANK)
   const actions = useAccountActions(signOut, deleteAccount)
@@ -63,9 +59,6 @@ export function ProfilePage({ user, theme, onThemeChange, refreshUser, signOut, 
       </div>
       <SettingsGroup>
         <SettingsLink href={profileHash(EDIT_PAGE)} icon={UserRound} label="Editar perfil" hasChevron />
-      </SettingsGroup>
-      <SettingsGroup title="Preferências">
-        <AppearanceSheet theme={theme} onThemeChange={onThemeChange} />
       </SettingsGroup>
       <SettingsGroup title="Nutricionista">
         <SettingsLink href={profileHash(NUTRITIONIST_PAGE)} icon={HeartHandshake} label="Meu nutricionista" hasChevron />

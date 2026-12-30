@@ -146,11 +146,6 @@
   }
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 300ms;
-}
-
 @keyframes save-check-draw {
   from {
     stroke-dashoffset: -24;

@@ -36,7 +36,7 @@ export function WeightStepper({ text, invalid, describedBy, onChange }: Props) {
       >
         <Minus aria-hidden />
       </Button>
-      <div className="relative min-w-0 flex-1 rounded-2xl border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30">
+      <div className="relative min-w-0 flex-1 rounded-2xl border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
         <Input
           id="weight-kilograms"
           type="number"
@@ -49,7 +49,7 @@ export function WeightStepper({ text, invalid, describedBy, onChange }: Props) {
           value={text}
           onChange={(event) => onChange(event.target.value)}
           onFocus={(event) => event.target.select()}
-          className="h-16 rounded-2xl border-0 bg-transparent px-8 text-center text-3xl min-[360px]:text-4xl font-semibold tabular-nums shadow-none [appearance:textfield] focus-visible:ring-0 md:text-4xl dark:bg-transparent [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="h-16 rounded-2xl border-0 bg-transparent px-8 text-center text-3xl min-[360px]:text-4xl font-semibold tabular-nums shadow-none [appearance:textfield] focus-visible:ring-0 md:text-4xl [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
         <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground">kg</span>
       </div>
