@@ -83,7 +83,7 @@ Um teste lê todos os TSV e falha quando:
 
 - falta uma coluna obrigatória, um número é negativo ou uma unidade é desconhecida;
 - um `slug` se repete ou não começa pelo prefixo da marca do arquivo;
-- as calorias se afastam da soma de 4 kcal/g de proteína e carboidrato e 9 kcal/g de gordura mais do que 20% do maior dos dois valores, com piso de 15 kcal para itens pequenos (molhos, bebidas zero, café), em que o arredondamento da tabela pesa mais que a porcentagem. Isso pega erro de transcrição (coluna trocada, vírgula no lugar errado). Uma linha que falha é conferida de novo na fonte antes de ser corrigida; o limite não é afrouxado para fazer o teste passar.
+- as calorias se afastam da soma de 4 kcal/g de proteína e carboidrato e 9 kcal/g de gordura mais do que 20% do maior dos dois valores, com piso de 15 kcal para itens pequenos (molhos, bebidas zero, café), em que o arredondamento da tabela pesa mais que a porcentagem. Isso pega erro de transcrição (coluna trocada, vírgula no lugar errado). Uma linha que falha é conferida de novo na fonte antes de ser corrigida; o limite não é afrouxado para fazer o teste passar. A única exceção são as linhas da Monster com os três macros em 0 (ver Escopo), conferidas só contra um teto de 250 kcal por lata: acima disso a linha cai na conferência normal e falha.
 
 ### Busca
 
