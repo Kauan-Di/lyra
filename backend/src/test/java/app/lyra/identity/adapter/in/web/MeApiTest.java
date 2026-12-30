@@ -109,12 +109,16 @@ class MeApiTest {
     void deletesTheAccountAndEndsTheSession() throws Exception {
         User user = signIn.signIn(new SignInCommand(AuthProvider.GOOGLE, "sub-1", "ana@example.com", "Ana", null));
         Cookie phone = storedSession(sessions, user.getId());
+        storedSession(sessions, user.getId());
+        User other = signIn.signIn(new SignInCommand(AuthProvider.GOOGLE, "sub-2", "bia@example.com", "Bia", null));
+        Cookie othersPhone = storedSession(sessions, other.getId());
 
         mvc.perform(delete("/api/me").cookie(phone).with(TestSessions.withCsrfToken()))
                 .andExpect(status().isNoContent());
 
-        assertThat(jdbc.sql("select count(*) from app_user").query(Integer.class).single()).isZero();
-        assertThat(jdbc.sql("select count(*) from spring_session").query(Integer.class).single()).isZero();
+        assertThat(jdbc.sql("select count(*) from app_user").query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("select count(*) from spring_session").query(Integer.class).single()).isEqualTo(1);
+        mvc.perform(get("/api/me").cookie(othersPhone)).andExpect(status().isOk());
     }
 
     @Test
