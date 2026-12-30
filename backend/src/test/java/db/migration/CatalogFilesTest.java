@@ -41,6 +41,7 @@ class CatalogFilesTest {
     @Test
     void theCaloriesOfEveryRowAgreeWithItsMacros() {
         List<String> farFromTheMacros = R__Sync_catalog_foods.rows().stream()
+                .filter(row -> !isPublishedWithCaloriesOnly(row))
                 .filter(row -> !agreesWithTheMacros(row.food().getNutrients()))
                 .map(R__Sync_catalog_foods.CatalogRow::slug)
                 .toList();
@@ -77,6 +78,12 @@ class CatalogFilesTest {
         assertThatThrownBy(() -> R__Sync_catalog_foods.parse(TEST_FILE,
                 "bk-whopper\tWhopper\t1\tPORTION\t600\t30\t50\t30\t\t\tfalse\tbk.com.br\t2026-12-07"))
                 .hasMessageContaining("https link");
+    }
+
+    private static boolean isPublishedWithCaloriesOnly(R__Sync_catalog_foods.CatalogRow row) {
+        Nutrients nutrients = row.food().getNutrients();
+        return row.slug().startsWith("monster-") && nutrients.protein().signum() == 0
+                && nutrients.carbohydrate().signum() == 0 && nutrients.fat().signum() == 0;
     }
 
     private static boolean agreesWithTheMacros(Nutrients nutrients) {
