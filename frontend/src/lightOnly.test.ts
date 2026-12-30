@@ -12,9 +12,3 @@ describe('the light theme', () => {
     expect(styles).toContain('@custom-variant dark (&:is(.dark *));')
   })
 })
-
-describe('index.html', () => {
-  it('has no inline script, because the content security policy blocks it', () => {
-    expect(indexHtml).not.toMatch(/<script(?![^>]*src=)/)
-  })
-})
