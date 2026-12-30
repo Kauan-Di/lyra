@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -38,6 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -72,9 +73,13 @@ class IdentitySecurityTest {
 
     @Test
     void keepsNoSessionForWhoIsNotSignedIn() throws Exception {
-        MvcResult answer = mvc.perform(get("/api/me")).andExpect(status().isUnauthorized()).andReturn();
+        jdbc.sql("delete from spring_session").update();
 
-        assertThat(answer.getRequest().getSession(false)).isNull();
+        mvc.perform(get("/api/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(cookie().doesNotExist("SESSION"));
+
+        assertThat(jdbc.sql("select count(*) from spring_session").query(Integer.class).single()).isZero();
     }
 
     @Test
@@ -114,12 +119,10 @@ class IdentitySecurityTest {
 
     @Test
     void keepsAnErrorSentInTheAddressOnOneLogLine(CapturedOutput output) throws Exception {
-        MockHttpSession session = new MockHttpSession();
-        String googleAddress = mvc.perform(get("/oauth2/authorization/google").session(session))
-                .andReturn().getResponse().getRedirectedUrl();
-        String state = UriComponentsBuilder.fromUriString(googleAddress).build().getQueryParams().getFirst("state");
+        MockHttpServletResponse toGoogle = mvc.perform(get("/oauth2/authorization/google")).andReturn().getResponse();
+        String state = UriComponentsBuilder.fromUriString(toGoogle.getRedirectedUrl()).build().getQueryParams().getFirst("state");
 
-        mvc.perform(get("/login/oauth2/code/google").session(session)
+        mvc.perform(get("/login/oauth2/code/google").cookie(toGoogle.getCookie("SESSION"))
                         .param("state", URLDecoder.decode(state, StandardCharsets.UTF_8))
                         .param("error", "access_denied")
                         .param("error_description", "denied\nforged line"))
