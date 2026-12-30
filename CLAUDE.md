@@ -18,6 +18,7 @@ Read before working on a slice:
 | `docs/rfc/`, `docs/adr/` | RFCs and ADRs (MADR format, in Brazilian Portuguese) |
 | `docs/api/openapi.json` | HTTP contract; `OpenApiContractTest` fails when the API drifts from it |
 | `tools/taco/` | One-off converter from the TACO spreadsheet to the seed TSV |
+| `tools/splash/` | Generator of the iPhone launch screens and their links in `frontend/index.html` |
 | `.github/` | CI workflow and Dependabot |
 
 ## Commands
@@ -28,6 +29,7 @@ The machine's `JAVA_HOME` points to JDK 21; the backend needs 25.
 cd backend && JAVA_HOME="C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot" ./mvnw verify
 cd frontend && npm run lint && npm test && npm run build
 cd tools/taco && python -X utf8 -m unittest
+cd tools/splash && python -m unittest
 cd landing && npm run check && npm test && npm run build
 ```
 

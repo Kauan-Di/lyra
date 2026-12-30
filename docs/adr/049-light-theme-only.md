@@ -1,7 +1,7 @@
 # ADR-049: Só o tema claro
 
 - **Data**: 2026-12-30
-- **Status**: Proposta, altera a [ADR-020](020-weight-chart-with-evil-charts.md) (cores por tema) e a [ADR-038](038-security-hardening.md) (`theme.js`)
+- **Status**: Proposta, altera a [ADR-038](038-security-hardening.md) (`theme.js`)
 - **Decisores**: Kauan Di Nubila
 - **Tags**: frontend, design, PWA
 
