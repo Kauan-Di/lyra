@@ -39,6 +39,7 @@ Opção 1.
 - Quando o fabricante não publica a tabela num site que se consiga ler, vale a **foto do rótulo** da embalagem, que é a tabela oficial exigida pela Anvisa. A fonte é a foto, nunca um valor digitado por outra pessoa. Ela fica no Open Food Facts (quem tira a foto envia para a página do produto), e o link da foto é o `source_url` da linha. A foto tem de mostrar a tabela inteira e legível, no formato da RDC 429/2020 (com a coluna de 100 g ou 100 ml); tabela borrada, cortada ou no formato anterior não entra.
 - Os primeiros produtos embalados são **refrigerantes**: os da Coca-Cola Brasil pelas tabelas do site da marca (`coca-cola.tsv`) e os da Ambev pelas fotos dos rótulos (`ambev.tsv`), já que os sites da Ambev não deixam ler a tabela. A porção copiada é a da fonte (200 ml, 350 ml ou a coluna de 100 ml do rótulo); lata, garrafa e copo americano são medidas caseiras ([ADR-029](029-household-measures.md)) sobre essa porção.
 - Preparos genéricos sem marca (tilápia grelhada, macarrão cozido) **não** entram: não têm fonte oficial de marca. Continuam como alimento personalizado até uma fonte genérica maior (por exemplo, a TBCA) ser decidida em outra ADR.
+- **Exceção, Monster** (`monster.tsv`, 2026-12-30): o site da marca publica calorias, cafeína e açúcares, sem a tabela de macros. Entram as calorias por lata de 473 ml, com proteína, carboidrato e gordura em 0, e a conferência de calorias contra macros não vale para essas linhas. O carboidrato dos sabores com açúcar fica subestimado no diário até alguém trazer a foto do rótulo.
 
 ### Arquivos
 
