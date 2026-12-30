@@ -18,6 +18,7 @@ import { CalendarIcon, PlanIcon, ProfileIcon, SummaryIcon, WeightIcon } from './
 import { TODAY_HASH } from './diary/dayRoutes.ts'
 import { AccountMenu } from './session/AccountMenu.tsx'
 import type { User } from './session/sessionApi.ts'
+import type { ThemeChoice } from './theme.ts'
 import type { Tab } from './useHashTab.ts'
 
 type NavItem = { tab: Tab; label: string; icon: typeof PlanIcon | typeof Users }
@@ -143,6 +144,8 @@ type AppSidebarProps = {
   tab: Tab
   isProfessional: boolean
   user: User
+  theme: ThemeChoice
+  onThemeChange: (theme: ThemeChoice) => void
   signOut: () => Promise<void>
   deleteAccount: () => Promise<void>
 }
