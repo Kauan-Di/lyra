@@ -16,11 +16,18 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Base64;
+import java.util.List;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,9 +54,13 @@ class MeApiTest {
     @Autowired
     private JdbcClient jdbc;
 
+    @Autowired
+    private FindByIndexNameSessionRepository<? extends Session> sessions;
+
     @AfterEach
     void removeWhatTheTestCreated() {
         jdbc.sql("delete from app_user").update();
+        jdbc.sql("delete from spring_session").update();
     }
 
     @Test
@@ -97,13 +108,34 @@ class MeApiTest {
     @Test
     void deletesTheAccountAndEndsTheSession() throws Exception {
         User user = signIn.signIn(new SignInCommand(AuthProvider.GOOGLE, "sub-1", "ana@example.com", "Ana", null));
-        MockHttpSession session = new MockHttpSession();
+        Cookie phone = storedSession(sessions, user.getId());
 
-        mvc.perform(delete("/api/me").session(session).with(TestSessions.of(user.getId())))
+        mvc.perform(delete("/api/me").cookie(phone).with(TestSessions.withCsrfToken()))
                 .andExpect(status().isNoContent());
 
-        assertThat(session.isInvalid()).isTrue();
         assertThat(jdbc.sql("select count(*) from app_user").query(Integer.class).single()).isZero();
+        assertThat(jdbc.sql("select count(*) from spring_session").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void signingOutEndsTheStoredSession() throws Exception {
+        User user = signIn.signIn(new SignInCommand(AuthProvider.GOOGLE, "sub-1", "ana@example.com", "Ana", null));
+        Cookie phone = storedSession(sessions, user.getId());
+
+        mvc.perform(post("/api/logout").cookie(phone).with(TestSessions.withCsrfToken()))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/me").cookie(phone)).andExpect(status().isUnauthorized());
+        assertThat(jdbc.sql("select count(*) from spring_session").query(Integer.class).single()).isZero();
+    }
+
+    @Test
+    void keepsTheSignInThatIsStoredInTheDatabase() throws Exception {
+        User user = signIn.signIn(new SignInCommand(AuthProvider.GOOGLE, "sub-1", "ana@example.com", "Ana", null));
+
+        mvc.perform(get("/api/me").cookie(storedSession(sessions, user.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user.getId().toString()));
     }
 
     @Test
@@ -118,13 +150,11 @@ class MeApiTest {
 
     @Test
     void answersUnauthorizedAndEndsTheSessionWhenTheUserIsGone() throws Exception {
-        MockHttpSession session = new MockHttpSession();
-
-        mvc.perform(get("/api/me").session(session).with(sessionOf(UserId.random())))
+        mvc.perform(get("/api/me").cookie(storedSession(sessions, UserId.random())))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.title").value("Unauthorized"));
 
-        assertThat(session.isInvalid()).isTrue();
+        assertThat(jdbc.sql("select count(*) from spring_session").query(Integer.class).single()).isZero();
     }
 
     @Test
@@ -153,10 +183,22 @@ class MeApiTest {
                 .andExpect(status().isForbidden());
     }
 
+    private static <S extends Session> Cookie storedSession(FindByIndexNameSessionRepository<S> repository, UserId id) {
+        S session = repository.createSession();
+        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                new SecurityContextImpl(new OAuth2AuthenticationToken(userOf(id), List.of(), "google")));
+        repository.save(session);
+        return new Cookie("SESSION", Base64.getEncoder().encodeToString(session.getId().getBytes(StandardCharsets.UTF_8)));
+    }
+
     private static RequestPostProcessor sessionOf(UserId id) {
+        return oidcLogin().oidcUser(userOf(id));
+    }
+
+    private static SignedInOidcUser userOf(UserId id) {
         Instant now = Instant.now();
         OidcIdToken idToken = OidcIdToken.withTokenValue("id-token").subject("sub-1")
                 .issuedAt(now).expiresAt(now.plusSeconds(60)).build();
-        return oidcLogin().oidcUser(new SignedInOidcUser(id, idToken));
+        return new SignedInOidcUser(id, idToken);
     }
 }

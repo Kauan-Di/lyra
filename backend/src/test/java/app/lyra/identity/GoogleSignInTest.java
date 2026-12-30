@@ -2,6 +2,7 @@ package app.lyra.identity;
 
 import app.lyra.TestUsers;
 import app.lyra.TestcontainersConfiguration;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +12,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
@@ -56,20 +57,21 @@ class GoogleSignInTest {
 
     @Test
     void theSessionOnlyLastsThirtyDaysAfterTheSignIn() throws Exception {
-        MockHttpSession session = new MockHttpSession();
-        String googleAddress = mvc.perform(get("/oauth2/authorization/google").session(session))
-                .andReturn().getResponse().getRedirectedUrl();
+        MockHttpServletResponse toGoogle = mvc.perform(get("/oauth2/authorization/google")).andReturn().getResponse();
+        String googleAddress = toGoogle.getRedirectedUrl();
         MultiValueMap<String, String> sentToGoogle = UriComponentsBuilder.fromUriString(googleAddress).build().getQueryParams();
         google.nonceOfTheSignIn = decoded(sentToGoogle.getFirst("nonce"));
 
-        mvc.perform(get("/login/oauth2/code/google").session(session)
+        Cookie signedIn = mvc.perform(get("/login/oauth2/code/google").cookie(toGoogle.getCookie("SESSION"))
                         .param("code", "any-code")
                         .param("state", decoded(sentToGoogle.getFirst("state"))))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/app/"));
+                .andExpect(redirectedUrl("/app/"))
+                .andReturn().getResponse().getCookie("SESSION");
 
-        assertThat(session.getMaxInactiveInterval()).isEqualTo(Duration.ofDays(30).toSeconds());
-        mvc.perform(get("/api/me").session(session))
+        assertThat(jdbc.sql("select max_inactive_interval from spring_session where principal_name is not null")
+                .query(Integer.class).single()).isEqualTo((int) Duration.ofDays(30).toSeconds());
+        mvc.perform(get("/api/me").cookie(signedIn))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("ana@example.com"));
     }
