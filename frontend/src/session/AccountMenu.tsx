@@ -6,18 +6,23 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
+import { isThemeChoice, type ThemeChoice } from '../theme.ts'
 import { AccountErrors, DeleteAccountDialog } from './AccountShared.tsx'
-import { useAccountActions, type Actions } from './accountActions.ts'
+import { THEME_LABELS, useAccountActions, type Actions } from './accountActions.ts'
 import type { User } from './sessionApi.ts'
 import { UserAvatar } from './UserAvatar.tsx'
 import { NUTRITIONIST_PAGE, PROFESSIONAL_PAGE, profileHash } from './profileRoutes.ts'
 
 type Props = {
   user: User
+  theme: ThemeChoice
+  onThemeChange: (theme: ThemeChoice) => void
   signOut: () => Promise<void>
   deleteAccount: () => Promise<void>
 }
@@ -46,7 +51,7 @@ function AccountButton({ user, ...props }: ComponentProps<typeof SidebarMenuButt
   )
 }
 
-function AccountDropdown({ user, actions }: Props & { actions: Actions }) {
+function AccountDropdown({ user, theme, onThemeChange, actions }: Props & { actions: Actions }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -57,6 +62,15 @@ function AccountDropdown({ user, actions }: Props & { actions: Actions }) {
           <span className="truncate">{user.name}</span>
           <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Tema</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={theme} onValueChange={(value) => isThemeChoice(value) && onThemeChange(value)}>
+          {THEME_LABELS.map(({ value, label }) => (
+            <DropdownMenuRadioItem key={value} value={value} onSelect={(event) => event.preventDefault()}>
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a href={profileHash(NUTRITIONIST_PAGE)}>

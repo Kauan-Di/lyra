@@ -23,7 +23,7 @@ export type Marking = {
 const EATEN_BAR = 'transition-[background-color,box-shadow] duration-300 data-[eaten=true]:shadow-[inset_4px_0_0_var(--eaten-mark)]'
 
 const EATEN_CHECKBOX =
-  'data-checked:border-eaten-mark data-checked:bg-eaten-mark data-checked:text-eaten-mark-foreground'
+  'data-checked:border-eaten-mark data-checked:bg-eaten-mark data-checked:text-eaten-mark-foreground dark:data-checked:bg-eaten-mark'
 
 export function MealCard({ meal, onSelect, onAdd, marking }: Props) {
   const hasPlan = showsPlanDifference(meal.entries, meal.differenceFromPlan.kcal)

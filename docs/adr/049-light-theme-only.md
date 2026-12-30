@@ -1,7 +1,7 @@
 # ADR-049: Só o tema claro
 
 - **Data**: 2026-12-30
-- **Status**: Proposta, altera a [ADR-038](038-security-hardening.md) (`theme.js`)
+- **Status**: Substituída pela [ADR-050](050-theme-choice-restored.md)
 - **Decisores**: Kauan Di Nubila
 - **Tags**: frontend, design, PWA
 
