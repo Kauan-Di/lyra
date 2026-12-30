@@ -1,7 +1,7 @@
 # ADR-038: Limites e cabeçalhos de segurança
 
 - **Data**: 2026-12-23
-- **Status**: Proposta, altera a [ADR-015](015-hosting-on-oracle-always-free.md) (duração da sessão, conexão com o banco e comando de deploy)
+- **Status**: Proposta, altera a [ADR-015](015-hosting-on-oracle-always-free.md) (duração da sessão, conexão com o banco e comando de deploy), alterada pela [ADR-049](049-light-theme-only.md) (o `theme.js` deixa de existir)
 - **Decisores**: Kauan Di Nubila
 - **Tags**: segurança, deploy, sessão, api
 

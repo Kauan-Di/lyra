@@ -157,26 +157,6 @@ describe('the profile page', () => {
   })
 })
 
-describe('the theme', () => {
-  afterEach(() => {
-    localStorage.clear()
-    document.documentElement.classList.remove('dark')
-  })
-
-  it('switches to dark and remembers the choice', async () => {
-    render(<App />)
-    await openProfile()
-    fireEvent.click(screen.getByRole('button', { name: /^Aparência/ }))
-    const dark = await screen.findByRole('radio', { name: /^Escuro/ })
-
-    fireEvent.click(dark)
-
-    await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
-    expect(localStorage.getItem('lyra-theme')).toBe('dark')
-    expect(screen.getByRole('radio', { name: /^Escuro/ })).toBeChecked()
-  })
-})
-
 describe('changing tabs', () => {
   function goTo(hash: string) {
     act(() => {
@@ -207,11 +187,6 @@ describe('changing tabs', () => {
 })
 
 describe('the account menu on a desktop', () => {
-  afterEach(() => {
-    localStorage.clear()
-    document.documentElement.classList.remove('dark')
-  })
-
   async function openMenu() {
     setDesktop(true)
     render(<App />)
@@ -219,14 +194,11 @@ describe('the account menu on a desktop', () => {
     return screen.findByRole('menu')
   }
 
-  it('opens a menu instead of a panel and changes the theme', async () => {
+  it('opens a menu instead of a panel', async () => {
     const menu = await openMenu()
 
     expect(within(menu).getByText('ana@example.com')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Escuro' }))
-
-    await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
   })
 
   it('deletes the account only after the confirmation', async () => {
