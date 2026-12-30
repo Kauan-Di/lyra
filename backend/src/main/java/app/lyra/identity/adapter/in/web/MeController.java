@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,6 +30,7 @@ class MeController {
     private final GetCurrentUserUseCase getCurrentUser;
     private final ExportAccountUseCase exportAccountUseCase;
     private final DeleteAccountUseCase deleteAccountUseCase;
+    private final FindByIndexNameSessionRepository<? extends Session> sessions;
 
     @GetMapping
     MeResponse me(UserId userId) {
@@ -46,5 +49,6 @@ class MeController {
     void deleteAccount(UserId userId, Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         deleteAccountUseCase.delete(userId);
         new SecurityContextLogoutHandler().logout(request, response, authentication);
+        sessions.findByPrincipalName(userId.toString()).keySet().forEach(sessions::deleteById);
     }
 }
