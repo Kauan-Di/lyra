@@ -1,9 +1,12 @@
 ---
 import { Image } from 'astro:assets'
 import client from '../assets/app-client.webp'
+import { BEFORE_QUESTIONS, RIGHT_EDGE } from '../stringPlaces.ts'
+import Strings from './Strings.astro'
 ---
 
-<section id="nutricionista" class="part dark">
+<section id="nutricionista" class="part">
+  <Strings class="cross" from={RIGHT_EDGE} to={BEFORE_QUESTIONS} />
   <div class="copy">
     <h2>Seu nutricionista pode acompanhar.</h2>
     <div>
@@ -19,9 +22,9 @@ import client from '../assets/app-client.webp'
 </section>
 
 <style>
-  section {
-    background: var(--background);
-    color: var(--foreground);
+  .cross {
+    top: 0;
+    height: 100%;
   }
 
   .copy {
@@ -51,6 +54,7 @@ import client from '../assets/app-client.webp'
       grid-template-columns: 1.4fr 1fr;
       align-items: end;
       gap: 4rem;
+      padding-right: 14%;
     }
   }
 </style>
