@@ -10,7 +10,7 @@ class GenerateTest(unittest.TestCase):
         self.assertEqual(html, generate.with_links(html))
 
     def test_every_screen_has_its_image(self):
-        names = {generate.image_name(*screen) for screen in generate.SIZES}
+        names = {generate.image_name(*screen) for screen in generate.screens()}
 
         self.assertEqual(names, {image.name for image in generate.IMAGES.glob('*.png')})
 
