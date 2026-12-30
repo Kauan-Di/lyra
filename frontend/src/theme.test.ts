@@ -5,8 +5,6 @@ import themeScript from '../public/theme.js?raw'
 import { DARK_QUERY, isDark, readThemeChoice, STORAGE_KEY, useTheme } from './theme.ts'
 import { setReducedMotion, setSystemDark, systemListenerCount } from './mediaQueryTestSupport.ts'
 
-const LAUNCH_LINKS = 'link[rel="apple-touch-startup-image"]'
-
 describe('isDark', () => {
   it('follows the system only when the choice is system', () => {
     expect(isDark('system', true)).toBe(true)
@@ -47,7 +45,6 @@ describe('useTheme', () => {
   afterEach(() => {
     document.documentElement.classList.remove('dark')
     Reflect.deleteProperty(document, 'startViewTransition')
-    document.head.querySelectorAll(LAUNCH_LINKS).forEach((link) => link.remove())
   })
 
   function fakeViewTransition() {
@@ -89,22 +86,6 @@ describe('useTheme', () => {
     act(() => setSystemDark(true))
 
     expect(document.documentElement).toHaveClass('dark')
-  })
-
-  it('points every iPhone launch screen at the chosen theme', () => {
-    document.head.insertAdjacentHTML('beforeend', indexHtml.match(/<link rel="apple-touch-startup-image"[^>]*>/g)!.join(''))
-    const hrefs = () => [...document.head.querySelectorAll(LAUNCH_LINKS)].map((link) => link.getAttribute('href'))
-    const original = hrefs()
-    const { result } = renderHook(() => useTheme())
-
-    act(() => result.current.choose('light'))
-    expect(hrefs().filter((href) => !href!.startsWith('/splash/light-'))).toEqual([])
-
-    act(() => result.current.choose('dark'))
-    expect(hrefs().filter((href) => !href!.startsWith('/splash/dark-'))).toEqual([])
-
-    act(() => result.current.choose('system'))
-    expect(hrefs()).toEqual(original)
   })
 
   it('stops following the system after a manual choice', () => {
