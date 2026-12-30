@@ -21,12 +21,21 @@ export function isDark(choice: ThemeChoice, systemPrefersDark: boolean): boolean
   return choice === 'dark' || (choice === 'system' && systemPrefersDark)
 }
 
+function applyLaunchScreens(choice: ThemeChoice) {
+  document.querySelectorAll('link[rel="apple-touch-startup-image"]').forEach((link) => {
+    const systemTheme = link.getAttribute('media')?.includes(DARK_QUERY) ? 'dark' : 'light'
+    const theme = choice === 'system' ? systemTheme : choice
+    link.setAttribute('href', link.getAttribute('href')!.replace(/(light|dark)-/, `${theme}-`))
+  })
+}
+
 function applyTheme(choice: ThemeChoice) {
   const root = document.documentElement
   const dark = isDark(choice, window.matchMedia(DARK_QUERY).matches)
   root.classList.toggle('dark', dark)
   const background = getComputedStyle(root).getPropertyValue('--background').trim()
   document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', background))
+  applyLaunchScreens(choice)
 }
 
 function fade(change: () => void) {
