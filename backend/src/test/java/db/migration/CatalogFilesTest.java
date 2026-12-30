@@ -19,6 +19,7 @@ class CatalogFilesTest {
     private static final BigDecimal FOUR = new BigDecimal("4");
     private static final BigDecimal NINE = new BigDecimal("9");
     private static final BigDecimal MAX_KCAL_DIFFERENCE = new BigDecimal("0.20");
+    private static final BigDecimal MAX_KCAL_OF_A_MONSTER_CAN = new BigDecimal("250");
     private static final R__Sync_catalog_foods.CatalogFile TEST_FILE = new R__Sync_catalog_foods.CatalogFile("test.tsv", "bk-");
 
     @Test
@@ -39,7 +40,7 @@ class CatalogFilesTest {
     }
 
     @Test
-    void theCaloriesOfEveryRowAgreeWithItsMacros() {
+    void theCaloriesAgreeWithTheMacrosWhereTheSourcePublishesThem() {
         List<String> farFromTheMacros = R__Sync_catalog_foods.rows().stream()
                 .filter(row -> !isPublishedWithCaloriesOnly(row))
                 .filter(row -> !agreesWithTheMacros(row.food().getNutrients()))
@@ -82,8 +83,9 @@ class CatalogFilesTest {
 
     private static boolean isPublishedWithCaloriesOnly(R__Sync_catalog_foods.CatalogRow row) {
         Nutrients nutrients = row.food().getNutrients();
-        return row.slug().startsWith("monster-") && nutrients.protein().signum() == 0
-                && nutrients.carbohydrate().signum() == 0 && nutrients.fat().signum() == 0;
+        return row.slug().startsWith("monster-") && nutrients.kcal().compareTo(MAX_KCAL_OF_A_MONSTER_CAN) <= 0
+                && nutrients.protein().signum() == 0 && nutrients.carbohydrate().signum() == 0
+                && nutrients.fat().signum() == 0;
     }
 
     private static boolean agreesWithTheMacros(Nutrients nutrients) {
