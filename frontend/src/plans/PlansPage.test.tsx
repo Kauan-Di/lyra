@@ -401,6 +401,21 @@ describe('the plan editor', () => {
     expect(dinner).toMatchObject({ optionName: null, otherOptions: [] })
   })
 
+  it('closes the food search when another option is opened', async () => {
+    serve()
+    render(<PlansPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0])
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    openMeal(form, 'Almoço')
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar opção' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar alimento' }))
+    expect(within(form).getByRole('searchbox', { name: 'Buscar alimento' })).toBeInTheDocument()
+
+    fireEvent.click(within(form).getByRole('radio', { name: 'Opção 1' }))
+
+    expect(within(form).queryByRole('searchbox', { name: 'Buscar alimento' })).not.toBeInTheDocument()
+  })
+
   it('makes an option the default one and goes back to a plain meal when only one is left', async () => {
     serve()
     const answer = fetchMock.getMockImplementation()!
