@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
@@ -26,8 +27,9 @@ class ChangeEntryService implements ChangeEntryUseCase {
     @Override
     @Transactional
     public DiaryEntry change(UserId userId, UUID entryId, ChangeEntryCommand command) {
-        diaryEntryRepository.lockDay(userId, entryOf(userId, entryId).getDate());
-        DiaryEntry entry = entryOf(userId, entryId);
+        LocalDate date = diaryEntryRepository.findDateOf(userId, entryId).orElseThrow(() -> new DiaryEntryNotFoundException(entryId));
+        diaryEntryRepository.lockDay(userId, date);
+        DiaryEntry entry = diaryEntryRepository.findById(userId, entryId).orElseThrow(() -> new DiaryEntryNotFoundException(entryId));
         DiaryEntry changed = entry;
         if (command.foodId() != null) {
             Food food = findFood.findById(userId, command.foodId());
@@ -47,10 +49,6 @@ class ChangeEntryService implements ChangeEntryUseCase {
         }
         diaryEntryRepository.save(userId, changed);
         return changed;
-    }
-
-    private DiaryEntry entryOf(UserId userId, UUID entryId) {
-        return diaryEntryRepository.findById(userId, entryId).orElseThrow(() -> new DiaryEntryNotFoundException(entryId));
     }
 
     private Measure measureOf(UserId userId, DiaryEntry entry, Food food, Measure requested) {

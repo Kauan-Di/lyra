@@ -17,6 +17,8 @@ public interface DiaryEntryRepository {
 
     void addAll(UserId owner, List<DiaryEntry> entries);
 
+    Optional<LocalDate> findDateOf(UserId user, UUID id);
+
     Optional<DiaryEntry> findById(UserId user, UUID id);
 
     List<DiaryEntry> findByDate(UserId user, LocalDate date);

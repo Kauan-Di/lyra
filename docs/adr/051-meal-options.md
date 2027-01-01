@@ -56,7 +56,7 @@ O `PUT` troca o plano inteiro, então uma tela antiga, que não conhece o campo,
   - mantém as extras e as entradas de outras refeições;
   - escolher a opção que já está no dia não faz nada;
   - responde `404` sem plano ativo, sem essa opção no plano ou sem essa refeição no dia;
-  - roda numa transação, com o lock do dia que o preenchimento já usa. Alterar uma entrada (`PATCH`) passa a usar o mesmo lock: sem ele, marcar um alimento durante a troca poderia recriar a entrada que acabou de sair.
+  - roda numa transação, com o lock do dia que o preenchimento já usa. Alterar uma entrada (`PATCH`) e marcar a refeição inteira passam a usar o mesmo lock: sem ele, marcar durante a troca poderia recriar a entrada que acabou de sair ou perder a marcação.
 - A origem continua calculada como na ADR-011. Como o planejado passa a ser o da opção escolhida, os itens dela são `PLANNED`, e o resumo e a adesão contam a troca como plano seguido.
 
 ### Acompanhamento do nutricionista

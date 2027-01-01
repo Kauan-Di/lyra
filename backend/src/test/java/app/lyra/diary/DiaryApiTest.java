@@ -4,6 +4,7 @@ import app.lyra.Concurrently;
 import app.lyra.TestSessions;
 import app.lyra.TestcontainersConfiguration;
 import app.lyra.TestUsers;
+import app.lyra.diary.application.port.out.DiaryEntryRepository;
 import app.lyra.shared.domain.UserId;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -16,14 +17,25 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -49,6 +61,12 @@ class DiaryApiTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private DiaryEntryRepository diaryEntryRepository;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void signInAUser() {
@@ -550,5 +568,51 @@ class DiaryApiTest {
                   "otherOptions": [{"name": "Sem feijão", "items": [{"foodId": "%1$s", "quantity": {"amount": 150, "unit": "GRAM"}}]}]},
                  {"name": "Jantar", "items": [{"foodId": "%1$s", "quantity": {"amount": 90, "unit": "GRAM"}}]}]
                 """.formatted(rice, beans);
+    }
+
+    @Test
+    void changingAnEntryKeepsWhatWasSavedWhileItWaitedForTheDay() throws Exception {
+        createActivePlan(threeItems(createFood("Arroz de teste", 100), createFood("Frango de teste", 200)));
+        String entry = JsonPath.read(perform(post(DAY + "/plan")).andReturn().getResponse().getContentAsString(), "$.meals[0].entries[0].id");
+
+        int status = whileTheDayIsLocked(
+                () -> perform(patch("/api/diary/entries/" + entry).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\": {\"amount\": 70, \"unit\": \"GRAM\"}}")).andReturn().getResponse().getStatus(),
+                () -> jdbc.sql("update diary_entry set eaten = true where id = cast(:id as uuid)").param("id", entry).update());
+
+        assertThat(status).isEqualTo(200);
+        perform(get(DAY))
+                .andExpect(jsonPath("$.meals[0].entries[0].eaten").value(true))
+                .andExpect(jsonPath("$.meals[0].entries[0].quantity.amount").value(70));
+    }
+
+    @Test
+    void markingAMealWaitsForTheDay() throws Exception {
+        createActivePlan(threeItems(createFood("Arroz de teste", 100), createFood("Frango de teste", 200)));
+        perform(post(DAY + "/plan"));
+
+        int status = whileTheDayIsLocked(
+                () -> perform(post(DAY + "/meals/eaten").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mealName\": \"Almoço\", \"eaten\": true}")).andReturn().getResponse().getStatus(),
+                () -> {
+                });
+
+        assertThat(status).isEqualTo(200);
+    }
+
+    private int whileTheDayIsLocked(Callable<Integer> request, Runnable otherWrite) throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        TransactionStatus lock = transactionManager.getTransaction(new DefaultTransactionDefinition());
+        Future<Integer> status;
+        try {
+            diaryEntryRepository.lockDay(user, LocalDate.parse("2026-11-19"));
+            status = executor.submit(request);
+            assertThatThrownBy(() -> status.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            otherWrite.run();
+        } finally {
+            transactionManager.commit(lock);
+            executor.shutdown();
+        }
+        return status.get(5, TimeUnit.SECONDS);
     }
 }

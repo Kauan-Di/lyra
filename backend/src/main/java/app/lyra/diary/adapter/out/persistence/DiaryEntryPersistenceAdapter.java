@@ -57,6 +57,17 @@ class DiaryEntryPersistenceAdapter implements DiaryEntryRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<LocalDate> findDateOf(UserId user, UUID id) {
+        return entityManager
+                .createQuery("select e.entryDate from DiaryEntryJpaEntity e where e.id = :id and e.userId = :user", LocalDate.class)
+                .setParameter("id", id)
+                .setParameter("user", user.value())
+                .getResultStream()
+                .findFirst();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<DiaryEntry> findById(UserId user, UUID id) {
         return entityManager
                 .createQuery("select e from DiaryEntryJpaEntity e where e.id = :id and e.userId = :user", DiaryEntryJpaEntity.class)

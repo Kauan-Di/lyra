@@ -27,6 +27,7 @@ class MarkMealEatenService implements MarkMealEatenUseCase {
             throw new InvalidInputException("The meal name is required");
         }
         String name = mealName.trim();
+        diaryEntryRepository.lockDay(userId, date);
         if (diaryEntryRepository.markMealEaten(userId, date, name, eaten) == 0) {
             throw new MealNotFoundException(date, name);
         }

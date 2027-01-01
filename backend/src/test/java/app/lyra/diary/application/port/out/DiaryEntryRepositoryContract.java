@@ -69,6 +69,16 @@ public interface DiaryEntryRepositoryContract {
     }
 
     @Test
+    default void findsTheDateOfAnEntryOnlyForItsOwner() {
+        DiaryEntry entry = entry(DATE, "Almoço", "100", nutrients(null, null));
+        repository().save(owner(), entry);
+
+        assertThat(repository().findDateOf(owner(), entry.getId())).contains(DATE);
+        assertThat(repository().findDateOf(otherOwner(), entry.getId())).isEmpty();
+        assertThat(repository().findDateOf(owner(), UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
     default void findsNothingForAnUnknownId() {
         assertThat(repository().findById(owner(), UUID.randomUUID())).isEmpty();
     }
