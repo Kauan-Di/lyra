@@ -1,7 +1,7 @@
 # ADR-044: Acompanhamento do cliente
 
 - **Data**: 2026-12-28
-- **Status**: Proposta, complementa a [ADR-043](043-live-plan.md) e a [ADR-030](030-diary-summary.md)
+- **Status**: Proposta, complementa a [ADR-043](043-live-plan.md) e a [ADR-030](030-diary-summary.md); complementada pela [ADR-051](051-meal-options.md) (opção de refeição escolhida)
 - **Decisores**: Kauan Di Nubila
 - **Tags**: backend, frontend, privacidade, nutricionista
 

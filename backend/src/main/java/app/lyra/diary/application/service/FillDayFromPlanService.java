@@ -10,15 +10,12 @@ import app.lyra.food.application.port.in.FindFoodsByIdsUseCase;
 import app.lyra.food.domain.Food;
 import app.lyra.plan.application.port.in.GetActivePlanUseCase;
 import app.lyra.plan.domain.DietPlan;
-import app.lyra.plan.domain.PlannedItem;
-import app.lyra.plan.domain.PlannedMeal;
 import app.lyra.shared.domain.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,14 +41,9 @@ class FillDayFromPlanService implements FillDayFromPlanUseCase {
             return getDiaryDay.getDay(userId, date);
         }
         Map<UUID, Food> foods = findFoods.findByIds(userId, plan.foodIds());
-        List<DiaryEntry> entries = new ArrayList<>();
-        for (PlannedMeal meal : plan.getMeals()) {
-            for (PlannedItem item : meal.items()) {
-                Food food = foods.get(item.foodId());
-                int slot = entries.size();
-                entries.add(DiaryEntry.fromPlan(food, date, meal.name(), item.quantity(), item.measure(), slot, eaten));
-            }
-        }
+        List<DiaryEntry> entries = plan.defaultSlots().stream()
+                .map(slot -> PlanEntries.entryOf(slot, foods, date, eaten))
+                .toList();
         diaryEntryRepository.addAll(userId, entries);
         return getDiaryDay.getDay(userId, date);
     }

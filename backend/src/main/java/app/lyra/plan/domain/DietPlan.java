@@ -53,7 +53,7 @@ public class DietPlan {
             throw new InvalidInputException("Meal names must be different inside a plan");
         }
         requireAtMostMaxFoods(meals.stream()
-                .flatMap(meal -> meal.items().stream())
+                .flatMap(meal -> meal.itemsOfAllOptions().stream())
                 .mapToInt(item -> 1 + item.alternatives().size())
                 .sum());
         this.id = id;
@@ -79,6 +79,12 @@ public class DietPlan {
         return new DietPlan(id, newName, newTargets, newMeals, active, period, careLinkId);
     }
 
+    public void requireOptionsSent(boolean optionsSent) {
+        if (!optionsSent && meals.stream().anyMatch(PlannedMeal::hasOptions)) {
+            throw new InvalidInputException("This plan has meal options that this version of the app does not know. Update the app to change it");
+        }
+    }
+
     public DietPlan withItemReplaced(String mealName, UUID foodId, UUID newFoodId, Quantity quantity,
                                      Measure measure) {
         return withMeal(mealName, meal -> meal.withItemReplaced(foodId, newFoodId, quantity, measure));
@@ -93,8 +99,10 @@ public class DietPlan {
     }
 
     private DietPlan withMeal(String mealName, UnaryOperator<PlannedMeal> change) {
-        if (meals.stream().noneMatch(meal -> meal.name().equals(mealName))) {
-            throw new InvalidInputException("The plan has no meal named " + mealName);
+        PlannedMeal found = meals.stream().filter(meal -> meal.name().equals(mealName)).findFirst()
+                .orElseThrow(() -> new InvalidInputException("The plan has no meal named " + mealName));
+        if (found.hasOptions()) {
+            throw new InvalidInputException("The meal " + mealName + " has options, change it in the app");
         }
         return withContent(name, targets, meals.stream()
                 .map(meal -> meal.name().equals(mealName) ? change.apply(meal) : meal)
@@ -109,16 +117,46 @@ public class DietPlan {
         return period != null && period.covers(date);
     }
 
+    public List<PlannedSlot> defaultSlots() {
+        List<PlannedSlot> slots = new ArrayList<>();
+        for (PlannedMeal meal : meals) {
+            addSlots(slots, meal.name(), meal.optionName(), meal.items());
+        }
+        return slots;
+    }
+
+    public List<PlannedSlot> slots() {
+        List<PlannedSlot> slots = defaultSlots();
+        for (PlannedMeal meal : meals) {
+            for (MealOption option : meal.otherOptions()) {
+                addSlots(slots, meal.name(), option.name(), option.items());
+            }
+        }
+        return slots;
+    }
+
+    public List<PlannedSlot> slotsOf(String mealName, String optionName) {
+        return slots().stream()
+                .filter(slot -> slot.mealName().equals(mealName) && optionName.equals(slot.optionName()))
+                .toList();
+    }
+
+    private static void addSlots(List<PlannedSlot> slots, String mealName, String optionName, List<PlannedItem> items) {
+        for (PlannedItem item : items) {
+            slots.add(new PlannedSlot(slots.size(), mealName, optionName, item));
+        }
+    }
+
     public Set<UUID> foodIds() {
         return meals.stream()
-                .flatMap(meal -> meal.items().stream())
+                .flatMap(meal -> meal.itemsOfAllOptions().stream())
                 .flatMap(item -> Stream.concat(Stream.of(item.foodId()), item.alternatives().stream().map(PlannedAlternative::foodId)))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     public Set<PlannedAlternative> portions() {
         return meals.stream()
-                .flatMap(meal -> meal.items().stream())
+                .flatMap(meal -> meal.itemsOfAllOptions().stream())
                 .flatMap(item -> Stream.concat(Stream.of(item.ownPortion()), item.alternatives().stream()))
                 .collect(Collectors.toSet());
     }
@@ -126,7 +164,7 @@ public class DietPlan {
     public List<Measure> storedMeasuresOf(UUID foodId) {
         List<Measure> stored = new ArrayList<>();
         for (PlannedMeal meal : meals) {
-            for (PlannedItem item : meal.items()) {
+            for (PlannedItem item : meal.itemsOfAllOptions()) {
                 if (item.foodId().equals(foodId) && item.measure() != null) {
                     stored.add(item.measure());
                 }

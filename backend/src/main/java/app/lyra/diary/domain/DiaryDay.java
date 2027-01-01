@@ -4,6 +4,7 @@ import app.lyra.shared.domain.InvalidInputException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,10 +12,10 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 public record DiaryDay(LocalDate date, List<DiaryEntry> entries, Optional<Macros> targets, Map<Integer, PlanSlot> planSlots,
-                       Map<String, String> mealNotes) {
+                       List<PlanMeal> planMeals) {
 
     public DiaryDay {
-        if (date == null || entries == null || targets == null || planSlots == null || mealNotes == null) {
+        if (date == null || entries == null || targets == null || planSlots == null || planMeals == null) {
             throw new InvalidInputException("date and entries are required");
         }
         if (entries.stream().anyMatch(entry -> !entry.getDate().equals(date))) {
@@ -22,11 +23,11 @@ public record DiaryDay(LocalDate date, List<DiaryEntry> entries, Optional<Macros
         }
         entries = List.copyOf(entries);
         planSlots = Map.copyOf(planSlots);
-        mealNotes = Map.copyOf(mealNotes);
+        planMeals = List.copyOf(planMeals);
     }
 
     public DiaryDay(LocalDate date, List<DiaryEntry> entries, Optional<Macros> targets) {
-        this(date, entries, targets, Map.of(), Map.of());
+        this(date, entries, targets, Map.of(), List.of());
     }
 
     public DiaryDay(LocalDate date, List<DiaryEntry> entries) {
@@ -55,11 +56,38 @@ public record DiaryDay(LocalDate date, List<DiaryEntry> entries, Optional<Macros
 
     public List<Meal> meals() {
         Map<String, List<DiaryEntry>> byName = new LinkedHashMap<>();
-        for (DiaryEntry entry : entries) {
+        for (PlanMeal planMeal : planMeals) {
+            byName.put(planMeal.name(), new ArrayList<>());
+        }
+        for (DiaryEntry entry : plannedFirst()) {
             byName.computeIfAbsent(entry.getMealName(), name -> new ArrayList<>()).add(entry);
         }
-        return byName.entrySet().stream().map(meal -> new Meal(meal.getKey(), meal.getValue(), mealNotes.get(meal.getKey())))
+        return byName.entrySet().stream()
+                .filter(meal -> !meal.getValue().isEmpty())
+                .map(meal -> mealOf(meal.getKey(), meal.getValue()))
                 .toList();
+    }
+
+    private List<DiaryEntry> plannedFirst() {
+        return entries.stream().sorted(Comparator.comparing(entry -> entry.getPlanned().isEmpty())).toList();
+    }
+
+    private Meal mealOf(String name, List<DiaryEntry> mealEntries) {
+        return planMeals.stream()
+                .filter(planMeal -> planMeal.name().equals(name))
+                .findFirst()
+                .map(planMeal -> new Meal(name, mealEntries, planMeal.notes(), planMeal.options(), selectedOptionOf(planMeal)))
+                .orElseGet(() -> new Meal(name, mealEntries, null, List.of(), null));
+    }
+
+    private String selectedOptionOf(PlanMeal planMeal) {
+        return entries.stream()
+                .filter(entry -> entry.cameFromMeal(planMeal.name()))
+                .flatMap(entry -> entry.getPlanned().stream())
+                .map(Planned::optionName)
+                .filter(option -> option != null && planMeal.options().contains(option))
+                .findFirst()
+                .orElse(null);
     }
 
     public Macros total() {
@@ -95,7 +123,7 @@ public record DiaryDay(LocalDate date, List<DiaryEntry> entries, Optional<Macros
         return eaten == counted.size() ? DayStatus.COMPLETE : DayStatus.PARTIAL;
     }
 
-    public record Meal(String name, List<DiaryEntry> entries, String notes) {
+    public record Meal(String name, List<DiaryEntry> entries, String notes, List<String> options, String selectedOption) {
 
         public Meal {
             entries = List.copyOf(entries);

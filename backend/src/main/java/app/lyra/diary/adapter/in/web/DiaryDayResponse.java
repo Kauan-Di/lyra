@@ -32,14 +32,17 @@ record DiaryDayResponse(
             MacrosJson eatenTotal,
             MacrosJson plannedTotal,
             MacrosJson differenceFromPlan,
-            String notes) {
+            String notes,
+            List<String> options,
+            String selectedOption) {
 
         static MealResponse from(DiaryDay.Meal meal, DiaryDay day) {
             List<EntryResponse> entries = meal.entries().stream()
                     .map(entry -> EntryResponse.from(entry, day.alternativesOf(entry)))
                     .toList();
             return new MealResponse(meal.name(), entries, MacrosJson.from(meal.total()), MacrosJson.from(meal.eatenTotal()),
-                    MacrosJson.from(meal.plannedTotal()), MacrosJson.from(meal.differenceFromPlan()), meal.notes());
+                    MacrosJson.from(meal.plannedTotal()), MacrosJson.from(meal.differenceFromPlan()), meal.notes(),
+                    meal.options(), meal.selectedOption());
         }
     }
 }

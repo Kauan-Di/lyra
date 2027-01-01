@@ -38,7 +38,7 @@ class PlanTools {
     private final FindFoodsByIdsUseCase findFoods;
     private final CareAccessUseCase careAccess;
 
-    @McpTool(name = "get_active_plan", description = "The diet plan in use now: daily targets, meals, items and their alternatives. A plan managed by a nutritionist cannot be changed by the user",
+    @McpTool(name = "get_active_plan", description = "The diet plan in use now: daily targets, meals, items and their alternatives. When a meal has options the user eats only one of them: items is the default one and otherOptions has the rest. A plan managed by a nutritionist cannot be changed by the user",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, openWorldHint = false))
     PlanView activePlan() {
         return ToolCalls.answer(() -> view(getActivePlan.getActivePlan(settings.owner())
@@ -71,7 +71,12 @@ class PlanTools {
 
     private static MealView mealView(PlannedMeal meal, Map<UUID, Food> foods) {
         return new MealView(meal.name(), meal.time(), meal.notes(),
-                meal.items().stream().map(item -> itemView(item, foods)).toList());
+                itemViews(meal.items(), foods), meal.optionName(),
+                meal.otherOptions().stream().map(option -> new OptionView(option.name(), itemViews(option.items(), foods))).toList());
+    }
+
+    private static List<ItemView> itemViews(List<PlannedItem> items, Map<UUID, Food> foods) {
+        return items.stream().map(item -> itemView(item, foods)).toList();
     }
 
     private static ItemView itemView(PlannedItem item, Map<UUID, Food> foods) {
@@ -94,7 +99,11 @@ class PlanTools {
                     DailyTargets dailyTargets, List<MealView> meals) {
     }
 
-    record MealView(String name, LocalTime time, String notes, List<ItemView> items) {
+    record MealView(String name, LocalTime time, String notes, List<ItemView> items, String optionName,
+                    List<OptionView> otherOptions) {
+    }
+
+    record OptionView(String name, List<ItemView> items) {
     }
 
     record ItemView(UUID foodId, String food, Quantity quantity, Measure measure, Quantity nutrientsPer,

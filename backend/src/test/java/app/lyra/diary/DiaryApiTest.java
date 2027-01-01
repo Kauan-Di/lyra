@@ -4,6 +4,7 @@ import app.lyra.Concurrently;
 import app.lyra.TestSessions;
 import app.lyra.TestcontainersConfiguration;
 import app.lyra.TestUsers;
+import app.lyra.diary.application.port.out.DiaryEntryRepository;
 import app.lyra.shared.domain.UserId;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -16,14 +17,25 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -49,6 +61,12 @@ class DiaryApiTest {
 
     @Autowired
     private JdbcClient jdbc;
+
+    @Autowired
+    private DiaryEntryRepository diaryEntryRepository;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void signInAUser() {
@@ -349,12 +367,12 @@ class DiaryApiTest {
                 .andExpect(jsonPath("$.origin").value("ADJUSTED"));
 
         perform(get(DAY))
-                .andExpect(jsonPath("$.meals[0].name").value("Pós-treino"))
+                .andExpect(jsonPath("$.meals[1].name").value("Pós-treino"))
                 .andExpect(jsonPath("$.total.kcal").value(450))
                 .andExpect(jsonPath("$.plannedTotal.kcal").value(350))
                 .andExpect(jsonPath("$.differenceFromPlan.kcal").value(100))
-                .andExpect(jsonPath("$.meals[1].plannedTotal.kcal").value(200))
-                .andExpect(jsonPath("$.meals[1].differenceFromPlan.kcal").value(0));
+                .andExpect(jsonPath("$.meals[0].plannedTotal.kcal").value(200))
+                .andExpect(jsonPath("$.meals[0].differenceFromPlan.kcal").value(0));
 
         perform(delete("/api/diary/entries/" + lunchRice))
                 .andExpect(status().isBadRequest())
@@ -474,5 +492,127 @@ class DiaryApiTest {
         return """
                 {"foodId": "%s", "mealName": "%s", "quantity": {"amount": %s, "unit": "GRAM"}}
                 """.formatted(foodId, mealName, grams);
+    }
+
+    @Test
+    void choosingAnotherOptionReplacesTheMealAndKeepsItsPlace() throws Exception {
+        String rice = createFood("Arroz de teste", 100);
+        String beans = createFood("Feijão de teste", 200);
+        createActivePlan(lunchWithOptions(rice, beans));
+        perform(post(DAY + "/plan")).andExpect(jsonPath("$.meals[0].selectedOption").value("Com feijão"));
+        logEntry(beans, "Almoço", "10");
+
+        perform(chooseOption("Sem feijão")).andExpect(status().isOk());
+
+        perform(get(DAY))
+                .andExpect(jsonPath("$.meals[*].name").value(org.hamcrest.Matchers.contains("Almoço", "Jantar")))
+                .andExpect(jsonPath("$.meals[0].options.length()").value(2))
+                .andExpect(jsonPath("$.meals[0].selectedOption").value("Sem feijão"))
+                .andExpect(jsonPath("$.meals[0].entries.length()").value(2))
+                .andExpect(jsonPath("$.meals[0].entries[0].origin").value("PLANNED"))
+                .andExpect(jsonPath("$.meals[0].entries[0].quantity.amount").value(150))
+                .andExpect(jsonPath("$.meals[0].entries[1].origin").value("EXTRA"))
+                .andExpect(jsonPath("$.meals[1].options.length()").value(0));
+        assertThat(count("diary_entry")).isEqualTo(3);
+        perform(chooseOption("Com batata")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void twoChoicesAtTheSameTimeLeaveOnlyOneOption() throws Exception {
+        String rice = createFood("Arroz de teste", 100);
+        String beans = createFood("Feijão de teste", 200);
+        createActivePlan(lunchWithOptions(rice, beans));
+        perform(post(DAY + "/plan"));
+
+        for (int round = 0; round < 10; round++) {
+            List<Integer> statuses = Concurrently.run(List.of(
+                    () -> perform(chooseOption("Sem feijão")).andReturn().getResponse().getStatus(),
+                    () -> perform(chooseOption("Com feijão")).andReturn().getResponse().getStatus()));
+
+            assertThat(statuses).containsOnly(200);
+            assertThat(count("(select distinct planned_option_name from diary_entry where planned_meal_name = 'Almoço') as options"))
+                    .isEqualTo(1);
+        }
+    }
+
+    @Test
+    void markingAnEntryWhileItsOptionIsReplacedNeverBringsItBack() throws Exception {
+        String rice = createFood("Arroz de teste", 100);
+        String beans = createFood("Feijão de teste", 200);
+        createActivePlan(lunchWithOptions(rice, beans));
+        perform(post(DAY + "/plan"));
+
+        for (int round = 0; round < 10; round++) {
+            perform(chooseOption("Com feijão")).andExpect(status().isOk());
+            String entry = JsonPath.read(perform(get(DAY)).andReturn().getResponse().getContentAsString(), "$.meals[0].entries[0].id");
+
+            Concurrently.run(List.of(
+                    () -> perform(chooseOption("Sem feijão")).andReturn().getResponse().getStatus(),
+                    () -> perform(patch("/api/diary/entries/" + entry).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"eaten\": true}")).andReturn().getResponse().getStatus()));
+
+            assertThat(count("diary_entry where planned_meal_name = 'Almoço'")).isEqualTo(1);
+        }
+    }
+
+    private static MockHttpServletRequestBuilder chooseOption(String option) {
+        return post(DAY + "/meals/option").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"mealName\": \"Almoço\", \"optionName\": \"" + option + "\"}");
+    }
+
+    private static String lunchWithOptions(String rice, String beans) {
+        return """
+                [{"name": "Almoço", "optionName": "Com feijão",
+                  "items": [{"foodId": "%1$s", "quantity": {"amount": 100, "unit": "GRAM"}},
+                            {"foodId": "%2$s", "quantity": {"amount": 80, "unit": "GRAM"}}],
+                  "otherOptions": [{"name": "Sem feijão", "items": [{"foodId": "%1$s", "quantity": {"amount": 150, "unit": "GRAM"}}]}]},
+                 {"name": "Jantar", "items": [{"foodId": "%1$s", "quantity": {"amount": 90, "unit": "GRAM"}}]}]
+                """.formatted(rice, beans);
+    }
+
+    @Test
+    void changingAnEntryKeepsWhatWasSavedWhileItWaitedForTheDay() throws Exception {
+        createActivePlan(threeItems(createFood("Arroz de teste", 100), createFood("Frango de teste", 200)));
+        String entry = JsonPath.read(perform(post(DAY + "/plan")).andReturn().getResponse().getContentAsString(), "$.meals[0].entries[0].id");
+
+        int status = whileTheDayIsLocked(
+                () -> perform(patch("/api/diary/entries/" + entry).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\": {\"amount\": 70, \"unit\": \"GRAM\"}}")).andReturn().getResponse().getStatus(),
+                () -> jdbc.sql("update diary_entry set eaten = true where id = cast(:id as uuid)").param("id", entry).update());
+
+        assertThat(status).isEqualTo(200);
+        perform(get(DAY))
+                .andExpect(jsonPath("$.meals[0].entries[0].eaten").value(true))
+                .andExpect(jsonPath("$.meals[0].entries[0].quantity.amount").value(70));
+    }
+
+    @Test
+    void markingAMealWaitsForTheDay() throws Exception {
+        createActivePlan(threeItems(createFood("Arroz de teste", 100), createFood("Frango de teste", 200)));
+        perform(post(DAY + "/plan"));
+
+        int status = whileTheDayIsLocked(
+                () -> perform(post(DAY + "/meals/eaten").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mealName\": \"Almoço\", \"eaten\": true}")).andReturn().getResponse().getStatus(),
+                () -> {
+                });
+
+        assertThat(status).isEqualTo(200);
+    }
+
+    private int whileTheDayIsLocked(Callable<Integer> request, Runnable otherWrite) throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        TransactionStatus lock = transactionManager.getTransaction(new DefaultTransactionDefinition());
+        Future<Integer> status;
+        try {
+            diaryEntryRepository.lockDay(user, LocalDate.parse("2026-11-19"));
+            status = executor.submit(request);
+            assertThatThrownBy(() -> status.get(500, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+            otherWrite.run();
+        } finally {
+            transactionManager.commit(lock);
+            executor.shutdown();
+        }
+        return status.get(5, TimeUnit.SECONDS);
     }
 }

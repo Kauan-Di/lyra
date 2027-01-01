@@ -34,6 +34,11 @@ class PlannedMealJpaEntity {
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
     @JoinColumn(name = "meal_id", nullable = false)
-    @OrderBy("itemOrder")
+    @OrderBy("optionOrder, itemOrder")
     private List<PlannedItemJpaEntity> items = new ArrayList<>();
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @BatchSize(size = 50)
+    @JoinColumn(name = "meal_id", nullable = false)
+    @OrderBy("optionOrder")
+    private List<PlannedMealOptionJpaEntity> options = new ArrayList<>();
 }

@@ -15,7 +15,10 @@ export type FollowUp = {
   followedItems: number
   changedItems: number
   changes: DiaryEntry[]
+  chosenOptions: ChosenOption[]
 }
+
+export type ChosenOption = { date: string; mealName: string; optionName: string }
 
 export const COMPUTER_ONLY_PLAN = 'Para criar ou editar o plano, use o computador.'
 const CLOSED_INVITE = 'Este convite não existe, expirou ou já foi usado. Peça um novo ao seu nutricionista.'

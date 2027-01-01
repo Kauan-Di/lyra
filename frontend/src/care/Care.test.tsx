@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
 import { shiftDay, todayIso } from '../diary/dates.ts'
@@ -6,6 +6,7 @@ import { jsonResponse } from '../diary/testSupport.ts'
 import { cutting, summary } from '../plans/testSupport.ts'
 import { calls, fetchMock, USER } from '../session/testSupport.ts'
 import { setWide } from '../mediaQueryTestSupport.ts'
+import { clearResourceCache } from '../useAsyncResource.ts'
 import { restoreKeptInvite } from './pendingInvite.ts'
 
 const PAULA = { name: 'Paula Reis', crn: '123', crnRegion: 3 }
@@ -29,7 +30,7 @@ function serve({ professional = false, accept = 204, clientSince = '2026-12-01T1
     if (path.includes('/diary?from=')) {
       const zero = { kcal: 0, protein: 0, carbohydrate: 0, fat: 0 }
       const summary = { loggedDays: 0, plannedDays: 0, eatenAverage: zero, plannedAverage: zero, days: [] }
-      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 0, followedItems: 0, changedItems: 0, changes: [] })
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 0, followedItems: 0, changedItems: 0, changes: [], chosenOptions: [] })
     }
     if (path === '/api/care/nutritionist') return jsonResponse({ nutritionist })
     if (path.startsWith('/api/care/links/')) {
@@ -406,6 +407,7 @@ describe('the follow-up of a client', () => {
           followedItems: plannedItems === 0 ? 0 : 6,
           changedItems: plannedItems === 0 ? 0 : 1,
           changes: plannedItems === 0 ? [] : [entry],
+          chosenOptions: [],
         })
       }
       if (path === '/api/care/clients/client-1/weights') {
@@ -469,7 +471,7 @@ describe('the follow-up of a client', () => {
       if (!String(url).includes('/diary?from=')) return answer(url, init)
       const changes = Array.from({ length: 7 }, (_, index) => ({ ...entry, id: `e${index}`, foodName: `Comida ${index}` }))
       const summary = { loggedDays: 3, plannedDays: 3, eatenAverage: macros, plannedAverage: macros, days: [] }
-      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 8, followedItems: 6, changedItems: 1, changes })
+      return jsonResponse({ since: '2026-12-01', summary, plannedItems: 8, followedItems: 6, changedItems: 1, changes, chosenOptions: [] })
     })
     openAt('#consultorio/client-1')
 
@@ -479,6 +481,31 @@ describe('the follow-up of a client', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver todos (7)' }))
 
     expect(within(list).getAllByRole('button')).toHaveLength(7)
+  })
+
+  it('shows the meal options that were eaten, and nothing when there were none', async () => {
+    serveWeek()
+    openAt('#consultorio/client-1')
+    await screen.findByText('75%')
+    expect(screen.queryByText('Opções escolhidas')).not.toBeInTheDocument()
+    cleanup()
+    clearResourceCache()
+
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (url, init) => {
+      const response = await answer(url, init)
+      if (!String(url).includes('/diary?from=')) return response
+      const chosenOptions = [
+        { date: '2026-12-08', mealName: 'Almoço', optionName: 'Sem feijão' },
+        { date: '2026-12-07', mealName: 'Almoço', optionName: 'Com feijão' },
+        { date: '2026-12-09', mealName: 'Almoço', optionName: 'Com feijão' },
+      ]
+      return jsonResponse({ ...(await response.json()), chosenOptions })
+    })
+    openAt('#consultorio/client-1')
+
+    const list = await screen.findByRole('list', { name: 'Opções escolhidas' })
+    expect(within(list).getAllByRole('button').map((row) => row.textContent)).toEqual(['Com feijãoAlmoço2x', 'Sem feijãoAlmoço1x'])
   })
 
   it('opens a deviation to show each day', async () => {

@@ -42,6 +42,11 @@ class InMemoryDiaryEntryRepository implements DiaryEntryRepository {
     }
 
     @Override
+    public Optional<LocalDate> findDateOf(UserId user, UUID id) {
+        return findById(user, id).map(DiaryEntry::getDate);
+    }
+
+    @Override
     public Optional<DiaryEntry> findById(UserId user, UUID id) {
         return Optional.ofNullable(entries.get(id)).filter(stored -> stored.owner().equals(user)).map(Stored::entry);
     }

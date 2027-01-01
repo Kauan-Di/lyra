@@ -103,4 +103,28 @@ class FollowUpTest {
         assertThat(followUp.plannedItems()).isEqualTo(1);
         assertThat(followUp.summary().days()).containsExactly(yesterday, today);
     }
+
+    @Test
+    void tellsTheOptionEatenInEachMealOfEachDay() {
+        LocalDate second = FIRST.plusDays(1);
+        DiaryDay withBeans = new DiaryDay(FIRST, List.of(ofOption(FIRST, "Com feijão", true), ofOption(FIRST, "Com feijão", true),
+                planned(FIRST, 5, true)));
+        DiaryDay withoutBeans = new DiaryDay(second, List.of(ofOption(second, "Sem feijão", false),
+                ofOption(second, "Sem feijão", true).withFood(POTATO, grams("80"), null).withMealName("Jantar")));
+
+        assertThat(FollowUp.of(FIRST, LATER, week(withBeans, withoutBeans)).chosenOptions()).containsExactly(
+                new ChosenOption(FIRST, "Almoço", "Com feijão"), new ChosenOption(second, "Almoço", "Sem feijão"));
+    }
+
+    @Test
+    void anOptionWithNothingEatenWasNotChosen() {
+        DiaryDay day = new DiaryDay(FIRST, List.of(ofOption(FIRST, "Com feijão", false),
+                ofOption(FIRST, "Com feijão", true).withQuantity(grams("0"), null)));
+
+        assertThat(FollowUp.of(FIRST, LATER, week(day)).chosenOptions()).isEmpty();
+    }
+
+    private static DiaryEntry ofOption(LocalDate date, String option, boolean eaten) {
+        return DiaryEntry.fromPlan(RICE, date, "Almoço", option, grams("100"), null, 0, eaten);
+    }
 }

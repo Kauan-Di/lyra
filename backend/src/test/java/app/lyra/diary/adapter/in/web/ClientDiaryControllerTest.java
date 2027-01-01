@@ -1,5 +1,12 @@
 package app.lyra.diary.adapter.in.web;
 
+import java.math.BigDecimal;
+import app.lyra.food.domain.Quantity;
+import app.lyra.food.domain.Nutrients;
+import app.lyra.food.domain.MeasurementUnit;
+import app.lyra.food.domain.Food;
+import app.lyra.diary.domain.DiaryEntry;
+import app.lyra.diary.domain.DiaryDay;
 import app.lyra.SignedInControllerTest;
 import app.lyra.diary.application.port.in.FollowAllClientsUseCase;
 import app.lyra.diary.application.port.in.FollowAllClientsUseCase.ClientFollowUp;
@@ -64,7 +71,7 @@ class ClientDiaryControllerTest extends SignedInControllerTest {
     void answersTheWeekOfTheClientToTheSignedInNutritionist() throws Exception {
         mvc.perform(get("/api/care/clients/" + UUID.randomUUID() + "/diary?from=2026-12-07&to=2026-12-13"))
                 .andExpect(content().json("""
-                        {"since": "2026-12-07", "plannedItems": 0, "followedItems": 0, "changedItems": 0, "changes": [],
+                        {"since": "2026-12-07", "plannedItems": 0, "followedItems": 0, "changedItems": 0, "changes": [], "chosenOptions": [],
                          "summary": {"from": "2026-12-07", "to": "2026-12-13", "loggedDays": 0}}
                         """));
 
@@ -80,5 +87,16 @@ class ClientDiaryControllerTest extends SignedInControllerTest {
                         """.formatted(CLIENT, NEW_CLIENT), JsonCompareMode.STRICT));
 
         assertThat(CALLERS).containsExactly(SIGNED_IN);
+    }
+
+    @Test
+    void theWeekTellsTheOptionEatenOnEachDay() {
+        Quantity portion = new Quantity(BigDecimal.ONE, MeasurementUnit.PORTION);
+        Food rice = Food.custom("Arroz", portion, new Nutrients(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, null, null));
+        DiaryEntry eaten = DiaryEntry.fromPlan(rice, DATE, "Almoço", "Sem feijão", portion, null, 0, true);
+        DiarySummary week = new DiarySummary(DATE, DATE, List.of(new DiaryDay(DATE, List.of(eaten))));
+
+        assertThat(FollowUpResponse.from(new FollowUp(DATE, DATE, week)).chosenOptions())
+                .containsExactly(new FollowUpResponse.ChosenOptionResponse(DATE, "Almoço", "Sem feijão"));
     }
 }

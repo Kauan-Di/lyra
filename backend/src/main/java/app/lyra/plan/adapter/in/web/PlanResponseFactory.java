@@ -45,8 +45,16 @@ class PlanResponseFactory {
         return new PlanResponse.PlanMealResponse(
                 meal.name(),
                 meal.time(),
-                meal.items().stream().map(item -> itemOf(item, foods)).toList(),
-                meal.notes());
+                itemsOf(meal.items(), foods),
+                meal.notes(),
+                meal.optionName(),
+                meal.otherOptions().stream()
+                        .map(option -> new PlanResponse.PlanOptionResponse(option.name(), itemsOf(option.items(), foods)))
+                        .toList());
+    }
+
+    private List<PlanResponse.PlanItemResponse> itemsOf(List<PlannedItem> items, Map<UUID, Food> foods) {
+        return items.stream().map(item -> itemOf(item, foods)).toList();
     }
 
     private PlanResponse.PlanItemResponse itemOf(PlannedItem item, Map<UUID, Food> foods) {

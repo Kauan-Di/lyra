@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -25,12 +26,12 @@ class DietPlanItemChangeTest {
 
     private final DietPlan plan = DietPlan.create("Cutting",
             new DailyTargets(BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
-            List.of(new PlannedMeal("Almoço", null, List.of(
+            List.of(plannedMeal("Almoço", null, List.of(
                             new PlannedItem(CHICKEN, grams("150"), FILLET, List.of(
                                     new PlannedAlternative(BEEF, grams("110"), STEAK),
                                     new PlannedAlternative(FISH, grams("180")))),
                             new PlannedItem(RICE, grams("300"))), "sem sal"),
-                    new PlannedMeal("Jantar", null, List.of(new PlannedItem(RICE, grams("250"))), null)));
+                    plannedMeal("Jantar", null, List.of(new PlannedItem(RICE, grams("250"))), null)));
 
     @Test
     void anAlternativeAndTheItemTradePlacesKeepingTheirMeasures() {
@@ -86,7 +87,7 @@ class DietPlanItemChangeTest {
 
     @Test
     void anItemRepeatedByTheAppCannotBeToldApart() {
-        DietPlan repeated = plan.withContent("Cutting", plan.getTargets(), List.of(new PlannedMeal("Lanche", null,
+        DietPlan repeated = plan.withContent("Cutting", plan.getTargets(), List.of(plannedMeal("Lanche", null,
                 List.of(new PlannedItem(RICE, grams("1")), new PlannedItem(RICE, grams("2"))), null)));
 
         assertThatThrownBy(() -> repeated.withItemRemoved("Lanche", RICE))

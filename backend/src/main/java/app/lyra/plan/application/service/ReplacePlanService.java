@@ -25,10 +25,11 @@ class ReplacePlanService implements ReplacePlanUseCase {
     @Override
     @Transactional
     public DietPlan replace(UserId userId, UUID id, String name, DailyTargets targets, List<PlannedMeal> meals,
-                            PlanPeriod period) {
+                            PlanPeriod period, boolean optionsSent) {
         planRepository.lockPlanChanges(userId);
         DietPlan plan = planRepository.findById(userId, id).orElseThrow(() -> new PlanNotFoundException(id));
         writer.requireNotManaged(userId, plan);
+        plan.requireOptionsSent(optionsSent);
         return writer.write(userId, plan.withContent(name, targets, meals).withPeriod(period), plan::storedMeasuresOf);
     }
 }

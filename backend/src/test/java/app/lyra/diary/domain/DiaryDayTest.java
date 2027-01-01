@@ -28,7 +28,7 @@ class DiaryDayTest {
     void offersTheAlternativesOfThePlanSlotOfAnEntry() {
         DiaryEntry rice = DiaryEntry.fromPlan(RICE, DATE, "Almoço", grams("150"), 3, false);
         Alternative beans = Alternative.of(BEANS, grams("200"), null);
-        DiaryDay day = new DiaryDay(DATE, List.of(rice), Optional.empty(), Map.of(3, new PlanSlot(RICE.getId(), List.of(beans))), Map.of());
+        DiaryDay day = new DiaryDay(DATE, List.of(rice), Optional.empty(), Map.of(3, new PlanSlot(RICE.getId(), List.of(beans))), List.of());
 
         assertThat(day.alternativesOf(rice)).containsExactly(beans);
         assertThat(beans.macros().kcal()).isEqualByComparingTo("152");
@@ -40,7 +40,7 @@ class DiaryDayTest {
         DiaryEntry otherSlot = DiaryEntry.fromPlan(RICE, DATE, "Almoço", grams("150"), 1, false);
         DiaryEntry otherFood = DiaryEntry.fromPlan(BEANS, DATE, "Almoço", grams("150"), 3, false);
         PlanSlot slot = new PlanSlot(RICE.getId(), List.of(Alternative.of(BEANS, grams("200"), null)));
-        DiaryDay day = new DiaryDay(DATE, List.of(extra, otherSlot, otherFood), Optional.empty(), Map.of(3, slot), Map.of());
+        DiaryDay day = new DiaryDay(DATE, List.of(extra, otherSlot, otherFood), Optional.empty(), Map.of(3, slot), List.of());
 
         assertThat(day.alternativesOf(extra)).isEmpty();
         assertThat(day.alternativesOf(otherSlot)).isEmpty();
@@ -49,7 +49,7 @@ class DiaryDayTest {
 
     @Test
     void requiresThePlanSlots() {
-        assertThatThrownBy(() -> new DiaryDay(DATE, List.of(), Optional.empty(), null, Map.of())).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> new DiaryDay(DATE, List.of(), Optional.empty(), null, List.of())).isInstanceOf(InvalidInputException.class);
     }
 
     @Test
@@ -245,5 +245,57 @@ class DiaryDayTest {
 
     private static Quantity grams(String amount) {
         return new Quantity(new BigDecimal(amount), MeasurementUnit.GRAM);
+    }
+
+    @Test
+    void mealsFollowThePlanAndTheOthersComeAfter() {
+        DiaryEntry supper = DiaryEntry.log(RICE, DATE, "Ceia", grams("10"));
+        DiaryEntry dinner = DiaryEntry.fromPlan(RICE, DATE, "Jantar", grams("100"), 1, false);
+        DiaryEntry lunch = DiaryEntry.fromPlan(RICE, DATE, "Almoço", grams("100"), 0, false);
+
+        DiaryDay day = dayOfPlan(List.of(supper, dinner, lunch), new PlanMeal("Café da manhã", null, List.of()),
+                new PlanMeal("Almoço", "Devagar", List.of()), new PlanMeal("Jantar", null, List.of()));
+
+        assertThat(day.meals()).extracting(Meal::name).containsExactly("Almoço", "Jantar", "Ceia");
+        assertThat(day.meals()).extracting(Meal::notes).containsExactly("Devagar", null, null);
+    }
+
+    @Test
+    void whatCameFromThePlanStaysBeforeTheExtras() {
+        DiaryEntry extra = DiaryEntry.log(BEANS, DATE, "Almoço", grams("10"));
+        DiaryEntry planned = DiaryEntry.fromPlan(RICE, DATE, "Almoço", grams("100"), 0, false);
+
+        assertThat(new DiaryDay(DATE, List.of(extra, planned)).meals().getFirst().entries()).containsExactly(planned, extra);
+    }
+
+    @Test
+    void aMealTellsItsOptionsAndTheOneOnTheDay() {
+        PlanMeal lunch = new PlanMeal("Almoço", null, List.of("Com feijão", "Sem feijão"));
+        DiaryEntry chosen = ofOption("Sem feijão");
+        DiaryEntry extra = DiaryEntry.log(BEANS, DATE, "Almoço", grams("10"));
+
+        Meal meal = dayOfPlan(List.of(extra, chosen), lunch).meals().getFirst();
+
+        assertThat(meal.options()).containsExactly("Com feijão", "Sem feijão");
+        assertThat(meal.selectedOption()).isEqualTo("Sem feijão");
+        assertThat(dayOfPlan(List.of(extra, chosen.withMealName("Jantar")), lunch).meals().getFirst().selectedOption())
+                .isEqualTo("Sem feijão");
+    }
+
+    @Test
+    void noOptionIsSelectedWhenTheDayCameBeforeItOrItWasRenamed() {
+        PlanMeal lunch = new PlanMeal("Almoço", null, List.of("Com feijão", "Sem feijão"));
+
+        for (String option : new String[]{null, "Nome antigo"}) {
+            assertThat(dayOfPlan(List.of(ofOption(option)), lunch).meals().getFirst().selectedOption()).isNull();
+        }
+    }
+
+    private static DiaryEntry ofOption(String option) {
+        return DiaryEntry.fromPlan(RICE, DATE, "Almoço", option, grams("100"), null, 0, false);
+    }
+
+    private static DiaryDay dayOfPlan(List<DiaryEntry> entries, PlanMeal... meals) {
+        return new DiaryDay(DATE, entries, Optional.empty(), Map.of(), List.of(meals));
     }
 }

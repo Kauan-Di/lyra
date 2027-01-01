@@ -8,7 +8,11 @@ import java.util.UUID;
 record PlanResponse(UUID id, String name, boolean active, LocalDate startsOn, LocalDate endsOn, TargetsJson targets,
                     List<PlanMealResponse> meals, boolean managed) {
 
-    record PlanMealResponse(String name, LocalTime time, List<PlanItemResponse> items, String notes) {
+    record PlanMealResponse(String name, LocalTime time, List<PlanItemResponse> items, String notes, String optionName,
+                            List<PlanOptionResponse> otherOptions) {
+    }
+
+    record PlanOptionResponse(String name, List<PlanItemResponse> items) {
     }
 
     record PlanItemResponse(UUID foodId, String foodName, QuantityJson quantity, MeasureJson measure,

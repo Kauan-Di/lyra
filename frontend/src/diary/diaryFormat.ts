@@ -1,5 +1,5 @@
 import { formatQuantity } from '../foods/formatNutrients.ts'
-import type { DiaryEntry, Macros } from './diaryApi.ts'
+import type { DiaryDay, DiaryEntry, Macros } from './diaryApi.ts'
 
 export function planNote(entry: DiaryEntry): string | null {
   const { planned } = entry
@@ -42,4 +42,11 @@ export function markState(entries: DiaryEntry[]): boolean | 'indeterminate' | nu
   const eatenCount = markable.filter((entry) => entry.eaten).length
   if (eatenCount === markable.length) return true
   return eatenCount === 0 ? false : 'indeterminate'
+}
+
+export function losesChangesOnSwitch(day: DiaryDay, mealName: string): boolean {
+  return day.meals
+    .flatMap((meal) => meal.entries)
+    .filter((entry) => entry.planned?.mealName === mealName)
+    .some((entry) => entry.eaten || entry.origin !== 'PLANNED' || entry.mealName !== mealName)
 }

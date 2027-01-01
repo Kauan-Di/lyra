@@ -85,6 +85,23 @@ describe('the mock diary', () => {
   })
 })
 
+describe('the mock meal options', () => {
+  it('opens with the default option, switches it in place and keeps the extras', async () => {
+    const mockFetch = createMockFetch({ ...emptyState, entries: [] })
+    const choose = (optionName: string) =>
+      mockFetch('/api/diary/2026-11-30/meals/option', { method: 'POST', body: JSON.stringify({ mealName: 'Almoço', optionName }) })
+    const filled = await (await mockFetch('/api/diary/2026-11-30/plan', { method: 'POST' })).json()
+    expect(filled.meals[1]).toMatchObject({ options: ['Com feijão', 'Sem feijão'], selectedOption: 'Com feijão' })
+    await mockFetch('/api/diary/2026-11-30/entries', { method: 'POST', body: JSON.stringify({ foodId: 'egg', mealName: 'Almoço', quantity: { amount: 50, unit: 'GRAM' } }) })
+
+    const day = await (await choose('Sem feijão')).json()
+
+    expect(day.meals[1]).toMatchObject({ name: 'Almoço', selectedOption: 'Sem feijão' })
+    expect(day.meals[1].entries.map((entry: { foodId: string }) => entry.foodId)).toEqual(['rice', 'chicken', 'salad', 'egg'])
+    expect((await choose('Com batata')).status).toBe(404)
+  })
+})
+
 describe('the mock foods', () => {
   it('searches without accents and logs a quick entry that the next search finds', async () => {
     const mockFetch = createMockFetch({ ...emptyState, foods: [...MOCK_FOODS], entries: [] })
@@ -137,6 +154,8 @@ describe('the mock plans', () => {
     expect(plan.active).toBe(false)
     expect(plan.meals[1].items[0].foodId).toBe('rice')
     expect(plan.meals[1].items[0].alternatives.map((alternative: { foodId: string }) => alternative.foodId)).toEqual(['potato', 'pasta'])
+
+    expect(plan.meals[1].otherOptions[0].items[0].quantity.amount).toBe(200)
 
     const unknown = { ...file, meals: [{ name: 'Lanche', time: null, items: [{ food: { name: 'Whey' }, quantity: { amount: 30, unit: 'GRAM' } }] }] }
     expect((await mockFetch('/api/plans/import', { method: 'POST', body: JSON.stringify(unknown) })).status).toBe(400)

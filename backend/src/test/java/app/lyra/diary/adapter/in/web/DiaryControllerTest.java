@@ -1,5 +1,9 @@
 package app.lyra.diary.adapter.in.web;
 
+import java.util.Map;
+import app.lyra.diary.domain.PlanMeal;
+import app.lyra.diary.domain.MealOptionNotFoundException;
+import app.lyra.diary.application.port.in.ChooseMealOptionUseCase;
 import app.lyra.SignedInControllerTest;
 import app.lyra.diary.application.port.in.ChangeEntryUseCase;
 import app.lyra.diary.application.port.in.ChangeEntryUseCase.ChangeEntryCommand;
@@ -169,6 +173,19 @@ class DiaryControllerTest extends SignedInControllerTest {
         }
 
         @Bean
+        ChooseMealOptionUseCase chooseMealOption() {
+            return (userId, date, mealName, optionName) -> {
+                CALLERS.add(userId);
+                if (optionName.equals("Com batata")) {
+                    throw new MealOptionNotFoundException(mealName, optionName);
+                }
+                DiaryEntry rice = DiaryEntry.fromPlan(RICE, date, mealName, optionName, grams("150"), null, 0, false);
+                return new DiaryDay(date, List.of(rice), Optional.empty(), Map.of(),
+                        List.of(new PlanMeal(mealName, null, List.of("Com feijão", "Sem feijão"))));
+            };
+        }
+
+        @Bean
         ListDiaryDaysUseCase listDiaryDays() {
             return (userId, from, to) -> {
                 CALLERS.add(userId);
@@ -216,10 +233,12 @@ class DiaryControllerTest extends SignedInControllerTest {
         mvc.perform(delete("/api/diary/entries/" + LUNCH_ID));
         mvc.perform(post("/api/diary/2026-11-25/meals/eaten").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"mealName\": \"Almoço\", \"eaten\": true}"));
+        mvc.perform(post("/api/diary/2026-11-25/meals/option").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"mealName\": \"Almoço\", \"optionName\": \"Sem feijão\"}"));
         mvc.perform(get("/api/diary/days?from=2026-11-01&to=2026-11-30"));
         mvc.perform(get("/api/diary/summary?from=2026-11-01&to=2026-11-30"));
 
-        assertThat(CALLERS).hasSize(9).containsOnly(SIGNED_IN);
+        assertThat(CALLERS).hasSize(10).containsOnly(SIGNED_IN);
     }
 
     @Test
@@ -693,5 +712,24 @@ class DiaryControllerTest extends SignedInControllerTest {
     private static DiaryEntry entry(UUID id, String mealName, String grams) {
         return new DiaryEntry(id, DATE, mealName, RICE_ID, RICE.getName(), RICE.getReferenceAmount(),
                 RICE.getNutrients(), new Quantity(new BigDecimal(grams), MeasurementUnit.GRAM));
+    }
+
+    @Test
+    void choosingAnOptionReturnsTheDayWithItSelected() throws Exception {
+        mvc.perform(post("/api/diary/2026-11-25/meals/option").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mealName\": \"Almoço\", \"optionName\": \"Sem feijão\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.meals[0].options[0]").value("Com feijão"))
+                .andExpect(jsonPath("$.meals[0].options[1]").value("Sem feijão"))
+                .andExpect(jsonPath("$.meals[0].selectedOption").value("Sem feijão"))
+                .andExpect(jsonPath("$.meals[0].entries[0].planned.mealName").value("Almoço"));
+    }
+
+    @Test
+    void choosingAnOptionThatThePlanDoesNotHaveIsNotFound() throws Exception {
+        mvc.perform(post("/api/diary/2026-11-25/meals/option").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mealName\": \"Almoço\", \"optionName\": \"Com batata\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("The active plan has no option named Com batata in the meal Almoço"));
     }
 }

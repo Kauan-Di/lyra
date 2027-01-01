@@ -116,6 +116,39 @@ class PlanApiTest {
     }
 
     @Test
+    void theOptionsOfAMealAreKeptUntilTheyAreRemovedOnPurpose() throws Exception {
+        List<String> foods = tacoFoodIds();
+        String lunch = """
+                {"name": "Almoço", "optionName": "Com feijão", "items": [%s, %s],
+                 "otherOptions": [{"name": "Sem feijão", "items": [%s]}]}
+                """.formatted(item(foods.get(0), "100"), item(foods.get(1), "80"), item(foods.get(0), "150"));
+        String id = createPlan(plan("Cutting", lunch));
+
+        String fromAnOldApp = plan("Cutting", meal("Almoço", null, item(foods.get(0), "100")));
+        perform(put("/api/plans/" + id).contentType(MediaType.APPLICATION_JSON).content(fromAnOldApp))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("Update the app")));
+        perform(get("/api/plans/" + id))
+                .andExpect(jsonPath("$.meals[0].optionName").value("Com feijão"))
+                .andExpect(jsonPath("$.meals[0].items.length()").value(2))
+                .andExpect(jsonPath("$.meals[0].otherOptions.length()").value(1))
+                .andExpect(jsonPath("$.meals[0].otherOptions[0].name").value("Sem feijão"))
+                .andExpect(jsonPath("$.meals[0].otherOptions[0].items[0].foodName").isNotEmpty())
+                .andExpect(jsonPath("$.meals[0].otherOptions[0].items[0].quantity.amount").value(150));
+
+        String file = perform(get("/api/plans/" + id + "/export")).andReturn().getResponse().getContentAsString();
+        perform(get("/api/plans/" + importPlan(file)))
+                .andExpect(jsonPath("$.meals[0].optionName").value("Com feijão"))
+                .andExpect(jsonPath("$.meals[0].otherOptions[0].items[0].quantity.amount").value(150));
+
+        String withoutOptions = fromAnOldApp.replace("\"items\"", "\"otherOptions\": [], \"items\"");
+        perform(put("/api/plans/" + id).contentType(MediaType.APPLICATION_JSON).content(withoutOptions))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.meals[0].otherOptions.length()").value(0));
+        assertThat(count("planned_meal_option")).isEqualTo(2);
+    }
+
+    @Test
     void activatingAPlanDeactivatesTheOneThatWasActive() throws Exception {
         List<String> foods = tacoFoodIds();
         String first = createPlan(plan("Primeiro", meal("Almoço", null, item(foods.get(0), "100"))));

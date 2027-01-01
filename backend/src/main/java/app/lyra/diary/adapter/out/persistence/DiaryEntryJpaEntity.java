@@ -60,5 +60,7 @@ class DiaryEntryJpaEntity {
     private BigDecimal plannedCarbohydrate;
     private BigDecimal plannedFat;
     private Integer plannedSlot;
+    private String plannedMealName;
+    private String plannedOptionName;
     private boolean eaten;
 }

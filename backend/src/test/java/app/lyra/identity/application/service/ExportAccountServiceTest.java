@@ -16,7 +16,6 @@ import app.lyra.identity.domain.UserNotFoundException;
 import app.lyra.plan.domain.DailyTargets;
 import app.lyra.plan.domain.DietPlan;
 import app.lyra.plan.domain.PlannedItem;
-import app.lyra.plan.domain.PlannedMeal;
 import app.lyra.shared.domain.UserId;
 import app.lyra.weight.domain.WeightEntry;
 import org.junit.jupiter.api.Test;
@@ -26,6 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -38,7 +38,7 @@ class ExportAccountServiceTest {
     private static final Food CAKE = Food.custom("Bolo", HUNDRED_GRAMS, NUTRIENTS);
     private static final DietPlan PLAN = DietPlan.create("Cutting",
             new DailyTargets(new BigDecimal("2000"), new BigDecimal("140"), new BigDecimal("200"), new BigDecimal("60")),
-            List.of(new PlannedMeal("Almoço", null, List.of(new PlannedItem(CAKE.getId(), HUNDRED_GRAMS)), null)));
+            List.of(plannedMeal("Almoço", null, List.of(new PlannedItem(CAKE.getId(), HUNDRED_GRAMS)), null)));
     private static final DiaryEntry ENTRY = DiaryEntry.log(CAKE, LocalDate.of(2026, 11, 19), "Almoço", HUNDRED_GRAMS);
     private static final WeightEntry WEIGHT = new WeightEntry(LocalDate.of(2026, 11, 19), new BigDecimal("82.4"));
 
