@@ -2,13 +2,13 @@ import type { DiaryEntry } from '../diary/diaryApi.ts'
 import { formatQuantity, formatReference } from '../foods/formatNutrients.ts'
 import type { ChosenOption, FollowUp } from './careApi.ts'
 
-export type DeviationDay = { id: string; date: string; amount: string; difference: string | null }
+export type GroupedDay = { id: string; date: string; amount?: string; difference?: string | null }
 
-export type Deviation = {
+export type DaysGroup = {
   key: string
   title: string
   detail: string
-  days: DeviationDay[]
+  days: GroupedDay[]
 }
 
 export type Adherence = { percent: number; asPlanned: number; changed: number; missed: number }
@@ -29,7 +29,7 @@ export function adherenceOf(followUp: FollowUp): Adherence | null {
   }
 }
 
-export function groupDeviations(changes: DiaryEntry[]): Deviation[] {
+export function groupDeviations(changes: DiaryEntry[]): DaysGroup[] {
   const groups = new Map<string, DiaryEntry[]>()
   for (const entry of changes) {
     const key = [entry.origin, entry.mealName, entry.planned?.foodName, entry.foodName].join(':')
@@ -38,7 +38,7 @@ export function groupDeviations(changes: DiaryEntry[]): Deviation[] {
   return [...groups].map(([key, entries]) => ({ key, ...describe(entries) })).sort((a, b) => b.days.length - a.days.length)
 }
 
-export function groupOptions(chosen: ChosenOption[]): Deviation[] {
+export function groupOptions(chosen: ChosenOption[]): DaysGroup[] {
   const groups = new Map<string, ChosenOption[]>()
   for (const option of chosen) {
     const key = `${option.mealName}:${option.optionName}`
@@ -49,12 +49,12 @@ export function groupOptions(chosen: ChosenOption[]): Deviation[] {
       key,
       title: options[0].optionName,
       detail: options[0].mealName,
-      days: options.map(({ date }) => ({ id: date, date, amount: '', difference: null })),
+      days: options.map(({ date }) => ({ id: date, date })),
     }))
     .sort((a, b) => a.detail.localeCompare(b.detail) || b.days.length - a.days.length)
 }
 
-function describe(entries: DiaryEntry[]): Omit<Deviation, 'key'> {
+function describe(entries: DiaryEntry[]): Omit<DaysGroup, 'key'> {
   const { origin, mealName, foodName, planned } = entries[0]
   const eaten = rangeOf(entries)
   const days = entries.map(dayOf)
@@ -71,11 +71,11 @@ function describe(entries: DiaryEntry[]): Omit<Deviation, 'key'> {
   }
 }
 
-function dayOf({ id, date, quantity, measure }: DiaryEntry): DeviationDay {
+function dayOf({ id, date, quantity, measure }: DiaryEntry): GroupedDay {
   return { id, date, amount: formatQuantity(quantity, measure), difference: null }
 }
 
-function comparedDayOf(entry: DiaryEntry): DeviationDay {
+function comparedDayOf(entry: DiaryEntry): GroupedDay {
   const { quantity, planned } = entry
   if (!planned) return dayOf(entry)
   const change = quantity.amount - planned.quantity.amount
