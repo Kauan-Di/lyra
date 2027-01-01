@@ -475,4 +475,80 @@ class DiaryApiTest {
                 {"foodId": "%s", "mealName": "%s", "quantity": {"amount": %s, "unit": "GRAM"}}
                 """.formatted(foodId, mealName, grams);
     }
+
+    @Test
+    void choosingAnotherOptionReplacesTheMealAndKeepsItsPlace() throws Exception {
+        String rice = createFood("Arroz de teste", 100);
+        String beans = createFood("Feijão de teste", 200);
+        createActivePlan(lunchWithOptions(rice, beans));
+        perform(post(DAY + "/plan")).andExpect(jsonPath("$.meals[0].selectedOption").value("Com feijão"));
+        logEntry(beans, "Almoço", "10");
+
+        perform(chooseOption("Sem feijão")).andExpect(status().isOk());
+
+        perform(get(DAY))
+                .andExpect(jsonPath("$.meals[*].name").value(org.hamcrest.Matchers.contains("Almoço", "Jantar")))
+                .andExpect(jsonPath("$.meals[0].options.length()").value(2))
+                .andExpect(jsonPath("$.meals[0].selectedOption").value("Sem feijão"))
+                .andExpect(jsonPath("$.meals[0].entries.length()").value(2))
+                .andExpect(jsonPath("$.meals[0].entries[0].origin").value("PLANNED"))
+                .andExpect(jsonPath("$.meals[0].entries[0].quantity.amount").value(150))
+                .andExpect(jsonPath("$.meals[0].entries[1].origin").value("EXTRA"))
+                .andExpect(jsonPath("$.meals[1].options.length()").value(0));
+        assertThat(count("diary_entry")).isEqualTo(3);
+        perform(chooseOption("Com batata")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void twoChoicesAtTheSameTimeLeaveOnlyOneOption() throws Exception {
+        String rice = createFood("Arroz de teste", 100);
+        String beans = createFood("Feijão de teste", 200);
+        createActivePlan(lunchWithOptions(rice, beans));
+        perform(post(DAY + "/plan"));
+
+        for (int round = 0; round < 10; round++) {
+            List<Integer> statuses = Concurrently.run(List.of(
+                    () -> perform(chooseOption("Sem feijão")).andReturn().getResponse().getStatus(),
+                    () -> perform(chooseOption("Com feijão")).andReturn().getResponse().getStatus()));
+
+            assertThat(statuses).containsOnly(200);
+            assertThat(count("(select distinct planned_option_name from diary_entry where planned_meal_name = 'Almoço') as options"))
+                    .isEqualTo(1);
+        }
+    }
+
+    @Test
+    void markingAnEntryWhileItsOptionIsReplacedNeverBringsItBack() throws Exception {
+        String rice = createFood("Arroz de teste", 100);
+        String beans = createFood("Feijão de teste", 200);
+        createActivePlan(lunchWithOptions(rice, beans));
+        perform(post(DAY + "/plan"));
+
+        for (int round = 0; round < 10; round++) {
+            perform(chooseOption("Com feijão")).andExpect(status().isOk());
+            String entry = JsonPath.read(perform(get(DAY)).andReturn().getResponse().getContentAsString(), "$.meals[0].entries[0].id");
+
+            Concurrently.run(List.of(
+                    () -> perform(chooseOption("Sem feijão")).andReturn().getResponse().getStatus(),
+                    () -> perform(patch("/api/diary/entries/" + entry).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"eaten\": true}")).andReturn().getResponse().getStatus()));
+
+            assertThat(count("diary_entry where planned_meal_name = 'Almoço'")).isEqualTo(1);
+        }
+    }
+
+    private static MockHttpServletRequestBuilder chooseOption(String option) {
+        return post(DAY + "/meals/option").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"mealName\": \"Almoço\", \"optionName\": \"" + option + "\"}");
+    }
+
+    private static String lunchWithOptions(String rice, String beans) {
+        return """
+                [{"name": "Almoço", "optionName": "Com feijão",
+                  "items": [{"foodId": "%1$s", "quantity": {"amount": 100, "unit": "GRAM"}},
+                            {"foodId": "%2$s", "quantity": {"amount": 80, "unit": "GRAM"}}],
+                  "otherOptions": [{"name": "Sem feijão", "items": [{"foodId": "%1$s", "quantity": {"amount": 150, "unit": "GRAM"}}]}]},
+                 {"name": "Jantar", "items": [{"foodId": "%1$s", "quantity": {"amount": 90, "unit": "GRAM"}}]}]
+                """.formatted(rice, beans);
+    }
 }

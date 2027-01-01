@@ -11,6 +11,7 @@ import app.lyra.food.domain.Measure;
 import app.lyra.shared.domain.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -23,8 +24,10 @@ class ChangeEntryService implements ChangeEntryUseCase {
     private final DiaryEntryRepository diaryEntryRepository;
 
     @Override
+    @Transactional
     public DiaryEntry change(UserId userId, UUID entryId, ChangeEntryCommand command) {
-        DiaryEntry entry = diaryEntryRepository.findById(userId, entryId).orElseThrow(() -> new DiaryEntryNotFoundException(entryId));
+        diaryEntryRepository.lockDay(userId, entryOf(userId, entryId).getDate());
+        DiaryEntry entry = entryOf(userId, entryId);
         DiaryEntry changed = entry;
         if (command.foodId() != null) {
             Food food = findFood.findById(userId, command.foodId());
@@ -44,6 +47,10 @@ class ChangeEntryService implements ChangeEntryUseCase {
         }
         diaryEntryRepository.save(userId, changed);
         return changed;
+    }
+
+    private DiaryEntry entryOf(UserId userId, UUID entryId) {
+        return diaryEntryRepository.findById(userId, entryId).orElseThrow(() -> new DiaryEntryNotFoundException(entryId));
     }
 
     private Measure measureOf(UserId userId, DiaryEntry entry, Food food, Measure requested) {
