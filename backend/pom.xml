@@ -18,7 +18,7 @@
 		<archunit.version>1.5.1</archunit.version>
 		<wiremock.version>3.13.3</wiremock.version>
 		<jacoco.version>0.8.16</jacoco.version>
-		<springdoc.version>3.3.0</springdoc.version>
+		<springdoc.version>3.3.1</springdoc.version>
 		<spring-ai.version>2.1.1</spring-ai.version>
 	</properties>
 	<dependencyManagement>
