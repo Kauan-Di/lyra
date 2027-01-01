@@ -4822,6 +4822,12 @@
             "items" : {
               "$ref" : "#/components/schemas/EntryResponse"
             }
+          },
+          "chosenOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChosenOptionResponse"
+            }
           }
         }
       },
@@ -4990,6 +4996,21 @@
       "ChooseMealOptionRequest" : {
         "type" : "object",
         "properties" : {
+          "mealName" : {
+            "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChosenOptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "mealName" : {
             "type" : "string"
           },
