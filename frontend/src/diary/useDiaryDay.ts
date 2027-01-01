@@ -36,6 +36,7 @@ export function useDiaryDay(date: string): {
   reload: () => void
   fill: () => void
   showMark: (write: PendingWrite) => void
+  showDay: (day: DiaryDay) => void
 } {
   const [askedDate, setAskedDate] = useState<string | null>(null)
   const isFillAsked = askedDate === date
@@ -50,5 +51,9 @@ export function useDiaryDay(date: string): {
     update((loaded) => ({ ...loaded, day: withMarks(loaded.day, [write]) }))
   }
 
-  return { day: resource, reload, fill, showMark }
+  function showDay(shown: DiaryDay) {
+    update((loaded) => (loaded.day.date === shown.date ? { ...loaded, day: withPendingMarks(shown) } : loaded))
+  }
+
+  return { day: resource, reload, fill, showMark, showDay }
 }

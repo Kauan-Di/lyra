@@ -30,6 +30,17 @@ public record FollowUp(LocalDate since, LocalDate today, DiarySummary summary) {
                 .toList();
     }
 
+    public List<ChosenOption> chosenOptions() {
+        return summary.days().stream()
+                .flatMap(day -> day.entries().stream())
+                .filter(entry -> entry.isEaten() && entry.origin() != Origin.SKIPPED)
+                .flatMap(entry -> entry.getPlanned().stream()
+                        .filter(planned -> planned.optionName() != null)
+                        .map(planned -> new ChosenOption(entry.getDate(), planned.mealName(), planned.optionName())))
+                .distinct()
+                .toList();
+    }
+
     private static boolean wasChanged(DiaryEntry entry) {
         return entry.origin() == Origin.SWAPPED || entry.origin() == Origin.ADJUSTED;
     }

@@ -3415,6 +3415,83 @@
           }
         }
       }
+    },
+    "/api/diary/{date}/meals/option" : {
+      "post" : {
+        "tags" : [ "diary-controller" ],
+        "operationId" : "chooseMealOption",
+        "parameters" : [ {
+          "name" : "date",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChooseMealOptionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Unauthorized",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503" : {
+            "description" : "Service Unavailable",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DiaryDayResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -3520,6 +3597,15 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          },
+          "otherOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanOptionRequest"
+            }
           }
         }
       },
@@ -3649,6 +3735,15 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          },
+          "otherOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanOptionResponse"
+            }
           }
         }
       },
@@ -3816,6 +3911,15 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          },
+          "otherOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanFileOptionJson"
+            }
           }
         }
       },
@@ -4003,6 +4107,9 @@
           "macros" : {
             "$ref" : "#/components/schemas/MacrosJson"
           },
+          "mealName" : {
+            "type" : "string"
+          },
           "measure" : {
             "$ref" : "#/components/schemas/MeasureJson"
           }
@@ -4070,6 +4177,15 @@
             "$ref" : "#/components/schemas/MacrosJson"
           },
           "notes" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "selectedOption" : {
             "type" : "string"
           }
         }
@@ -4440,6 +4556,15 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          },
+          "otherOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExportOptionJson"
+            }
           }
         }
       },
@@ -4515,6 +4640,12 @@
           },
           "measure" : {
             "$ref" : "#/components/schemas/ExportMeasureJson"
+          },
+          "mealName" : {
+            "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
           }
         }
       },
@@ -4691,6 +4822,12 @@
             "items" : {
               "$ref" : "#/components/schemas/EntryResponse"
             }
+          },
+          "chosenOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChosenOptionResponse"
+            }
           }
         }
       },
@@ -4797,6 +4934,88 @@
           "lastLoggedDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "PlanOptionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanItemRequest"
+            }
+          }
+        }
+      },
+      "PlanOptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanItemResponse"
+            }
+          }
+        }
+      },
+      "PlanFileOptionJson" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanFileItemJson"
+            }
+          }
+        }
+      },
+      "ExportOptionJson" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExportItemJson"
+            }
+          }
+        }
+      },
+      "ChooseMealOptionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "mealName" : {
+            "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChosenOptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "mealName" : {
+            "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
           }
         }
       }

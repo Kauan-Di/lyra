@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { copyOfPlan, duplicateMeal, emptyForm, formFromPlan, toRequest, type PlanFormState } from './planDraft.ts'
+import { copyOfPlan, duplicateMeal, emptyForm, formFromPlan, newOptionFrom, toRequest, type PlanFormState } from './planDraft.ts'
 import { cutting } from './testSupport.ts'
 
 function validForm(): PlanFormState {
@@ -50,10 +50,25 @@ describe('turning the form into a request', () => {
               alternatives: [{ foodId: 'potato', quantity: { amount: 400, unit: 'GRAM' }, measure: null }],
             },
           ],
+          optionName: null,
+          otherOptions: [],
         },
-        { name: 'Jantar', time: null, notes: null, items: [{ foodId: 'milkshake', quantity: { amount: 1, unit: 'PORTION' }, measure: null, alternatives: [] }] },
+        { name: 'Jantar', time: null, notes: null, items: [{ foodId: 'milkshake', quantity: { amount: 1, unit: 'PORTION' }, measure: null, alternatives: [] }], optionName: null, otherOptions: [] },
       ],
     })
+  })
+
+  it('sends back every option of a loaded, duplicated or copied meal', () => {
+    const [lunch, dinner] = cutting.meals
+    const plan = { ...cutting, meals: [{ ...lunch, optionName: 'Com feijão', otherOptions: [{ name: 'Sem feijão', items: dinner.items }] }] }
+    const form = formFromPlan(plan)
+    form.meals = duplicateMeal(form.meals, form.meals[0].key)
+
+    for (const meal of [...toRequest(form)!.meals, ...toRequest(copyOfPlan(plan))!.meals]) {
+      expect(meal).toMatchObject({ optionName: 'Com feijão', items: [{ foodId: 'rice' }], otherOptions: [{ name: 'Sem feijão', items: [{ foodId: 'milkshake' }] }] })
+    }
+    const keys = form.meals.flatMap((meal) => meal.options.flatMap((option) => [option.key, ...option.items.map((item) => item.key)]))
+    expect(new Set(keys).size).toBe(keys.length)
   })
 
   it('has nothing to send for a new empty form', () => {
@@ -66,20 +81,29 @@ describe('turning the form into a request', () => {
     ['no meals', (form: PlanFormState) => { form.meals = [] }],
     ['a blank meal name', (form: PlanFormState) => { form.meals[1].name = ' ' }],
     ['two meals with the same name', (form: PlanFormState) => { form.meals[1].name = ' almoço ' }],
-    ['a meal without items', (form: PlanFormState) => { form.meals[1].items = [] }],
-    ['a missing quantity', (form: PlanFormState) => { form.meals[0].items[0].amount = null }],
-    ['a quantity of zero', (form: PlanFormState) => { form.meals[0].items[0].amount = 0 }],
-    ['an alternative without quantity', (form: PlanFormState) => { form.meals[0].items[0].alternatives[0].amount = null }],
+    ['a meal without items', (form: PlanFormState) => { form.meals[1].options[0].items = [] }],
+    ['a missing quantity', (form: PlanFormState) => { form.meals[0].options[0].items[0].amount = null }],
+    ['a quantity of zero', (form: PlanFormState) => { form.meals[0].options[0].items[0].amount = 0 }],
+    ['an alternative without quantity', (form: PlanFormState) => { form.meals[0].options[0].items[0].alternatives[0].amount = null }],
     ['an end without a start', (form: PlanFormState) => { form.endsOn = '2026-12-13' }],
     ['an end before the start', (form: PlanFormState) => {
       form.startsOn = '2026-12-13'
       form.endsOn = '2026-12-07'
     }],
-    ['an alternative of zero', (form: PlanFormState) => { form.meals[0].items[0].alternatives[0].amount = 0 }],
-    ['an alternative with the food of the item', (form: PlanFormState) => { form.meals[0].items[0].alternatives[0].foodId = 'rice' }],
+    ['an alternative of zero', (form: PlanFormState) => { form.meals[0].options[0].items[0].alternatives[0].amount = 0 }],
+    ['an alternative with the food of the item', (form: PlanFormState) => { form.meals[0].options[0].items[0].alternatives[0].foodId = 'rice' }],
+    ['an option without a name', (form: PlanFormState) => { form.meals[0].options = [form.meals[0].options[0], newOptionFrom(form.meals[0].options[0])] }],
+    ['two options with the same name', (form: PlanFormState) => {
+      const [option] = form.meals[0].options
+      form.meals[0].options = [{ ...option, name: 'Com feijão' }, { ...newOptionFrom(option), name: ' com FEIJÃO ' }]
+    }],
+    ['an option without items', (form: PlanFormState) => {
+      const [option] = form.meals[0].options
+      form.meals[0].options = [{ ...option, name: 'Com feijão' }, { key: -1, name: 'Sem feijão', items: [] }]
+    }],
     ['the same alternative twice', (form: PlanFormState) => {
-      const [potato] = form.meals[0].items[0].alternatives
-      form.meals[0].items[0].alternatives.push({ ...potato, key: potato.key + 1000 })
+      const [potato] = form.meals[0].options[0].items[0].alternatives
+      form.meals[0].options[0].items[0].alternatives.push({ ...potato, key: potato.key + 1000 })
     }],
   ])('has nothing to send with %s', (_case, spoil) => {
     const form = validForm()

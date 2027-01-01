@@ -33,7 +33,18 @@ export type PlanMeal = {
   time: string | null
   items: PlanItem[]
   notes?: string | null
+  optionName?: string | null
+  otherOptions?: PlanOption[]
 }
+
+export type PlanOption = {
+  name: string
+  items: PlanItem[]
+}
+
+type RequestFood = { foodId: string; quantity: Quantity; measure: Measure | null }
+
+export type RequestItem = RequestFood & { alternatives: RequestFood[] }
 
 export type Plan = PlanSummary & {
   startsOn: string | null
@@ -51,12 +62,9 @@ export type PlanRequest = {
     name: string
     time: string | null
     notes: string | null
-    items: {
-      foodId: string
-      quantity: Quantity
-      measure: Measure | null
-      alternatives: { foodId: string; quantity: Quantity; measure: Measure | null }[]
-    }[]
+    items: RequestItem[]
+    optionName: string | null
+    otherOptions: { name: string; items: RequestItem[] }[]
   }[]
 }
 

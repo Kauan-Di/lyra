@@ -145,6 +145,18 @@ describe('the plans on a wide screen', () => {
     expect(title.closest('.enter-from-right')).not.toBeNull()
   })
 
+  it('shows every option of a meal, telling which one is the default', async () => {
+    setWide(true)
+    const [lunch, dinner] = cutting.meals
+    const withOptions = { ...cutting, meals: [{ ...lunch, optionName: 'Com feijão', otherOptions: [{ name: 'Sem feijão', items: dinner.items }] }] }
+    fetchMock.mockImplementation(async (url) => jsonResponse(String(url) === '/api/plans' ? [summary(cutting)] : withOptions))
+    render(<PlansPage />)
+    fireEvent.click(await screen.findByRole('link', { name: /Cutting/ }))
+
+    expect(await screen.findByRole('region', { name: 'Com feijão (padrão)' })).toHaveTextContent('Arroz, tipo 1, cozido')
+    expect(screen.getByRole('region', { name: 'Sem feijão' })).toHaveTextContent('Milkshake de morango')
+  })
+
   it('keeps the meal cards when the screen renders again', async () => {
     setWide(true)
     serveBoth()
@@ -220,7 +232,7 @@ describe('the plan editor', () => {
       startsOn: '2026-12-07',
       endsOn: null,
       targets: { kcal: 2200, protein: 150, carbohydrate: 250, fat: 70 },
-      meals: [{ name: 'Almoço', time: '12:30', notes: null, items: [{ foodId: 'rice', quantity: { amount: 180, unit: 'GRAM' }, measure: null, alternatives: [{ foodId: 'potato', quantity: { amount: 400, unit: 'GRAM' }, measure: null }] }] }],
+      meals: [{ name: 'Almoço', time: '12:30', notes: null, items: [{ foodId: 'rice', quantity: { amount: 180, unit: 'GRAM' }, measure: null, alternatives: [{ foodId: 'potato', quantity: { amount: 400, unit: 'GRAM' }, measure: null }] }], optionName: null, otherOptions: [] }],
     })
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Plano' })).not.toBeInTheDocument())
   }, 15_000)
@@ -354,6 +366,81 @@ describe('the plan editor', () => {
 
     await waitFor(() => expect(calls('/api/plans/plan-1', 'PUT')).toHaveLength(1))
     expect(body('/api/plans/plan-1', 'PUT').meals.map((meal: { name: string }) => meal.name)).toEqual(['Jantar', 'Almoço', 'Almoço (cópia)'])
+  })
+
+  it('adds an option as a copy, asks for the names and saves both', async () => {
+    serve()
+    render(<PlansPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0])
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    const save = within(form).getByRole('button', { name: 'Salvar plano' })
+    openMeal(form, 'Almoço')
+    expect(within(form).queryByRole('group', { name: 'Opções de Almoço' })).not.toBeInTheDocument()
+
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar opção' }))
+
+    expect(save).toBeDisabled()
+    expect(within(form).getByText('Almoço: dê um nome à opção 1 (e mais 1)')).toBeInTheDocument()
+    expect(within(form).getByLabelText('Nome da opção 2')).toHaveFocus()
+    type(form, 'Nome da opção 2', 'Sem feijão')
+    type(form, 'Quantidade de Arroz, tipo 1, cozido (g)', '200')
+    expect(within(form).getByRole('status', { name: 'Soma de Sem feijão' })).toHaveTextContent('Diferença para Opção 1: +64 kcal')
+    fireEvent.click(within(form).getByRole('radio', { name: 'Opção 1' }))
+    type(form, 'Nome da opção 1', 'Com feijão')
+    expect(within(form).getByLabelText('Quantidade de Arroz, tipo 1, cozido (g)')).toHaveValue(150)
+    fireEvent.click(save)
+
+    await waitFor(() => expect(calls('/api/plans/plan-1', 'PUT')).toHaveLength(1))
+    const [lunch, dinner] = body('/api/plans/plan-1', 'PUT').meals
+    expect(lunch.optionName).toBe('Com feijão')
+    expect(lunch.items[0].quantity.amount).toBe(150)
+    expect(lunch.otherOptions).toHaveLength(1)
+    expect(lunch.otherOptions[0].name).toBe('Sem feijão')
+    expect(lunch.otherOptions[0].items[0].quantity.amount).toBe(200)
+    expect(lunch.otherOptions[0].items[0].alternatives[0].foodId).toBe('potato')
+    expect(dinner).toMatchObject({ optionName: null, otherOptions: [] })
+  })
+
+  it('closes the food search when another option is opened', async () => {
+    serve()
+    render(<PlansPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0])
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    openMeal(form, 'Almoço')
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar opção' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar alimento' }))
+    expect(within(form).getByRole('searchbox', { name: 'Buscar alimento' })).toBeInTheDocument()
+
+    fireEvent.click(within(form).getByRole('radio', { name: 'Opção 1' }))
+
+    expect(within(form).queryByRole('searchbox', { name: 'Buscar alimento' })).not.toBeInTheDocument()
+  })
+
+  it('makes an option the default one and goes back to a plain meal when only one is left', async () => {
+    serve()
+    const answer = fetchMock.getMockImplementation()!
+    const [lunch, dinner] = cutting.meals
+    const withOptions = { ...cutting, meals: [{ ...lunch, optionName: 'Com feijão', otherOptions: [{ name: 'Sem feijão', items: dinner.items }] }, dinner] }
+    fetchMock.mockImplementation(async (url, init) => (String(url) === '/api/plans/plan-1' ? jsonResponse(withOptions) : answer(url, init)))
+    render(<PlansPage />)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0])
+    const form = await screen.findByRole('form', { name: 'Plano' })
+    openMeal(form, 'Almoço')
+
+    fireEvent.click(within(form).getByRole('radio', { name: 'Sem feijão' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Tornar padrão' }))
+
+    expect(within(form).getAllByRole('radio').map((option) => option.textContent)).toEqual(['Sem feijão', 'Com feijão'])
+    expect(within(form).getByText('Opção padrão: o dia abre com ela.')).toBeInTheDocument()
+
+    fireEvent.click(within(form).getByRole('radio', { name: 'Com feijão' }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Remover opção' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remover' }))
+
+    await waitFor(() => expect(within(form).queryAllByRole('radio')).toHaveLength(0))
+    fireEvent.click(within(form).getByRole('button', { name: 'Salvar plano' }))
+    await waitFor(() => expect(calls('/api/plans/plan-1', 'PUT')).toHaveLength(1))
+    expect(body('/api/plans/plan-1', 'PUT').meals[0]).toMatchObject({ optionName: null, otherOptions: [], items: [{ foodId: 'milkshake' }] })
   })
 
   it('saves the notes of a meal', async () => {

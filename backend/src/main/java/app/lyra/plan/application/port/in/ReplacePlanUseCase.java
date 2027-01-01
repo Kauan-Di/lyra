@@ -11,5 +11,6 @@ import java.util.UUID;
 
 public interface ReplacePlanUseCase {
 
-    DietPlan replace(UserId userId, UUID id, String name, DailyTargets targets, List<PlannedMeal> meals, PlanPeriod period);
+    DietPlan replace(UserId userId, UUID id, String name, DailyTargets targets, List<PlannedMeal> meals, PlanPeriod period,
+                     boolean optionsSent);
 }

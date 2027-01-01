@@ -1,6 +1,7 @@
 package app.lyra.diary.adapter.in.web;
 
 import app.lyra.diary.application.port.in.ChangeEntryUseCase;
+import app.lyra.diary.application.port.in.ChooseMealOptionUseCase;
 import app.lyra.diary.application.port.in.DeleteEntryUseCase;
 import app.lyra.diary.application.port.in.FillDayFromPlanUseCase;
 import app.lyra.diary.application.port.in.GetDiaryDayUseCase;
@@ -40,6 +41,7 @@ class DiaryController {
     private final ChangeEntryUseCase changeEntry;
     private final DeleteEntryUseCase deleteEntry;
     private final MarkMealEatenUseCase markMealEaten;
+    private final ChooseMealOptionUseCase chooseMealOption;
     private final ListDiaryDaysUseCase listDiaryDays;
     private final GetDiarySummaryUseCase getDiarySummary;
 
@@ -87,6 +89,12 @@ class DiaryController {
     DiaryDayResponse markMealEaten(UserId userId, @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                    @RequestBody MarkMealEatenRequest request) {
         return DiaryDayResponse.from(markMealEaten.markMeal(userId, date, request.mealName(), request.requiredEaten()));
+    }
+
+    @PostMapping("/{date}/meals/option")
+    DiaryDayResponse chooseMealOption(UserId userId, @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                      @RequestBody ChooseMealOptionRequest request) {
+        return DiaryDayResponse.from(chooseMealOption.choose(userId, date, request.mealName(), request.optionName()));
     }
 
     @PatchMapping("/entries/{id}")

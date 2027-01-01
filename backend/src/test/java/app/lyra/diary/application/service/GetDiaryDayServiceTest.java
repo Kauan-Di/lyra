@@ -1,5 +1,6 @@
 package app.lyra.diary.application.service;
 
+import app.lyra.plan.domain.MealOption;
 import app.lyra.diary.domain.Alternative;
 import app.lyra.diary.domain.DiaryDay;
 import app.lyra.diary.domain.DiaryEntry;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class GetDiaryDayServiceTest {
@@ -35,14 +37,14 @@ class GetDiaryDayServiceTest {
             new Nutrients(new BigDecimal("128"), new BigDecimal("2"), new BigDecimal("28"), new BigDecimal("0.2"), null, null));
     private static final DietPlan ACTIVE_PLAN = DietPlan.create("Cutting",
             new DailyTargets(new BigDecimal("2000"), new BigDecimal("140"), new BigDecimal("200"), new BigDecimal("60")),
-            List.of(new PlannedMeal("Almoço", null, List.of(new PlannedItem(RICE.getId(), grams("150"))), null)))
+            List.of(plannedMeal("Almoço", null, List.of(new PlannedItem(RICE.getId(), grams("150"))), null)))
             .activated();
 
     private static final Food POTATO = Food.custom("Batata", grams("100"),
             new Nutrients(new BigDecimal("52"), new BigDecimal("1.2"), new BigDecimal("12"), BigDecimal.ZERO, null, null));
     private static final DietPlan PLAN_WITH_POTATO = DietPlan.create("Cutting",
             new DailyTargets(new BigDecimal("2000"), new BigDecimal("140"), new BigDecimal("200"), new BigDecimal("60")),
-            List.of(new PlannedMeal("Almoço", null, List.of(
+            List.of(plannedMeal("Almoço", null, List.of(
                     new PlannedItem(RICE.getId(), grams("150"), List.of(new PlannedAlternative(POTATO.getId(), grams("400"))))), null)))
             .activated();
 
@@ -63,7 +65,7 @@ class GetDiaryDayServiceTest {
     @Test
     void givesEachMealTheNotesOfTheSameMealOfTheActivePlan() {
         DietPlan plan = DietPlan.create("Cutting", ACTIVE_PLAN.getTargets(),
-                List.of(new PlannedMeal("Almoço", null, List.of(new PlannedItem(RICE.getId(), grams("150"))), "Comer devagar")))
+                List.of(plannedMeal("Almoço", null, List.of(new PlannedItem(RICE.getId(), grams("150"))), "Comer devagar")))
                 .activated();
         repository.save(USER, DiaryEntry.log(RICE, DATE, "Almoço", grams("100")));
         repository.save(USER, DiaryEntry.log(RICE, DATE, "Jantar", grams("100")));
@@ -153,5 +155,21 @@ class GetDiaryDayServiceTest {
 
     private static Quantity grams(String amount) {
         return new Quantity(new BigDecimal(amount), MeasurementUnit.GRAM);
+    }
+
+    @Test
+    void offersTheAlternativesAndTheNamesOfEveryOption() {
+        PlannedItem riceOrPotato = new PlannedItem(RICE.getId(), grams("150"), List.of(new PlannedAlternative(POTATO.getId(), grams("400"))));
+        DietPlan plan = DietPlan.create("Cutting", ACTIVE_PLAN.getTargets(), List.of(
+                new PlannedMeal("Almoço", null, List.of(new PlannedItem(RICE.getId(), grams("100"))), null, "Com feijão",
+                        List.of(new MealOption("Sem feijão", List.of(riceOrPotato)))))).activated();
+        DiaryEntry rice = DiaryEntry.fromPlan(RICE, DATE, "Almoço", "Sem feijão", grams("150"), null, 1, false);
+        repository.save(USER, rice);
+
+        DiaryDay day = service(Optional.of(plan)).getDay(USER, DATE);
+
+        assertThat(day.alternativesOf(rice)).extracting(Alternative::foodName).containsExactly("Batata");
+        assertThat(day.meals().getFirst().options()).containsExactly("Com feijão", "Sem feijão");
+        assertThat(day.meals().getFirst().selectedOption()).isEqualTo("Sem feijão");
     }
 }

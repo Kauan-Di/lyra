@@ -7,6 +7,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
+
 final class PlanFixtures {
 
     static final UUID RICE_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
@@ -19,7 +21,7 @@ final class PlanFixtures {
     }
 
     static PlannedMeal meal(String name) {
-        return new PlannedMeal(name, null, List.of(item("150")), null);
+        return plannedMeal(name, null, List.of(item("150")), null);
     }
 
     static DailyTargets targets() {

@@ -14,10 +14,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
 import static app.lyra.plan.domain.PlanFixtures.item;
 import static app.lyra.plan.domain.PlanFixtures.meal;
 import static app.lyra.plan.domain.PlanFixtures.targets;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DietPlanTest {
@@ -125,7 +127,7 @@ class DietPlanTest {
         PlannedItem otherItem = new PlannedItem(other, new Quantity(new BigDecimal("30"), MeasurementUnit.GRAM));
         DietPlan plan = DietPlan.create("Cutting", targets(), List.of(
                 meal("Almoço"),
-                new PlannedMeal("Jantar", null, List.of(item("100"), otherItem), null)));
+                plannedMeal("Jantar", null, List.of(item("100"), otherItem), null)));
 
         assertThat(plan.foodIds()).containsExactly(PlanFixtures.RICE_ID, other);
     }
@@ -135,7 +137,7 @@ class DietPlanTest {
         UUID potato = UUID.randomUUID();
         Quantity grams = new Quantity(new BigDecimal("400"), MeasurementUnit.GRAM);
         PlannedItem rice = new PlannedItem(PlanFixtures.RICE_ID, grams, List.of(new PlannedAlternative(potato, grams)));
-        DietPlan plan = DietPlan.create("Cutting", targets(), List.of(new PlannedMeal("Almoço", null, List.of(rice), null)));
+        DietPlan plan = DietPlan.create("Cutting", targets(), List.of(plannedMeal("Almoço", null, List.of(rice), null)));
 
         assertThat(plan.foodIds()).containsExactly(PlanFixtures.RICE_ID, potato);
     }
@@ -187,7 +189,7 @@ class DietPlanTest {
     void hasAtMostThreeHundredFoodsCountingTheAlternatives() {
         Quantity grams = new Quantity(new BigDecimal("75"), MeasurementUnit.GRAM);
         PlannedItem twoFoods = new PlannedItem(UUID.randomUUID(), grams, List.of(new PlannedAlternative(UUID.randomUUID(), grams)));
-        PlannedMeal lunch = new PlannedMeal("Almoço", null, Collections.nCopies(150, twoFoods), null);
+        PlannedMeal lunch = plannedMeal("Almoço", null, Collections.nCopies(150, twoFoods), null);
 
         assertThat(DietPlan.create("Cutting", targets(), List.of(lunch)).getMeals()).containsExactly(lunch);
 
@@ -206,10 +208,81 @@ class DietPlanTest {
         PlannedItem rice = new PlannedItem(item("150").foodId(), grams, spoon,
                 List.of(new PlannedAlternative(bread, grams, slice), new PlannedAlternative(UUID.randomUUID(), grams)));
         PlannedItem breadWithoutMeasure = new PlannedItem(bread, grams);
-        DietPlan plan = DietPlan.create("Cutting", targets(), List.of(new PlannedMeal("Almoço", null, List.of(rice, breadWithoutMeasure), null)));
+        DietPlan plan = DietPlan.create("Cutting", targets(), List.of(plannedMeal("Almoço", null, List.of(rice, breadWithoutMeasure), null)));
 
         assertThat(plan.storedMeasuresOf(rice.foodId())).containsExactly(spoon);
         assertThat(plan.storedMeasuresOf(bread)).containsExactly(slice);
         assertThat(plan.storedMeasuresOf(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void theFoodsMeasuresAndLimitCountEveryOption() {
+        Measure slice = new Measure("fatia", "fatias", new BigDecimal("25"));
+        PlannedItem byDefault = item("100");
+        PlannedItem onlyInTheOther = new PlannedItem(UUID.randomUUID(), byDefault.quantity(), slice, List.of());
+        DietPlan plan = withOptions(List.of(byDefault), List.of(onlyInTheOther));
+
+        assertThat(plan.foodIds()).containsExactly(byDefault.foodId(), onlyInTheOther.foodId());
+        assertThat(plan.portions()).containsExactlyInAnyOrder(byDefault.ownPortion(), onlyInTheOther.ownPortion());
+        assertThat(plan.storedMeasuresOf(onlyInTheOther.foodId())).containsExactly(slice);
+
+        List<PlannedItem> half = Collections.nCopies(150, byDefault);
+        List<PlannedItem> moreThanHalf = Collections.nCopies(151, byDefault);
+        assertThatThrownBy(() -> withOptions(half, moreThanHalf)).isInstanceOf(InvalidInputException.class)
+                .hasMessage("A plan can have at most 300 foods, alternatives included");
+    }
+
+    @Test
+    void onlyAPlanWithOptionsRequiresThemToBeSent() {
+        DietPlan withOptions = withOptions(List.of(item("100")), List.of(item("150")));
+        DietPlan without = withOptions.withContent("Cutting", withOptions.getTargets(),
+                List.of(plannedMeal("Almoço", null, List.of(item("100")), null)));
+
+        assertThatCode(() -> withOptions.requireOptionsSent(true)).doesNotThrowAnyException();
+        assertThatCode(() -> without.requireOptionsSent(false)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> withOptions.requireOptionsSent(false)).isInstanceOf(InvalidInputException.class)
+                .hasMessageContaining("Update the app");
+    }
+
+    @Test
+    void anItemIsNotChangedInAMealWithOptionsAndTheOtherMealsKeepThem() {
+        PlannedItem rice = item("100");
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, List.of(rice), null, "Com feijão",
+                List.of(new MealOption("Sem feijão", List.of(item("150")))));
+        PlannedMeal dinner = plannedMeal("Jantar", null, List.of(item("80")), null);
+        DietPlan plan = DietPlan.create("Cutting", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
+                List.of(lunch, dinner));
+        UUID food = rice.foodId();
+        UUID newFood = UUID.randomUUID();
+
+        assertThatThrownBy(() -> plan.withItemRemoved("Almoço", food)).isInstanceOf(InvalidInputException.class)
+                .hasMessage("The meal Almoço has options, change it in the app");
+        assertThat(plan.withItemAdded("Jantar", newFood, rice.quantity(), null).getMeals().getFirst()).isEqualTo(lunch);
+    }
+
+    private static DietPlan withOptions(List<PlannedItem> byDefault, List<PlannedItem> other) {
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, byDefault, null, "Com feijão",
+                List.of(new MealOption("Sem feijão", other)));
+        return DietPlan.create("Cutting", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
+                List.of(lunch));
+    }
+
+    @Test
+    void theSlotsOfTheOtherOptionsComeAfterEveryDefaultOne() {
+        PlannedItem rice = item("100");
+        PlannedItem moreRice = item("150");
+        PlannedItem dinnerRice = item("80");
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, List.of(rice), null, "Com feijão",
+                List.of(new MealOption("Sem feijão", List.of(moreRice))));
+        DietPlan plan = DietPlan.create("Cutting", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
+                List.of(lunch, plannedMeal("Jantar", null, List.of(dinnerRice), null)));
+        PlannedSlot first = new PlannedSlot(0, "Almoço", "Com feijão", rice);
+        PlannedSlot second = new PlannedSlot(1, "Jantar", null, dinnerRice);
+        PlannedSlot third = new PlannedSlot(2, "Almoço", "Sem feijão", moreRice);
+
+        assertThat(plan.defaultSlots()).containsExactly(first, second);
+        assertThat(plan.slots()).containsExactly(first, second, third);
+        assertThat(plan.slotsOf("Almoço", "Sem feijão")).containsExactly(third);
+        assertThat(plan.slotsOf("Jantar", "Sem feijão")).isEmpty();
     }
 }

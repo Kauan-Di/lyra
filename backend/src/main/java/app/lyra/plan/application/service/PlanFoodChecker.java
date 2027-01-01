@@ -54,8 +54,7 @@ class PlanFoodChecker {
 
     private static DietPlan withPortions(DietPlan plan, UnaryOperator<PlannedAlternative> check) {
         List<PlannedMeal> meals = plan.getMeals().stream()
-                .map(meal -> new PlannedMeal(meal.name(), meal.time(),
-                        meal.items().stream().map(item -> checkedItem(item, check)).toList(), meal.notes()))
+                .map(meal -> meal.withEachItem(item -> checkedItem(item, check)))
                 .toList();
         return plan.withContent(plan.getName(), plan.getTargets(), meals);
     }

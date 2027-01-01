@@ -9,6 +9,7 @@ import { shiftDay, todayIso } from '../diary/dates.ts'
 import {
   addStored,
   changeStored,
+  chooseOptionStored,
   dayOf,
   dayStatuses,
   fillFromPlan,
@@ -147,6 +148,11 @@ export function createMockFetch(state: MockState): typeof fetch {
         followedItems: counted.filter((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED').length,
         changedItems: counted.filter((entry) => entry.eaten && (entry.origin === 'SWAPPED' || entry.origin === 'ADJUSTED')).length,
         changes: entries.filter((entry) => entry.origin !== 'PLANNED'),
+        chosenOptions: summary.days.flatMap(({ date }) =>
+          dayOf(state, date)
+            .meals.filter((meal) => meal.selectedOption && meal.entries.some((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED'))
+            .map((meal) => ({ date, mealName: meal.name, optionName: meal.selectedOption })),
+        ),
       })
     }
     if (path === '/api/care/clients') return json(state.clients ?? [])
@@ -244,6 +250,12 @@ export function createMockFetch(state: MockState): typeof fetch {
       const day = markMealStored(state, mealDate, mealName, eaten)
       return day ? json(day) : problem(404, 'Not found', `No meal named ${mealName} on ${mealDate}`)
     }
+    const optionDate = path.match(/^\/api\/diary\/(\d{4}-\d{2}-\d{2})\/meals\/option$/)?.[1]
+    if (optionDate && method === 'POST') {
+      const { mealName, optionName } = JSON.parse(String(init?.body)) as { mealName: string; optionName: string }
+      const day = chooseOptionStored(state, optionDate, mealName, optionName)
+      return day ? json(day) : problem(404, 'Not found', `The active plan has no option named ${optionName} in the meal ${mealName}`)
+    }
     const entryId = path.match(/^\/api\/diary\/entries\/([^/]+)$/)?.[1]
     if (entryId && method === 'PATCH') {
       const entry = changeStored(state, entryId, JSON.parse(String(init?.body)) as EntryChange)
@@ -299,7 +311,7 @@ function demoEntries(today: string) {
   return Array.from({ length: 30 }, (_, index) => index)
     .filter((index) => index % 6 !== 4)
     .flatMap((index) =>
-      seedEntries(shiftDay(today, -index))
+      seedEntries(shiftDay(today, -index), index % 3 === 1 ? 'Sem feijão' : undefined)
         .filter((_, position) => (position + index * 3) % 11 !== 0)
         .map((entry) =>
           entry.mealName === 'Almoço' && entry.foodId === 'rice' ? { ...entry, quantity: { ...entry.quantity, amount: 170 + (index % 4) * 25 } } : entry,

@@ -3,16 +3,21 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { cn } from '@/lib/utils'
 import { formatKcal, formatKcalDifference } from '../foods/formatNutrients.ts'
+import { ENTER_CLASS, useDirection } from '../useDirection.ts'
 import { AmountAndCalories } from './AmountAndCalories.tsx'
 import type { DiaryEntry, Meal } from './diaryApi.ts'
 import { markState, planNote, showsPlanDifference } from './diaryFormat.ts'
+import { MealOptionMenu } from './MealOptionMenu.tsx'
 
 type Props = {
   meal: Meal
   onSelect: (entry: DiaryEntry) => void
   onAdd: () => void
   marking: Marking
+  losesChangesOnSwitch: boolean
+  onChooseOption: (mealName: string, optionName: string) => Promise<void>
 }
 
 export type Marking = {
@@ -25,15 +30,21 @@ const EATEN_BAR = 'transition-[background-color,box-shadow] duration-300 data-[e
 const EATEN_CHECKBOX =
   'data-checked:border-eaten-mark data-checked:bg-eaten-mark data-checked:text-eaten-mark-foreground dark:data-checked:bg-eaten-mark'
 
-export function MealCard({ meal, onSelect, onAdd, marking }: Props) {
+export function MealCard({ meal, onSelect, onAdd, marking, losesChangesOnSwitch, onChooseOption }: Props) {
   const hasPlan = showsPlanDifference(meal.entries, meal.differenceFromPlan.kcal)
   const state = markState(meal.entries)
+  const options = meal.options ?? []
+  const direction = useDirection(options.indexOf(meal.selectedOption ?? ''))
 
   return (
     <Card className="gap-0 py-0">
       <div data-eaten={state === true} className={`pb-3 ${EATEN_BAR}`}>
         <div className="flex items-center gap-3 px-4 pt-4 pb-1">
-          <h2 className="flex-1 text-base font-semibold tracking-tight">{meal.name}</h2>
+          {options.length > 0 ? (
+            <MealOptionMenu meal={meal} options={options} losesChanges={losesChangesOnSwitch} onChoose={onChooseOption} />
+          ) : (
+            <h2 className="flex-1 text-base font-semibold tracking-tight">{meal.name}</h2>
+          )}
           <span className="text-sm font-semibold tabular-nums">{formatKcal(meal.total.kcal)}</span>
           {state === null ? (
             <span className="size-4 shrink-0" />
@@ -53,7 +64,7 @@ export function MealCard({ meal, onSelect, onAdd, marking }: Props) {
         )}
         {meal.notes && <p className="px-4 pt-1 text-sm whitespace-pre-line text-muted-foreground">{meal.notes}</p>}
       </div>
-      <ul className="divide-y border-t">
+      <ul key={meal.selectedOption} className={cn('divide-y border-t', direction && ENTER_CLASS[direction])}>
         {meal.entries.map((entry) => (
           <li
             key={entry.id}

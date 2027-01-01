@@ -50,10 +50,11 @@ class ClientPlansService implements ClientPlansUseCase {
     @Override
     @Transactional
     public DietPlan replace(UserId nutritionistId, UserId clientId, UUID planId, String name, DailyTargets targets,
-                            List<PlannedMeal> meals, PlanPeriod period) {
+                            List<PlannedMeal> meals, PlanPeriod period, boolean optionsSent) {
         UUID link = careAccess.requireLink(nutritionistId, clientId);
         planRepository.lockPlanChanges(clientId);
         DietPlan plan = managed(link, clientId, planId);
+        plan.requireOptionsSent(optionsSent);
         return writer.write(clientId, plan.withContent(name, targets, meals).withPeriod(period), plan::storedMeasuresOf);
     }
 

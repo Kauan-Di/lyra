@@ -66,6 +66,15 @@ export function formatGramsDifference(grams: number): string {
   return `${signedOneDecimal.format(grams)} g`
 }
 
+export function formatMacroDifference(value: MacroValues, reference: MacroValues): string {
+  return [
+    formatKcalDifference(value.kcal - reference.kcal),
+    `P ${formatGramsDifference(value.protein - reference.protein)}`,
+    `C ${formatGramsDifference(value.carbohydrate - reference.carbohydrate)}`,
+    `G ${formatGramsDifference(value.fat - reference.fat)}`,
+  ].join(' · ')
+}
+
 export function formatDecimal(value: number): string {
   return oneDecimal.format(value)
 }

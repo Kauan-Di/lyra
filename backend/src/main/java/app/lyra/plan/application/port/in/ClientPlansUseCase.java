@@ -18,7 +18,7 @@ public interface ClientPlansUseCase {
                     PlanPeriod period);
 
     DietPlan replace(UserId nutritionistId, UserId clientId, UUID planId, String name, DailyTargets targets,
-                     List<PlannedMeal> meals, PlanPeriod period);
+                     List<PlannedMeal> meals, PlanPeriod period, boolean optionsSent);
 
     DietPlan activate(UserId nutritionistId, UserId clientId, UUID planId);
 

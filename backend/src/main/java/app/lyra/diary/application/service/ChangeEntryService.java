@@ -11,7 +11,9 @@ import app.lyra.food.domain.Measure;
 import app.lyra.shared.domain.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Service
@@ -23,7 +25,10 @@ class ChangeEntryService implements ChangeEntryUseCase {
     private final DiaryEntryRepository diaryEntryRepository;
 
     @Override
+    @Transactional
     public DiaryEntry change(UserId userId, UUID entryId, ChangeEntryCommand command) {
+        LocalDate date = diaryEntryRepository.findDateOf(userId, entryId).orElseThrow(() -> new DiaryEntryNotFoundException(entryId));
+        diaryEntryRepository.lockDay(userId, date);
         DiaryEntry entry = diaryEntryRepository.findById(userId, entryId).orElseThrow(() -> new DiaryEntryNotFoundException(entryId));
         DiaryEntry changed = entry;
         if (command.foodId() != null) {

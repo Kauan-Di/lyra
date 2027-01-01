@@ -86,15 +86,15 @@ public class DiaryEntry {
 
     public static DiaryEntry fromPlan(Food food, LocalDate date, String mealName, Quantity quantity, int slot,
                                       boolean eaten) {
-        return fromPlan(food, date, mealName, quantity, null, slot, eaten);
+        return fromPlan(food, date, mealName, null, quantity, null, slot, eaten);
     }
 
-    public static DiaryEntry fromPlan(Food food, LocalDate date, String mealName, Quantity quantity, Measure measure,
-                                      int slot, boolean eaten) {
+    public static DiaryEntry fromPlan(Food food, LocalDate date, String mealName, String optionName, Quantity quantity,
+                                      Measure measure, int slot, boolean eaten) {
         Macros macros = macrosOf(food.getNutrients(), food.getReferenceAmount(), quantity);
         return new DiaryEntry(UUID.randomUUID(), date, mealName, food.getId(), food.getName(),
                 food.getReferenceAmount(), food.getNutrients(), quantity, measure,
-                new Planned(food.getId(), food.getName(), quantity, measure, macros, slot), eaten);
+                new Planned(food.getId(), food.getName(), quantity, measure, macros, slot, validMealName(mealName), optionName), eaten);
     }
 
     public DiaryEntry withQuantity(Quantity newQuantity, Measure newMeasure) {
@@ -124,6 +124,10 @@ public class DiaryEntry {
                 .stream()
                 .flatMap(plannedFood -> Stream.ofNullable(plannedFood.measure()));
         return Stream.concat(own, plannedMeasure).toList();
+    }
+
+    public boolean cameFromMeal(String plannedMealName) {
+        return planned != null && planned.mealName().equals(plannedMealName);
     }
 
     public Optional<Planned> getPlanned() {

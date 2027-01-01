@@ -10,8 +10,10 @@ import app.lyra.plan.domain.PlanFileAlternative;
 import app.lyra.plan.domain.PlanFileFood;
 import app.lyra.plan.domain.PlanFileItem;
 import app.lyra.plan.domain.PlanFileMeal;
+import app.lyra.plan.domain.PlanFileOption;
 import app.lyra.plan.domain.PlanNotFoundException;
 import app.lyra.plan.domain.PlannedItem;
+import app.lyra.plan.domain.PlannedMeal;
 import app.lyra.shared.domain.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -32,10 +34,21 @@ class ExportPlanService implements ExportPlanUseCase {
         DietPlan plan = planRepository.findById(userId, id).orElseThrow(() -> new PlanNotFoundException(id));
         Map<UUID, Food> foods = findFoods.findByIds(userId, plan.foodIds());
         List<PlanFileMeal> meals = plan.getMeals().stream()
-                .map(meal -> new PlanFileMeal(meal.name(), meal.time(),
-                        meal.items().stream().map(item -> fileItemOf(item, foods)).toList(), meal.notes()))
+                .map(meal -> fileMealOf(meal, foods))
                 .toList();
         return new PlanFile(plan.getName(), plan.getTargets(), meals);
+    }
+
+    private static PlanFileMeal fileMealOf(PlannedMeal meal, Map<UUID, Food> foods) {
+        List<PlanFileOption> otherOptions = meal.otherOptions().stream()
+                .map(option -> new PlanFileOption(option.name(), fileItemsOf(option.items(), foods)))
+                .toList();
+        return new PlanFileMeal(meal.name(), meal.time(), fileItemsOf(meal.items(), foods), meal.notes(), meal.optionName(),
+                otherOptions);
+    }
+
+    private static List<PlanFileItem> fileItemsOf(List<PlannedItem> items, Map<UUID, Food> foods) {
+        return items.stream().map(item -> fileItemOf(item, foods)).toList();
     }
 
     private static PlanFileItem fileItemOf(PlannedItem item, Map<UUID, Food> foods) {

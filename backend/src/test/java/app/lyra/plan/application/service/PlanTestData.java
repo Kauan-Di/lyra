@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
+
 final class PlanTestData {
 
     static final Food RICE = Food.custom("Arroz", new Quantity(new BigDecimal("100"), MeasurementUnit.GRAM),
@@ -40,7 +42,7 @@ final class PlanTestData {
     }
 
     static PlannedMeal meal(String name, PlannedItem... items) {
-        return new PlannedMeal(name, null, List.of(items), null);
+        return plannedMeal(name, null, List.of(items), null);
     }
 
     static List<PlannedMeal> lunchAndDinner() {

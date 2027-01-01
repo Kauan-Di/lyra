@@ -69,6 +69,16 @@ public interface DiaryEntryRepositoryContract {
     }
 
     @Test
+    default void findsTheDateOfAnEntryOnlyForItsOwner() {
+        DiaryEntry entry = entry(DATE, "Almoço", "100", nutrients(null, null));
+        repository().save(owner(), entry);
+
+        assertThat(repository().findDateOf(owner(), entry.getId())).contains(DATE);
+        assertThat(repository().findDateOf(otherOwner(), entry.getId())).isEmpty();
+        assertThat(repository().findDateOf(owner(), UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
     default void findsNothingForAnUnknownId() {
         assertThat(repository().findById(owner(), UUID.randomUUID())).isEmpty();
     }
@@ -252,7 +262,7 @@ public interface DiaryEntryRepositoryContract {
                 new BigDecimal("42.0897"), new BigDecimal("0.3405"));
         DiaryEntry entry = new DiaryEntry(UUID.randomUUID(), DATE, "Almoço", foodId, "Arroz", grams("100"),
                 nutrients(null, null), grams("50"), spoon,
-                new Planned(foodId, "Arroz planejado", grams("170"), scoop, plannedMacros, 0), true);
+                new Planned(foodId, "Arroz planejado", grams("170"), scoop, plannedMacros, 0, "Almoço", "Com feijão"), true);
         repository().save(owner(), entry);
 
         DiaryEntry found = repository().findById(owner(), entry.getId()).orElseThrow();
@@ -262,6 +272,8 @@ public interface DiaryEntryRepositoryContract {
         assertThat(found.getMeasure().amount()).isEqualByComparingTo("25");
         assertThat(found.getPlanned().orElseThrow().measure().name()).isEqualTo("escumadeira");
         assertThat(found.getPlanned().orElseThrow().measure().amount()).isEqualByComparingTo("85");
+        assertThat(found.getPlanned().orElseThrow().mealName()).isEqualTo("Almoço");
+        assertThat(found.getPlanned().orElseThrow().optionName()).isEqualTo("Com feijão");
     }
 
     @Test
@@ -424,7 +436,7 @@ public interface DiaryEntryRepositoryContract {
     default DiaryEntry planEntry(LocalDate date, String mealName, UUID foodId, UUID plannedFoodId, int slot, String grams) {
         Macros plannedMacros = new Macros(new BigDecimal("192.38775"), new BigDecimal("3.7812"),
                 new BigDecimal("42.0897"), new BigDecimal("0.3405"));
-        Planned planned = new Planned(plannedFoodId, "Arroz planejado", grams("150"), plannedMacros, slot);
+        Planned planned = new Planned(plannedFoodId, "Arroz planejado", grams("150"), plannedMacros, slot, mealName);
         return new DiaryEntry(UUID.randomUUID(), date, mealName, foodId, "Arroz", grams("100"),
                 nutrients(null, null), grams(grams), planned, false);
     }

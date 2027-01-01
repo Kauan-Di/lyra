@@ -14,6 +14,7 @@ import app.lyra.identity.domain.ProfilePicture;
 import app.lyra.identity.domain.User;
 import app.lyra.plan.domain.DailyTargets;
 import app.lyra.plan.domain.DietPlan;
+import app.lyra.plan.domain.MealOption;
 import app.lyra.plan.domain.PlannedAlternative;
 import app.lyra.plan.domain.PlannedItem;
 import app.lyra.plan.domain.PlannedMeal;
@@ -130,11 +131,19 @@ record AccountExportResponse(
         }
     }
 
-    record ExportMealJson(String name, LocalTime time, List<ExportItemJson> items, String notes) {
+    record ExportMealJson(String name, LocalTime time, List<ExportItemJson> items, String notes, String optionName,
+                          List<ExportOptionJson> otherOptions) {
 
         static ExportMealJson from(PlannedMeal meal) {
             return new ExportMealJson(meal.name(), meal.time(), meal.items().stream().map(ExportItemJson::from).toList(),
-                    meal.notes());
+                    meal.notes(), meal.optionName(), meal.otherOptions().stream().map(ExportOptionJson::from).toList());
+        }
+    }
+
+    record ExportOptionJson(String name, List<ExportItemJson> items) {
+
+        static ExportOptionJson from(MealOption option) {
+            return new ExportOptionJson(option.name(), option.items().stream().map(ExportItemJson::from).toList());
         }
     }
 
@@ -170,12 +179,12 @@ record AccountExportResponse(
     }
 
     record ExportPlannedJson(UUID foodId, String foodName, BigDecimal quantityAmount, String quantityUnit,
-                       ExportMeasureJson measure, ExportMacrosJson macros, int slot) {
+                       ExportMeasureJson measure, ExportMacrosJson macros, int slot, String mealName, String optionName) {
 
         static ExportPlannedJson from(Planned planned) {
             return new ExportPlannedJson(planned.foodId(), planned.foodName(), planned.quantity().amount(),
                     planned.quantity().unit().name(), ExportMeasureJson.from(planned.measure()), ExportMacrosJson.from(planned.macros()),
-                    planned.slot());
+                    planned.slot(), planned.mealName(), planned.optionName());
         }
     }
 

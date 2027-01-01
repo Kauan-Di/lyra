@@ -49,7 +49,7 @@ class ClientPlanController {
                          @RequestBody PlanRequest request) {
         UserId client = new UserId(clientId);
         return responses.of(client, clientPlans.replace(userId, client, planId, request.name(), request.toTargets(),
-                request.toMeals(), request.toPeriod()));
+                request.toMeals(), request.toPeriod(), request.sendsOptions()));
     }
 
     @PostMapping("/{planId}/activation")

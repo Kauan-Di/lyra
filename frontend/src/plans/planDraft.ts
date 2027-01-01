@@ -1,6 +1,6 @@
 export type ISOTimeString = `${number}:${number}`
 import type { Measure, MeasurementUnit, Nutrients, Quantity } from '../foods/foodApi.ts'
-import type { Plan, PlanAlternative, PlanRequest, Targets } from './planApi.ts'
+import type { Plan, PlanAlternative, PlanItem, PlanRequest, RequestItem, Targets } from './planApi.ts'
 
 export type AlternativeDraft = {
   key: number
@@ -17,11 +17,17 @@ export type ItemDraft = AlternativeDraft & {
   alternatives: AlternativeDraft[]
 }
 
+export type OptionDraft = {
+  key: number
+  name: string
+  items: ItemDraft[]
+}
+
 export type MealDraft = {
   key: number
   name: string
   time: ISOTimeString | null
-  items: ItemDraft[]
+  options: OptionDraft[]
   notes: string
 }
 
@@ -36,6 +42,8 @@ export const TARGET_FIELDS: { key: keyof Targets; name: string; unit: string }[]
 
 const MAX_PLAN_NAME_LENGTH = 100
 const MAX_MEAL_NAME_LENGTH = 50
+export const MAX_OPTION_NAME_LENGTH = 50
+export const MAX_MEAL_OPTIONS = 5
 
 export type PlanFormState = {
   name: string
@@ -56,7 +64,7 @@ export function newKey(): number {
 }
 
 export function emptyMeal(): MealDraft {
-  return { key: newKey(), name: '', time: null, items: [], notes: '' }
+  return { key: newKey(), name: '', time: null, options: [{ key: newKey(), name: '', items: [] }], notes: '' }
 }
 
 export function emptyForm(): PlanFormState {
@@ -74,12 +82,17 @@ export function formFromPlan(plan: Plan): PlanFormState {
       name: meal.name,
       time: (meal.time?.slice(0, 5) ?? null) as ISOTimeString | null,
       notes: meal.notes ?? '',
-      items: meal.items.map((item) => ({
-        ...alternativeFromPlan(item),
-        alternatives: item.alternatives.map(alternativeFromPlan),
+      options: [{ name: meal.optionName ?? '', items: meal.items }, ...(meal.otherOptions ?? [])].map(({ name, items }) => ({
+        key: newKey(),
+        name,
+        items: items.map(itemFromPlan),
       })),
     })),
   }
+}
+
+function itemFromPlan(item: PlanItem): ItemDraft {
+  return { ...alternativeFromPlan(item), alternatives: item.alternatives.map(alternativeFromPlan) }
 }
 
 function alternativeFromPlan(item: PlanAlternative): AlternativeDraft {
@@ -112,15 +125,39 @@ function copyName(name: string, maxLength: number, taken: string[] = []): string
 export function duplicateMeal(meals: MealDraft[], key: number): MealDraft[] {
   return meals.flatMap((meal) => {
     if (meal.key !== key) return [meal]
-    const items = meal.items.map((item) => ({
+    const name = meal.name.trim()
+    const taken = meals.map((other) => other.name)
+    return [meal, { ...meal, key: newKey(), name: name && copyName(name, MAX_MEAL_NAME_LENGTH, taken), options: meal.options.map(copyOfOption) }]
+  })
+}
+
+function copyOfOption(option: OptionDraft): OptionDraft {
+  return {
+    ...option,
+    key: newKey(),
+    items: option.items.map((item) => ({
       ...item,
       key: newKey(),
       alternatives: item.alternatives.map((alternative) => ({ ...alternative, key: newKey() })),
-    }))
-    const name = meal.name.trim()
-    const taken = meals.map((other) => other.name)
-    return [meal, { ...meal, key: newKey(), name: name && copyName(name, MAX_MEAL_NAME_LENGTH, taken), items }]
-  })
+    })),
+  }
+}
+
+export function newOptionFrom(option: OptionDraft): OptionDraft {
+  return { ...copyOfOption(option), name: '' }
+}
+
+export function removeOption(options: OptionDraft[], key: number): OptionDraft[] {
+  const left = options.filter((option) => option.key !== key)
+  return left.length === 1 ? [{ ...left[0], name: '' }] : left
+}
+
+export function makeDefaultOption(options: OptionDraft[], key: number): OptionDraft[] {
+  return [...options.filter((option) => option.key === key), ...options.filter((option) => option.key !== key)]
+}
+
+export function optionLabel(option: OptionDraft, index: number): string {
+  return option.name.trim() || `Opção ${index + 1}`
 }
 
 export function moveMeal(meals: MealDraft[], key: number, step: -1 | 1): MealDraft[] {
@@ -147,10 +184,24 @@ export function problemsOf(form: PlanFormState): string[] {
     if (name === '') problems.push(`${label} está sem nome`)
     else if (usedNames.has(name.toLowerCase())) problems.push(`Há duas refeições chamadas ${name}`)
     usedNames.add(name.toLowerCase())
-    if (meal.items.length === 0) problems.push(`${label} está sem alimento`)
-    problems.push(...meal.items.flatMap((item) => itemProblems(label, item)))
+    problems.push(...optionProblems(label, meal.options))
   })
   return problems
+}
+
+function optionProblems(mealLabel: string, options: OptionDraft[]): string[] {
+  const hasOptions = options.length > 1
+  const usedNames = new Set<string>()
+  return options.flatMap((option, index) => {
+    const problems: string[] = []
+    const name = option.name.trim()
+    const label = hasOptions ? `${mealLabel}, ${optionLabel(option, index)}` : mealLabel
+    if (hasOptions && name === '') problems.push(`${mealLabel}: dê um nome à opção ${index + 1}`)
+    if (name !== '' && usedNames.has(name.toLowerCase())) problems.push(`${mealLabel} tem duas opções chamadas ${name}`)
+    usedNames.add(name.toLowerCase())
+    if (option.items.length === 0) problems.push(`${label} está sem alimento`)
+    return [...problems, ...option.items.flatMap((item) => itemProblems(label, item))]
+  })
 }
 
 function itemProblems(mealLabel: string, item: ItemDraft): string[] {
@@ -176,13 +227,19 @@ export function toRequest(form: PlanFormState): PlanRequest | null {
     startsOn: form.startsOn || null,
     endsOn: form.endsOn || null,
     targets,
-    meals: form.meals.map((meal) => ({
-      name: meal.name.trim(),
-      time: meal.time,
-      notes: meal.notes.trim() || null,
-      items: meal.items.map((item) => ({ ...requestFood(item), alternatives: item.alternatives.map(requestFood) })),
+    meals: form.meals.map(({ name, time, notes, options: [byDefault, ...others] }) => ({
+      name: name.trim(),
+      time,
+      notes: notes.trim() || null,
+      items: byDefault.items.map(requestItem),
+      optionName: others.length > 0 ? byDefault.name.trim() : null,
+      otherOptions: others.map((option) => ({ name: option.name.trim(), items: option.items.map(requestItem) })),
     })),
   }
+}
+
+function requestItem(item: ItemDraft): RequestItem {
+  return { ...requestFood(item), alternatives: item.alternatives.map(requestFood) }
 }
 
 function requestFood({ foodId, amount, unit, measure }: AlternativeDraft) {

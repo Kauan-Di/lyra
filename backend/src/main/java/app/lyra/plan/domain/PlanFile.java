@@ -16,14 +16,14 @@ public record PlanFile(String name, DailyTargets targets, List<PlanFileMeal> mea
         }
         meals = List.copyOf(meals);
         DietPlan.requireAtMostMaxFoods(meals.stream()
-                .flatMap(meal -> meal.items().stream())
+                .flatMap(meal -> meal.itemsOfAllOptions().stream())
                 .mapToInt(item -> 1 + item.alternatives().size())
                 .sum());
     }
 
     public List<PlanFileFood> foods() {
         return meals.stream()
-                .flatMap(meal -> meal.items().stream())
+                .flatMap(meal -> meal.itemsOfAllOptions().stream())
                 .flatMap(item -> Stream.concat(Stream.of(item.food()), item.alternatives().stream().map(PlanFileAlternative::food)))
                 .distinct()
                 .toList();

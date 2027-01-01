@@ -14,12 +14,15 @@ import app.lyra.food.domain.ProductNotFoundException;
 import app.lyra.food.domain.Quantity;
 import app.lyra.plan.domain.DietPlan;
 import app.lyra.plan.domain.ImportAlreadyRunningException;
+import app.lyra.plan.domain.MealOption;
 import app.lyra.plan.domain.PlanFile;
 import app.lyra.plan.domain.PlanFileAlternative;
 import app.lyra.plan.domain.PlanFileFood;
 import app.lyra.plan.domain.PlanFileItem;
 import app.lyra.plan.domain.PlanFileMeal;
+import app.lyra.plan.domain.PlanFileOption;
 import app.lyra.plan.domain.PlannedItem;
+import app.lyra.plan.domain.PlannedMeal;
 import app.lyra.shared.domain.InvalidInputException;
 import app.lyra.shared.domain.UserId;
 import org.junit.jupiter.api.Test;
@@ -34,6 +37,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import static app.lyra.plan.domain.TestMeals.planFileMeal;
 import static app.lyra.plan.application.service.PlanTestData.targets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -104,7 +108,7 @@ class ImportPlanServiceTest {
     void createsAnInactivePlanFindingEveryKindOfFoodOnce() {
         Quantity rice = new Quantity(new BigDecimal("320"), MeasurementUnit.GRAM);
         PlanFile file = file(
-                new PlanFileMeal("Almoço", LocalTime.of(12, 30), List.of(new PlanFileItem(RICE_IN_FILE, rice,
+                planFileMeal("Almoço", LocalTime.of(12, 30), List.of(new PlanFileItem(RICE_IN_FILE, rice,
                         List.of(new PlanFileAlternative(BISCUIT_IN_FILE, THIRTY_GRAMS),
                                 new PlanFileAlternative(WHOPPER_IN_FILE, new Quantity(BigDecimal.ONE, MeasurementUnit.PORTION))))), null),
                 meal("Lanche", WHEY_IN_FILE),
@@ -185,7 +189,7 @@ class ImportPlanServiceTest {
     @Test
     void keepsTheRulesOfANewPlan() {
         Quantity portions = new Quantity(BigDecimal.ONE, MeasurementUnit.PORTION);
-        PlanFile file = file(new PlanFileMeal("Almoço", null, List.of(new PlanFileItem(RICE_IN_FILE, portions, null)), null));
+        PlanFile file = file(planFileMeal("Almoço", null, List.of(new PlanFileItem(RICE_IN_FILE, portions, null)), null));
 
         assertThatThrownBy(() -> service.importPlan(USER, file))
                 .isInstanceOf(InvalidInputException.class)
@@ -201,7 +205,7 @@ class ImportPlanServiceTest {
         PlanFileItem riceInScoops = new PlanFileItem(RICE_IN_FILE, new Quantity(new BigDecimal("170"), MeasurementUnit.GRAM),
                 scoopInFile, List.of(wheyInDoses));
 
-        DietPlan plan = service.importPlan(USER, file(new PlanFileMeal("Almoço", null, List.of(riceInScoops), null)));
+        DietPlan plan = service.importPlan(USER, file(planFileMeal("Almoço", null, List.of(riceInScoops), null)));
 
         PlannedItem saved = repository.findById(USER, plan.getId()).orElseThrow().getMeals().getFirst().items().getFirst();
         assertThat(saved.measure().amount()).isEqualByComparingTo("85");
@@ -217,7 +221,7 @@ class ImportPlanServiceTest {
         PlanFileItem rice = new PlanFileItem(RICE_IN_FILE, HUNDRED_GRAMS, scoop,
                 List.of(new PlanFileAlternative(WHEY_IN_FILE, HUNDRED_GRAMS, dose)));
 
-        DietPlan plan = service.importPlan(USER, file(new PlanFileMeal("Almoço", null, List.of(rice), null)));
+        DietPlan plan = service.importPlan(USER, file(planFileMeal("Almoço", null, List.of(rice), null)));
 
         PlannedItem saved = plan.getMeals().getFirst().items().getFirst();
         assertThat(saved.quantity().amount()).isEqualByComparingTo("85");
@@ -226,7 +230,7 @@ class ImportPlanServiceTest {
 
     @Test
     void keepsTheNotesOfEachMeal() {
-        PlanFileMeal lunch = new PlanFileMeal("Almoço", null,
+        PlanFileMeal lunch = planFileMeal("Almoço", null,
                 List.of(new PlanFileItem(RICE_IN_FILE, THIRTY_GRAMS, List.of())), "Comer devagar");
 
         DietPlan plan = service.importPlan(USER, file(lunch));
@@ -235,10 +239,24 @@ class ImportPlanServiceTest {
     }
 
     private static PlanFileMeal meal(String name, PlanFileFood food) {
-        return new PlanFileMeal(name, null, List.of(new PlanFileItem(food, THIRTY_GRAMS, List.of())), null);
+        return planFileMeal(name, null, List.of(new PlanFileItem(food, THIRTY_GRAMS, List.of())), null);
     }
 
     private static PlanFile file(PlanFileMeal... meals) {
         return new PlanFile("Cutting", targets(), List.of(meals));
+    }
+
+    @Test
+    void importsEveryOptionWithItsFoodsAndMeasures() {
+        Measure dose = new Measure("dosador", "dosadores", new BigDecimal("30"));
+        PlanFileMeal lunch = new PlanFileMeal("Almoço", null, List.of(new PlanFileItem(RICE_IN_FILE, HUNDRED_GRAMS, null)), null,
+                "Com arroz", List.of(new PlanFileOption("Com whey", List.of(new PlanFileItem(WHEY_IN_FILE, THIRTY_GRAMS, dose, null)))));
+
+        PlannedMeal imported = service.importPlan(USER, file(lunch)).getMeals().getFirst();
+
+        assertThat(imported.optionName()).isEqualTo("Com arroz");
+        MealOption other = imported.otherOptions().getFirst();
+        assertThat(other.name()).isEqualTo("Com whey");
+        assertThat(other.items()).extracting(PlannedItem::foodId, PlannedItem::measure).containsExactly(tuple(WHEY.getId(), dose));
     }
 }
