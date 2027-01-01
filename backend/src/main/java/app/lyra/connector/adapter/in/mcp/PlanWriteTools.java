@@ -96,7 +96,7 @@ class PlanWriteTools {
 
     private PlannedMeal meal(PlanInput.Meal meal) {
         return new PlannedMeal(meal.name(), time(meal.time()),
-                meal.items().stream().map(this::item).toList(), meal.notes());
+                meal.items().stream().map(this::item).toList(), meal.notes(), null, List.of());
     }
 
     private PlannedItem item(PlanInput.Item item) {

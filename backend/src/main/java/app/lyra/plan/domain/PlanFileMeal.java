@@ -17,10 +17,6 @@ public record PlanFileMeal(String name, LocalTime time, List<PlanFileItem> items
         otherOptions = otherOptions == null ? List.of() : List.copyOf(otherOptions);
     }
 
-    public PlanFileMeal(String name, LocalTime time, List<PlanFileItem> items, String notes) {
-        this(name, time, items, notes, null, List.of());
-    }
-
     public List<PlanFileItem> itemsOfAllOptions() {
         return Stream.concat(items.stream(), otherOptions.stream().flatMap(option -> option.items().stream())).toList();
     }

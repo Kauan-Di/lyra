@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static app.lyra.plan.domain.TestMeals.planFileMeal;
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
 import static app.lyra.plan.application.service.PlanTestData.targets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,10 +57,10 @@ class ExportPlanServiceTest {
         Quantity whey = new Quantity(new BigDecimal("30"), MeasurementUnit.GRAM);
         Quantity oneWhopper = new Quantity(BigDecimal.ONE, MeasurementUnit.PORTION);
         DietPlan plan = DietPlan.create("Cutting", targets(), List.of(
-                new PlannedMeal("Almoço", LocalTime.of(12, 30), List.of(
+                plannedMeal("Almoço", LocalTime.of(12, 30), List.of(
                         new PlannedItem(RICE.getId(), rice, List.of(new PlannedAlternative(BISCUIT.getId(), biscuit),
                                 new PlannedAlternative(WHOPPER.getId(), oneWhopper)))), null),
-                new PlannedMeal("Lanche", null, List.of(new PlannedItem(WHEY.getId(), whey)), "Depois do treino")));
+                plannedMeal("Lanche", null, List.of(new PlannedItem(WHEY.getId(), whey)), "Depois do treino")));
         repository.save(USER, plan);
 
         PlanFile file = service.export(USER, plan.getId());
@@ -66,11 +68,11 @@ class ExportPlanServiceTest {
         assertThat(file.name()).isEqualTo("Cutting");
         assertThat(file.targets()).isEqualTo(targets());
         assertThat(file.meals()).containsExactly(
-                new PlanFileMeal("Almoço", LocalTime.of(12, 30), List.of(new PlanFileItem(
+                planFileMeal("Almoço", LocalTime.of(12, 30), List.of(new PlanFileItem(
                         new PlanFileFood.Taco(3, "Arroz, tipo 1, cozido"), rice,
                         List.of(new PlanFileAlternative(new PlanFileFood.Product("7891000100103", "Biscoito"), biscuit),
                                 new PlanFileAlternative(new PlanFileFood.Catalog("bk-whopper", "Whopper (Burger King)"), oneWhopper)))), null),
-                new PlanFileMeal("Lanche", null, List.of(new PlanFileItem(
+                planFileMeal("Lanche", null, List.of(new PlanFileItem(
                         new PlanFileFood.Custom("Whey", WHEY.getReferenceAmount(), NUTRIENTS), whey, List.of())), "Depois do treino"));
     }
 
@@ -79,7 +81,7 @@ class ExportPlanServiceTest {
         Measure scoop = new Measure("escumadeira", "escumadeiras", new BigDecimal("85"));
         Measure dose = new Measure("dosador", "dosadores", new BigDecimal("30"));
         Quantity grams = new Quantity(new BigDecimal("170"), MeasurementUnit.GRAM);
-        DietPlan plan = DietPlan.create("Cutting", targets(), List.of(new PlannedMeal("Almoço", null, List.of(
+        DietPlan plan = DietPlan.create("Cutting", targets(), List.of(plannedMeal("Almoço", null, List.of(
                 new PlannedItem(RICE.getId(), grams, scoop, List.of(new PlannedAlternative(WHEY.getId(), grams, dose)))), null)));
         repository.save(USER, plan);
 

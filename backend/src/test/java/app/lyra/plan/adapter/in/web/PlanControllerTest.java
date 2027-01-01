@@ -27,10 +27,8 @@ import app.lyra.plan.domain.PlanFile;
 import app.lyra.plan.domain.PlanFileAlternative;
 import app.lyra.plan.domain.PlanFileFood;
 import app.lyra.plan.domain.PlanFileItem;
-import app.lyra.plan.domain.PlanFileMeal;
 import app.lyra.plan.domain.PlanNotFoundException;
 import app.lyra.plan.domain.PlannedItem;
-import app.lyra.plan.domain.PlannedMeal;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -53,6 +51,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static app.lyra.plan.domain.TestMeals.planFileMeal;
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -75,15 +75,15 @@ class PlanControllerTest extends SignedInControllerTest {
     private static final DailyTargets TARGETS = new DailyTargets(new BigDecimal("2000"), new BigDecimal("140"),
             new BigDecimal("200"), new BigDecimal("60"));
     private static final DietPlan PLAN = new DietPlan(PLAN_ID, "Cutting", TARGETS, List.of(
-            new PlannedMeal("Almoço", LocalTime.of(12, 30), List.of(
+            plannedMeal("Almoço", LocalTime.of(12, 30), List.of(
                     new PlannedItem(RICE_ID, new Quantity(new BigDecimal("150"), MeasurementUnit.GRAM)),
                     new PlannedItem(RICE_ID, new Quantity(new BigDecimal("50"), MeasurementUnit.GRAM))), null),
-            new PlannedMeal("Jantar", null, List.of(
+            plannedMeal("Jantar", null, List.of(
                     new PlannedItem(RICE_ID, new Quantity(new BigDecimal("100"), MeasurementUnit.GRAM))), null)), false, null);
 
     private static final List<PlanFile> IMPORTED = new ArrayList<>();
     private static final PlanFile FILE = new PlanFile("Cutting", TARGETS, List.of(
-            new PlanFileMeal("Almoço", LocalTime.of(12, 30), List.of(
+            planFileMeal("Almoço", LocalTime.of(12, 30), List.of(
                     new PlanFileItem(new PlanFileFood.Taco(3, "Arroz, tipo 1, cozido"), new Quantity(new BigDecimal("320"), MeasurementUnit.GRAM),
                             List.of(new PlanFileAlternative(new PlanFileFood.Product("7891000100103", "Biscoito"),
                                             new Quantity(new BigDecimal("40"), MeasurementUnit.GRAM)),

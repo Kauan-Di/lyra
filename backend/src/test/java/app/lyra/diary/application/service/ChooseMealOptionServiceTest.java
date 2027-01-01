@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -41,7 +42,7 @@ class ChooseMealOptionServiceTest {
             List.of(
                     new PlannedMeal("Almoço", null, List.of(item(RICE, "100"), item(BEANS, "80")), null, "Com feijão",
                             List.of(new MealOption("Sem feijão", List.of(item(RICE, "150"))))),
-                    new PlannedMeal("Jantar", null, List.of(item(RICE, "90")), null)))
+                    plannedMeal("Jantar", null, List.of(item(RICE, "90")), null)))
             .activated();
 
     private final InMemoryDiaryEntryRepository repository = new InMemoryDiaryEntryRepository();

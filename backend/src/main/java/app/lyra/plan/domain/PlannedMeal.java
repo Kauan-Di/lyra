@@ -37,10 +37,6 @@ public record PlannedMeal(String name, LocalTime time, List<PlannedItem> items, 
         optionName = validOptionName(optionName, otherOptions);
     }
 
-    public PlannedMeal(String name, LocalTime time, List<PlannedItem> items, String notes) {
-        this(name, time, items, notes, null, List.of());
-    }
-
     private static String validOptionName(String optionName, List<MealOption> otherOptions) {
         if (otherOptions.isEmpty()) {
             if (optionName != null) {

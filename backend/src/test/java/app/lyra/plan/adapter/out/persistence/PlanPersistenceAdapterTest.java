@@ -9,7 +9,6 @@ import app.lyra.plan.application.port.out.PlanRepository;
 import app.lyra.plan.application.port.out.PlanRepositoryContract;
 import app.lyra.plan.domain.DietPlan;
 import app.lyra.plan.domain.PlannedItem;
-import app.lyra.plan.domain.PlannedMeal;
 import app.lyra.shared.domain.UserId;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
@@ -29,6 +28,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static app.lyra.plan.domain.TestMeals.plannedMeal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -102,7 +102,7 @@ class PlanPersistenceAdapterTest implements PlanRepositoryContract {
     void rejectsAnItemOfAFoodThatDoesNotExist() {
         PlannedItem orphan = new PlannedItem(UUID.randomUUID(), new Quantity(new BigDecimal("100"), MeasurementUnit.GRAM));
         DietPlan plan = DietPlan.create("Cutting", plan("Modelo").getTargets(),
-                List.of(new PlannedMeal("Almoço", null, List.of(orphan), null)));
+                List.of(plannedMeal("Almoço", null, List.of(orphan), null)));
 
         assertThatThrownBy(() -> adapter.save(owner, plan)).hasMessageContaining("planned_item_food_id_fkey");
     }
@@ -115,7 +115,7 @@ class PlanPersistenceAdapterTest implements PlanRepositoryContract {
         assertThat(count("planned_meal")).isEqualTo(2);
         assertThat(count("planned_item")).isEqualTo(3);
 
-        adapter.save(owner, plan.withContent("Cutting", plan.getTargets(), List.of(new PlannedMeal("Almoço", null, List.of(item("50")), null))));
+        adapter.save(owner, plan.withContent("Cutting", plan.getTargets(), List.of(plannedMeal("Almoço", null, List.of(item("50")), null))));
 
         assertThat(count("planned_meal")).isEqualTo(1);
         assertThat(count("planned_item")).isEqualTo(1);
@@ -166,7 +166,7 @@ class PlanPersistenceAdapterTest implements PlanRepositoryContract {
                 .param("id", link).param("nutritionist", nutritionist.value()).param("client", client.value()).update();
         UUID food = savedFoodId();
         DietPlan plan = new DietPlan(UUID.randomUUID(), "Managed", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
-                List.of(new PlannedMeal("Lunch", null, List.of(new PlannedItem(food, new Quantity(BigDecimal.TEN, MeasurementUnit.GRAM))), null)),
+                List.of(plannedMeal("Lunch", null, List.of(new PlannedItem(food, new Quantity(BigDecimal.TEN, MeasurementUnit.GRAM))), null)),
                 false, null, link);
         adapter.save(client, plan);
 
