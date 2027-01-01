@@ -37,7 +37,7 @@ export function Deviations({ changes }: { changes: DiaryEntry[] }) {
   )
 }
 
-function DeviationRow({ deviation: { title, detail, days } }: { deviation: Deviation }) {
+export function DeviationRow({ deviation: { title, detail, days } }: { deviation: Deviation }) {
   const [open, setOpen] = useState(false)
 
   return (

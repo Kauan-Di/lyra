@@ -1,6 +1,6 @@
 import type { DiaryEntry } from '../diary/diaryApi.ts'
 import { formatQuantity, formatReference } from '../foods/formatNutrients.ts'
-import type { FollowUp } from './careApi.ts'
+import type { ChosenOption, FollowUp } from './careApi.ts'
 
 export type DeviationDay = { id: string; date: string; amount: string; difference: string | null }
 
@@ -36,6 +36,22 @@ export function groupDeviations(changes: DiaryEntry[]): Deviation[] {
     groups.set(key, [...(groups.get(key) ?? []), entry])
   }
   return [...groups].map(([key, entries]) => ({ key, ...describe(entries) })).sort((a, b) => b.days.length - a.days.length)
+}
+
+export function groupOptions(chosen: ChosenOption[]): Deviation[] {
+  const groups = new Map<string, ChosenOption[]>()
+  for (const option of chosen) {
+    const key = `${option.mealName}:${option.optionName}`
+    groups.set(key, [...(groups.get(key) ?? []), option])
+  }
+  return [...groups]
+    .map(([key, options]) => ({
+      key,
+      title: options[0].optionName,
+      detail: options[0].mealName,
+      days: options.map(({ date }) => ({ id: date, date, amount: '', difference: null })),
+    }))
+    .sort((a, b) => a.detail.localeCompare(b.detail) || b.days.length - a.days.length)
 }
 
 function describe(entries: DiaryEntry[]): Omit<Deviation, 'key'> {

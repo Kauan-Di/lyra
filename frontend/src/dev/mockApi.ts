@@ -148,6 +148,11 @@ export function createMockFetch(state: MockState): typeof fetch {
         followedItems: counted.filter((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED').length,
         changedItems: counted.filter((entry) => entry.eaten && (entry.origin === 'SWAPPED' || entry.origin === 'ADJUSTED')).length,
         changes: entries.filter((entry) => entry.origin !== 'PLANNED'),
+        chosenOptions: summary.days.flatMap(({ date }) =>
+          dayOf(state, date)
+            .meals.filter((meal) => meal.selectedOption && meal.entries.some((entry) => entry.planned && entry.eaten && entry.origin !== 'SKIPPED'))
+            .map((meal) => ({ date, mealName: meal.name, optionName: meal.selectedOption })),
+        ),
       })
     }
     if (path === '/api/care/clients') return json(state.clients ?? [])

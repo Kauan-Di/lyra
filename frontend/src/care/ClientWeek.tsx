@@ -13,6 +13,7 @@ import { useAsyncResource } from '../useAsyncResource.ts'
 import { ENTER_CLASS } from '../useDirection.ts'
 import { useShownResource } from '../useShownResource.ts'
 import { fetchFollowUp, type FollowUp } from './careApi.ts'
+import { ChosenOptions } from './ChosenOptions.tsx'
 import { Deviations } from './Deviations.tsx'
 import { adherenceOf } from './followUp.ts'
 
@@ -92,8 +93,9 @@ export function ClientWeek({ clientId, since, week, onWeekChange, children }: Pr
         </section>
         <div className="flex flex-col gap-4">
           {visible && hasRecords && (
-            <div key={visible.key} className={slideClass}>
+            <div key={visible.key} className={cn('flex flex-col gap-4', slideClass)}>
               <Deviations changes={visible.data.followUp.changes} />
+              {visible.data.followUp.chosenOptions.length > 0 && <ChosenOptions chosen={visible.data.followUp.chosenOptions} />}
             </div>
           )}
           {children}
