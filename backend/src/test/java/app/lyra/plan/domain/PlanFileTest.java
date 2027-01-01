@@ -83,4 +83,26 @@ class PlanFileTest {
         assertThatThrownBy(() -> new PlanFileAlternative(null, GRAMS)).isInstanceOf(InvalidInputException.class)
                 .hasMessage("Every alternative of the plan file needs a food");
     }
+
+    @Test
+    void theFoodsOfEveryOptionAreListedAndCounted() {
+        PlanFileItem rice = new PlanFileItem(RICE, GRAMS, null);
+        PlanFileItem beans = new PlanFileItem(BEANS, GRAMS, null);
+        PlanFileMeal lunch = new PlanFileMeal("Almoço", null, List.of(rice), null, "Sem feijão",
+                List.of(new PlanFileOption("Com feijão", List.of(rice, beans))));
+
+        assertThat(new PlanFile("Cutting", TARGETS, List.of(lunch)).foods()).containsExactly(RICE, BEANS);
+
+        List<PlanFileMeal> tooMany = List.of(new PlanFileMeal("Almoço", null, Collections.nCopies(150, rice), null, "Sem feijão",
+                List.of(new PlanFileOption("Com feijão", Collections.nCopies(151, beans)))));
+        assertThatThrownBy(() -> new PlanFile("Cutting", TARGETS, tooMany)).isInstanceOf(InvalidInputException.class)
+                .hasMessage("A plan can have at most 300 foods, alternatives included");
+    }
+
+    @Test
+    void anOptionNeedsItemsAndAMealMayHaveNoOptions() {
+        assertThatThrownBy(() -> new PlanFileOption("Com feijão", null)).isInstanceOf(InvalidInputException.class)
+                .hasMessage("A meal option needs at least one item");
+        assertThat(new PlanFileMeal("Almoço", null, List.of(), null, null, null).otherOptions()).isEmpty();
+    }
 }

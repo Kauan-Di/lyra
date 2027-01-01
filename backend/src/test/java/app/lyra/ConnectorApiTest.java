@@ -215,6 +215,23 @@ class ConnectorApiTest {
     }
 
     @Test
+    void theOptionsOfAMealAreReadAndTheirItemsAreNotChanged() throws Exception {
+        String rice = riceId();
+        String itemJson = "{\"foodId\": \"" + rice + "\", \"quantity\": {\"amount\": 100, \"unit\": \"GRAM\"}}";
+        String planId = JsonPath.read(api(owner, "/api/plans", """
+                {"name": "Cutting", "targets": {"kcal": 2000, "protein": 150, "carbohydrate": 200, "fat": 60},
+                 "meals": [{"name": "Almoço", "optionName": "Com feijão", "items": [%s],
+                            "otherOptions": [{"name": "Sem feijão", "items": [%s]}]}]}
+                """.formatted(itemJson, itemJson)), "$.id");
+
+        String plan = text(tool("get_plan", "{\"planId\":\"" + planId + "\"}"));
+
+        assertThat(JsonPath.<String>read(plan, "$.meals[0].optionName")).isEqualTo("Com feijão");
+        assertThat(JsonPath.<String>read(plan, "$.meals[0].otherOptions[0].items[0].foodId")).isEqualTo(rice);
+        assertThat(errorOf("remove_plan_item", item(planId, rice, ""))).contains("has options, change it in the app");
+    }
+
+    @Test
     void theWritesStopAtThePlanOfTheNutritionistAndAtOtherUsers() throws Exception {
         String rice = riceId();
         String othersPlan = createActivePlan(other, "Plano alheio", rice);

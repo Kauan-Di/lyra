@@ -14,12 +14,15 @@ import app.lyra.food.domain.ProductNotFoundException;
 import app.lyra.food.domain.Quantity;
 import app.lyra.plan.domain.DietPlan;
 import app.lyra.plan.domain.ImportAlreadyRunningException;
+import app.lyra.plan.domain.MealOption;
 import app.lyra.plan.domain.PlanFile;
 import app.lyra.plan.domain.PlanFileAlternative;
 import app.lyra.plan.domain.PlanFileFood;
 import app.lyra.plan.domain.PlanFileItem;
 import app.lyra.plan.domain.PlanFileMeal;
+import app.lyra.plan.domain.PlanFileOption;
 import app.lyra.plan.domain.PlannedItem;
+import app.lyra.plan.domain.PlannedMeal;
 import app.lyra.shared.domain.InvalidInputException;
 import app.lyra.shared.domain.UserId;
 import org.junit.jupiter.api.Test;
@@ -240,5 +243,19 @@ class ImportPlanServiceTest {
 
     private static PlanFile file(PlanFileMeal... meals) {
         return new PlanFile("Cutting", targets(), List.of(meals));
+    }
+
+    @Test
+    void importsEveryOptionWithItsFoodsAndMeasures() {
+        Measure dose = new Measure("dosador", "dosadores", new BigDecimal("30"));
+        PlanFileMeal lunch = new PlanFileMeal("Almoço", null, List.of(new PlanFileItem(RICE_IN_FILE, HUNDRED_GRAMS, null)), null,
+                "Com arroz", List.of(new PlanFileOption("Com whey", List.of(new PlanFileItem(WHEY_IN_FILE, THIRTY_GRAMS, dose, null)))));
+
+        PlannedMeal imported = service.importPlan(USER, file(lunch)).getMeals().getFirst();
+
+        assertThat(imported.optionName()).isEqualTo("Com arroz");
+        MealOption other = imported.otherOptions().getFirst();
+        assertThat(other.name()).isEqualTo("Com whey");
+        assertThat(other.items()).extracting(PlannedItem::foodId, PlannedItem::measure).containsExactly(tuple(WHEY.getId(), dose));
     }
 }

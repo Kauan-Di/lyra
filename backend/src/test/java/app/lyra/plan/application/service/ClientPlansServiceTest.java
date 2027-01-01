@@ -3,16 +3,20 @@ package app.lyra.plan.application.service;
 import app.lyra.care.FakeCareAccess;
 import app.lyra.care.domain.ClientNotFoundException;
 import app.lyra.plan.domain.DietPlan;
+import app.lyra.plan.domain.MealOption;
 import app.lyra.plan.domain.PlanNotFoundException;
+import app.lyra.plan.domain.PlannedMeal;
 import app.lyra.shared.domain.InvalidInputException;
 import app.lyra.shared.domain.UserId;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static app.lyra.plan.application.service.PlanTestData.RICE;
 import static app.lyra.plan.application.service.PlanTestData.lunchAndDinner;
+import static app.lyra.plan.application.service.PlanTestData.riceInGrams;
 import static app.lyra.plan.application.service.PlanTestData.targets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,7 +62,7 @@ class ClientPlansServiceTest {
         assertThat(service.list(nutritionist, client)).extracting(DietPlan::getName).containsExactly("Written");
         assertThatThrownBy(() -> service.get(nutritionist, client, own.getId())).isInstanceOf(PlanNotFoundException.class);
         assertThatThrownBy(() -> service.delete(nutritionist, client, own.getId())).isInstanceOf(PlanNotFoundException.class);
-        DietPlan changed = service.replace(nutritionist, client, written.getId(), "Changed", targets(), lunchAndDinner(), null);
+        DietPlan changed = service.replace(nutritionist, client, written.getId(), "Changed", targets(), lunchAndDinner(), null, true);
         assertThat(service.get(nutritionist, client, written.getId()).getName()).isEqualTo("Changed");
         assertThat(changed.isActive()).isTrue();
         service.delete(nutritionist, client, written.getId());
@@ -82,12 +86,12 @@ class ClientPlansServiceTest {
         care.link(nutritionist, client);
         DietPlan plan = written("Written");
 
-        assertThatThrownBy(() -> ownReplace.replace(client, plan.getId(), "Mine", targets(), lunchAndDinner(), null))
+        assertThatThrownBy(() -> ownReplace.replace(client, plan.getId(), "Mine", targets(), lunchAndDinner(), null, true))
                 .isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> ownDelete.delete(client, plan.getId())).isInstanceOf(InvalidInputException.class);
 
         care.end(client);
-        assertThat(ownReplace.replace(client, plan.getId(), "Mine", targets(), lunchAndDinner(), null).getName()).isEqualTo("Mine");
+        assertThat(ownReplace.replace(client, plan.getId(), "Mine", targets(), lunchAndDinner(), null, true).getName()).isEqualTo("Mine");
         assertThatThrownBy(() -> service.list(nutritionist, client)).isInstanceOf(ClientNotFoundException.class);
     }
 
@@ -100,7 +104,7 @@ class ClientPlansServiceTest {
         care.link(nutritionist, client);
 
         assertThat(service.list(nutritionist, client)).isEmpty();
-        assertThat(ownReplace.replace(client, old.getId(), "Mine", targets(), lunchAndDinner(), null).getName()).isEqualTo("Mine");
+        assertThat(ownReplace.replace(client, old.getId(), "Mine", targets(), lunchAndDinner(), null, true).getName()).isEqualTo("Mine");
     }
 
     @Test
@@ -111,5 +115,18 @@ class ClientPlansServiceTest {
         assertThatThrownBy(() -> service.list(stranger, client)).isInstanceOf(ClientNotFoundException.class);
         assertThatThrownBy(() -> service.create(stranger, client, "X", targets(), lunchAndDinner(), null))
                 .isInstanceOf(ClientNotFoundException.class);
+    }
+
+    @Test
+    void theNutritionistDoesNotReplaceOptionsThatTheRequestDoesNotKnow() {
+        care.link(nutritionist, client);
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, List.of(riceInGrams("100")), null, "Com feijão",
+                List.of(new MealOption("Sem feijão", List.of(riceInGrams("150")))));
+        UUID id = service.create(nutritionist, client, "Cutting", targets(), List.of(lunch), null).getId();
+        List<PlannedMeal> meals = lunchAndDinner();
+
+        assertThatThrownBy(() -> service.replace(nutritionist, client, id, "Changed", targets(), meals, null, false))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessageContaining("Update the app");
     }
 }

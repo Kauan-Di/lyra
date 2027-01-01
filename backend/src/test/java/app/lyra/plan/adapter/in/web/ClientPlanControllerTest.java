@@ -40,6 +40,7 @@ class ClientPlanControllerTest extends SignedInControllerTest {
 
     private static final UserId CLIENT = UserId.random();
     private static final List<UserId> CLIENTS = new ArrayList<>();
+    private static final List<Boolean> OPTIONS_SENT = new ArrayList<>();
 
     @Autowired
     private MockMvc mvc;
@@ -85,7 +86,8 @@ class ClientPlanControllerTest extends SignedInControllerTest {
 
                 @Override
                 public DietPlan replace(UserId nutritionist, UserId client, UUID planId, String name, DailyTargets targets,
-                                        List<PlannedMeal> meals, PlanPeriod period) {
+                                        List<PlannedMeal> meals, PlanPeriod period, boolean optionsSent) {
+                    OPTIONS_SENT.add(optionsSent);
                     throw new app.lyra.plan.domain.PlanNotFoundException(planId);
                 }
 
@@ -121,5 +123,22 @@ class ClientPlanControllerTest extends SignedInControllerTest {
 
         assertThat(CALLERS).containsOnly(SIGNED_IN);
         assertThat(CLIENTS).containsOnly(CLIENT);
+    }
+
+    @Test
+    void replacingTellsIfEveryMealSentItsOptions() throws Exception {
+        OPTIONS_SENT.clear();
+        String one = "/api/care/clients/" + CLIENT.value() + "/plans/" + UUID.randomUUID();
+        String items = "\"items\": [{\"foodId\": \"" + UUID.randomUUID() + "\", \"quantity\": {\"amount\": 1, \"unit\": \"GRAM\"}}]";
+        String known = "{\"name\": \"A\", " + items + ", \"otherOptions\": []}";
+        String unknown = "{\"name\": \"B\", " + items + "}";
+
+        for (String meals : List.of(known, known + "," + unknown)) {
+            mvc.perform(put(one).contentType(MediaType.APPLICATION_JSON).content("""
+                    {"name": "P", "targets": {"kcal": 1, "protein": 1, "carbohydrate": 1, "fat": 1}, "meals": [%s]}
+                    """.formatted(meals)));
+        }
+
+        assertThat(OPTIONS_SENT).containsExactly(true, false);
     }
 }

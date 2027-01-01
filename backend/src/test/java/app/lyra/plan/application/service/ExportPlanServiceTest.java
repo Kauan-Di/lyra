@@ -7,11 +7,13 @@ import app.lyra.food.domain.MeasurementUnit;
 import app.lyra.food.domain.Nutrients;
 import app.lyra.food.domain.Quantity;
 import app.lyra.plan.domain.DietPlan;
+import app.lyra.plan.domain.MealOption;
 import app.lyra.plan.domain.PlanFile;
 import app.lyra.plan.domain.PlanFileAlternative;
 import app.lyra.plan.domain.PlanFileFood;
 import app.lyra.plan.domain.PlanFileItem;
 import app.lyra.plan.domain.PlanFileMeal;
+import app.lyra.plan.domain.PlanFileOption;
 import app.lyra.plan.domain.PlanNotFoundException;
 import app.lyra.plan.domain.PlannedAlternative;
 import app.lyra.plan.domain.PlannedItem;
@@ -92,5 +94,20 @@ class ExportPlanServiceTest {
         UUID unknown = UUID.randomUUID();
 
         assertThatThrownBy(() -> service.export(USER, unknown)).isInstanceOf(PlanNotFoundException.class);
+    }
+
+    @Test
+    void writesEveryOptionOfAMeal() {
+        Quantity grams = new Quantity(new BigDecimal("100"), MeasurementUnit.GRAM);
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, List.of(new PlannedItem(RICE.getId(), grams)), null, "Com arroz",
+                List.of(new MealOption("Com biscoito", List.of(new PlannedItem(BISCUIT.getId(), grams)))));
+        DietPlan plan = DietPlan.create("Cutting", targets(), List.of(lunch));
+        repository.save(USER, plan);
+
+        PlanFileMeal meal = service.export(USER, plan.getId()).meals().getFirst();
+
+        assertThat(meal.optionName()).isEqualTo("Com arroz");
+        assertThat(meal.otherOptions()).containsExactly(new PlanFileOption("Com biscoito",
+                List.of(new PlanFileItem(new PlanFileFood.Product("7891000100103", "Biscoito"), grams, List.of()))));
     }
 }

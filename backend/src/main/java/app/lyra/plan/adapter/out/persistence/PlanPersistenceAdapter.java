@@ -5,6 +5,7 @@ import app.lyra.food.domain.Quantity;
 import app.lyra.plan.application.port.out.PlanRepository;
 import app.lyra.plan.domain.DailyTargets;
 import app.lyra.plan.domain.DietPlan;
+import app.lyra.plan.domain.MealOption;
 import app.lyra.plan.domain.PlanPeriod;
 import app.lyra.plan.domain.PlannedAlternative;
 import app.lyra.plan.domain.PlannedItem;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +29,7 @@ import java.util.stream.IntStream;
 class PlanPersistenceAdapter implements PlanRepository {
 
     private static final int PLAN_CHANGES_LOCK_NAMESPACE = 7_401;
+    private static final int DEFAULT_OPTION = 0;
 
     private final EntityManager entityManager;
 
@@ -123,15 +126,38 @@ class PlanPersistenceAdapter implements PlanRepository {
         entity.setName(meal.name());
         entity.setMealTime(meal.time());
         entity.setNotes(meal.notes());
-        List<PlannedItem> items = meal.items();
-        entity.setItems(IntStream.range(0, items.size())
-                .mapToObj(index -> toEntity(entity.getId(), items.get(index), index)).toList());
+        List<PlannedItemJpaEntity> items = new ArrayList<>(toEntities(entity.getId(), DEFAULT_OPTION, meal.items()));
+        List<PlannedMealOptionJpaEntity> options = new ArrayList<>();
+        if (meal.hasOptions()) {
+            options.add(toEntity(entity.getId(), DEFAULT_OPTION, meal.optionName()));
+        }
+        for (MealOption option : meal.otherOptions()) {
+            PlannedMealOptionJpaEntity optionEntity = toEntity(entity.getId(), options.size(), option.name());
+            options.add(optionEntity);
+            items.addAll(toEntities(optionEntity.getId(), optionEntity.getOptionOrder(), option.items()));
+        }
+        entity.setItems(items);
+        entity.setOptions(options);
         return entity;
     }
 
-    private static PlannedItemJpaEntity toEntity(UUID mealId, PlannedItem item, int order) {
-        PlannedItemJpaEntity entity = new PlannedItemJpaEntity();
+    private static PlannedMealOptionJpaEntity toEntity(UUID mealId, int order, String name) {
+        PlannedMealOptionJpaEntity entity = new PlannedMealOptionJpaEntity();
         entity.setId(childId(mealId, order));
+        entity.setOptionOrder(order);
+        entity.setName(name);
+        return entity;
+    }
+
+    private static List<PlannedItemJpaEntity> toEntities(UUID parentId, int optionOrder, List<PlannedItem> items) {
+        return IntStream.range(0, items.size())
+                .mapToObj(index -> toEntity(parentId, optionOrder, items.get(index), index)).toList();
+    }
+
+    private static PlannedItemJpaEntity toEntity(UUID parentId, int optionOrder, PlannedItem item, int order) {
+        PlannedItemJpaEntity entity = new PlannedItemJpaEntity();
+        entity.setId(childId(parentId, order));
+        entity.setOptionOrder(optionOrder);
         entity.setItemOrder(order);
         entity.setFoodId(item.foodId());
         entity.setQuantityAmount(item.quantity().amount());
@@ -179,11 +205,24 @@ class PlanPersistenceAdapter implements PlanRepository {
     }
 
     private static PlannedMeal toDomain(PlannedMealJpaEntity entity) {
+        List<PlannedMealOptionJpaEntity> options = entity.getOptions();
         return new PlannedMeal(
                 entity.getName(),
                 entity.getMealTime(),
-                entity.getItems().stream().map(PlanPersistenceAdapter::toDomain).toList(),
-                entity.getNotes());
+                itemsOf(entity, DEFAULT_OPTION),
+                entity.getNotes(),
+                options.isEmpty() ? null : options.getFirst().getName(),
+                options.stream()
+                        .skip(1)
+                        .map(option -> new MealOption(option.getName(), itemsOf(entity, option.getOptionOrder())))
+                        .toList());
+    }
+
+    private static List<PlannedItem> itemsOf(PlannedMealJpaEntity meal, int optionOrder) {
+        return meal.getItems().stream()
+                .filter(item -> item.getOptionOrder() == optionOrder)
+                .map(PlanPersistenceAdapter::toDomain)
+                .toList();
     }
 
     private static PlannedItem toDomain(PlannedItemJpaEntity entity) {

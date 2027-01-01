@@ -3520,6 +3520,15 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          },
+          "otherOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanOptionRequest"
+            }
           }
         }
       },
@@ -3649,6 +3658,15 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          },
+          "otherOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanOptionResponse"
+            }
           }
         }
       },
@@ -3816,6 +3834,15 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          },
+          "otherOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanFileOptionJson"
+            }
           }
         }
       },
@@ -4440,6 +4467,15 @@
           },
           "notes" : {
             "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
+          },
+          "otherOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExportOptionJson"
+            }
           }
         }
       },
@@ -4797,6 +4833,62 @@
           "lastLoggedDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "PlanOptionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanItemRequest"
+            }
+          }
+        }
+      },
+      "PlanOptionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanItemResponse"
+            }
+          }
+        }
+      },
+      "PlanFileOptionJson" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanFileItemJson"
+            }
+          }
+        }
+      },
+      "ExportOptionJson" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExportItemJson"
+            }
           }
         }
       }

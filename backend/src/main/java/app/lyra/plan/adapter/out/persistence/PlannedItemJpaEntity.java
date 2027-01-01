@@ -30,6 +30,7 @@ class PlannedItemJpaEntity {
 
     @Id
     private UUID id;
+    private int optionOrder;
     private int itemOrder;
     private UUID foodId;
     private BigDecimal quantityAmount;

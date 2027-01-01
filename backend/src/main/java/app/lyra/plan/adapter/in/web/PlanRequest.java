@@ -1,6 +1,7 @@
 package app.lyra.plan.adapter.in.web;
 
 import app.lyra.plan.domain.DailyTargets;
+import app.lyra.plan.domain.MealOption;
 import app.lyra.plan.domain.PlanPeriod;
 import app.lyra.plan.domain.PlannedAlternative;
 import app.lyra.plan.domain.PlannedItem;
@@ -31,14 +32,32 @@ record PlanRequest(String name, TargetsJson targets, List<PlanMealRequest> meals
                 .toList();
     }
 
-    record PlanMealRequest(String name, LocalTime time, List<PlanItemRequest> items, String notes) {
+    boolean sendsOptions() {
+        return meals.stream().allMatch(meal -> meal.otherOptions() != null);
+    }
+
+    record PlanMealRequest(String name, LocalTime time, List<PlanItemRequest> items, String notes, String optionName,
+                           List<PlanOptionRequest> otherOptions) {
 
         PlannedMeal toDomain() {
-            List<PlannedItem> plannedItems = items == null
-                    ? null
-                    : items.stream().map(item -> required(item, "every item needs its data").toDomain()).toList();
-            return new PlannedMeal(name, time, plannedItems, notes);
+            List<MealOption> options = otherOptions == null
+                    ? List.of()
+                    : otherOptions.stream().map(option -> required(option, "every option needs its data").toDomain()).toList();
+            return new PlannedMeal(name, time, toPlannedItems(items), notes, optionName, options);
         }
+    }
+
+    record PlanOptionRequest(String name, List<PlanItemRequest> items) {
+
+        MealOption toDomain() {
+            return new MealOption(name, toPlannedItems(items));
+        }
+    }
+
+    private static List<PlannedItem> toPlannedItems(List<PlanItemRequest> items) {
+        return items == null
+                ? null
+                : items.stream().map(item -> required(item, "every item needs its data").toDomain()).toList();
     }
 
     record PlanItemRequest(UUID foodId, QuantityJson quantity, MeasureJson measure, List<PlanAlternativeRequest> alternatives) {

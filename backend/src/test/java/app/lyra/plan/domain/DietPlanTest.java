@@ -18,6 +18,7 @@ import static app.lyra.plan.domain.PlanFixtures.item;
 import static app.lyra.plan.domain.PlanFixtures.meal;
 import static app.lyra.plan.domain.PlanFixtures.targets;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DietPlanTest {
@@ -211,5 +212,57 @@ class DietPlanTest {
         assertThat(plan.storedMeasuresOf(rice.foodId())).containsExactly(spoon);
         assertThat(plan.storedMeasuresOf(bread)).containsExactly(slice);
         assertThat(plan.storedMeasuresOf(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void theFoodsMeasuresAndLimitCountEveryOption() {
+        Measure slice = new Measure("fatia", "fatias", new BigDecimal("25"));
+        PlannedItem byDefault = item("100");
+        PlannedItem onlyInTheOther = new PlannedItem(UUID.randomUUID(), byDefault.quantity(), slice, List.of());
+        DietPlan plan = withOptions(List.of(byDefault), List.of(onlyInTheOther));
+
+        assertThat(plan.foodIds()).containsExactly(byDefault.foodId(), onlyInTheOther.foodId());
+        assertThat(plan.portions()).containsExactlyInAnyOrder(byDefault.ownPortion(), onlyInTheOther.ownPortion());
+        assertThat(plan.storedMeasuresOf(onlyInTheOther.foodId())).containsExactly(slice);
+
+        List<PlannedItem> half = Collections.nCopies(150, byDefault);
+        List<PlannedItem> moreThanHalf = Collections.nCopies(151, byDefault);
+        assertThatThrownBy(() -> withOptions(half, moreThanHalf)).isInstanceOf(InvalidInputException.class)
+                .hasMessage("A plan can have at most 300 foods, alternatives included");
+    }
+
+    @Test
+    void onlyAPlanWithOptionsRequiresThemToBeSent() {
+        DietPlan withOptions = withOptions(List.of(item("100")), List.of(item("150")));
+        DietPlan without = withOptions.withContent("Cutting", withOptions.getTargets(),
+                List.of(new PlannedMeal("Almoço", null, List.of(item("100")), null)));
+
+        assertThatCode(() -> withOptions.requireOptionsSent(true)).doesNotThrowAnyException();
+        assertThatCode(() -> without.requireOptionsSent(false)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> withOptions.requireOptionsSent(false)).isInstanceOf(InvalidInputException.class)
+                .hasMessageContaining("Update the app");
+    }
+
+    @Test
+    void anItemIsNotChangedInAMealWithOptionsAndTheOtherMealsKeepThem() {
+        PlannedItem rice = item("100");
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, List.of(rice), null, "Com feijão",
+                List.of(new MealOption("Sem feijão", List.of(item("150")))));
+        PlannedMeal dinner = new PlannedMeal("Jantar", null, List.of(item("80")), null);
+        DietPlan plan = DietPlan.create("Cutting", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
+                List.of(lunch, dinner));
+        UUID food = rice.foodId();
+        UUID newFood = UUID.randomUUID();
+
+        assertThatThrownBy(() -> plan.withItemRemoved("Almoço", food)).isInstanceOf(InvalidInputException.class)
+                .hasMessage("The meal Almoço has options, change it in the app");
+        assertThat(plan.withItemAdded("Jantar", newFood, rice.quantity(), null).getMeals().getFirst()).isEqualTo(lunch);
+    }
+
+    private static DietPlan withOptions(List<PlannedItem> byDefault, List<PlannedItem> other) {
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, byDefault, null, "Com feijão",
+                List.of(new MealOption("Sem feijão", other)));
+        return DietPlan.create("Cutting", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
+                List.of(lunch));
     }
 }

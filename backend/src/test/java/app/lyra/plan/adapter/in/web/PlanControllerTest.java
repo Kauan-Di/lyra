@@ -176,7 +176,7 @@ class PlanControllerTest extends SignedInControllerTest {
 
         @Bean
         ReplacePlanUseCase replacePlan() {
-            return (userId, id, name, targets, meals, period) -> {
+            return (userId, id, name, targets, meals, period, optionsSent) -> {
                 CALLERS.add(userId);
                 if (!id.equals(PLAN_ID)) {
                     throw new PlanNotFoundException(id);

@@ -6,6 +6,7 @@ import app.lyra.plan.domain.PlanFileAlternative;
 import app.lyra.plan.domain.PlanFileFood;
 import app.lyra.plan.domain.PlanFileItem;
 import app.lyra.plan.domain.PlanFileMeal;
+import app.lyra.plan.domain.PlanFileOption;
 import app.lyra.shared.domain.InvalidInputException;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -30,18 +31,37 @@ record PlanFileJson(Integer version, String name, TargetsJson targets, List<Plan
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    record PlanFileMealJson(String name, LocalTime time, List<PlanFileItemJson> items, String notes) {
+    record PlanFileMealJson(String name, LocalTime time, List<PlanFileItemJson> items, String notes, String optionName,
+                            @JsonInclude(JsonInclude.Include.NON_EMPTY) List<PlanFileOptionJson> otherOptions) {
 
         static PlanFileMealJson from(PlanFileMeal meal) {
             return new PlanFileMealJson(meal.name(), meal.time(), meal.items().stream().map(PlanFileItemJson::from).toList(),
-                    meal.notes());
+                    meal.notes(), meal.optionName(), meal.otherOptions().stream().map(PlanFileOptionJson::from).toList());
         }
 
         PlanFileMeal toDomain() {
-            return new PlanFileMeal(name, time,
-                    items == null ? null : items.stream().map(item -> required(item, "every item needs its data").toDomain()).toList(),
-                    notes);
+            List<PlanFileOption> options = otherOptions == null
+                    ? List.of()
+                    : otherOptions.stream().map(option -> required(option, "every option needs its data").toDomain()).toList();
+            return new PlanFileMeal(name, time, toFileItems(items), notes, optionName, options);
         }
+    }
+
+    record PlanFileOptionJson(String name, List<PlanFileItemJson> items) {
+
+        static PlanFileOptionJson from(PlanFileOption option) {
+            return new PlanFileOptionJson(option.name(), option.items().stream().map(PlanFileItemJson::from).toList());
+        }
+
+        PlanFileOption toDomain() {
+            return new PlanFileOption(name, toFileItems(items));
+        }
+    }
+
+    private static List<PlanFileItem> toFileItems(List<PlanFileItemJson> items) {
+        return items == null
+                ? null
+                : items.stream().map(item -> required(item, "every item needs its data").toDomain()).toList();
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)

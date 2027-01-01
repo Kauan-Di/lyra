@@ -5,6 +5,7 @@ import app.lyra.food.domain.MeasurementUnit;
 import app.lyra.food.domain.Quantity;
 import app.lyra.plan.domain.DailyTargets;
 import app.lyra.plan.domain.DietPlan;
+import app.lyra.plan.domain.MealOption;
 import app.lyra.plan.domain.PlanPeriod;
 import app.lyra.plan.domain.PlannedAlternative;
 import app.lyra.plan.domain.PlannedItem;
@@ -254,5 +255,39 @@ public interface PlanRepositoryContract {
 
     private static DailyTargets targets(String kcal) {
         return new DailyTargets(new BigDecimal(kcal), new BigDecimal("140.5"), new BigDecimal("200"), new BigDecimal("60"));
+    }
+
+    @Test
+    default void savesTheOptionsOfAMealInOrderAndRemovesThem() {
+        PlannedItem byDefault = item("100");
+        PlannedItem potato = item("200");
+        PlannedItem pasta = item("80");
+        PlannedItem salad = item("50");
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, List.of(byDefault), null, "Com feijão",
+                List.of(new MealOption("Com batata", List.of(potato, salad)), new MealOption("Com macarrão", List.of(pasta))));
+        DietPlan plan = DietPlan.create("Cutting", targets("2000"), List.of(lunch));
+        repository().save(owner(), plan);
+
+        PlannedMeal found = repository().findById(owner(), plan.getId()).orElseThrow().getMeals().getFirst();
+        assertThat(found.optionName()).isEqualTo("Com feijão");
+        assertThat(found.items()).extracting(PlannedItem::foodId).containsExactly(byDefault.foodId());
+        assertThat(found.otherOptions()).extracting(MealOption::name).containsExactly("Com batata", "Com macarrão");
+        assertThat(found.otherOptions().get(0).items()).extracting(PlannedItem::foodId)
+                .containsExactly(potato.foodId(), salad.foodId());
+        assertThat(found.otherOptions().get(1).items()).extracting(PlannedItem::foodId).containsExactly(pasta.foodId());
+
+        PlannedMeal swapped = new PlannedMeal("Almoço", null, List.of(pasta), null, "Com macarrão",
+                List.of(new MealOption("Com feijão", List.of(byDefault))));
+        repository().save(owner(), plan.withContent("Cutting", targets("2000"), List.of(swapped)));
+        PlannedMeal afterSwap = repository().findById(owner(), plan.getId()).orElseThrow().getMeals().getFirst();
+        assertThat(afterSwap.optionName()).isEqualTo("Com macarrão");
+        assertThat(afterSwap.items()).extracting(PlannedItem::foodId).containsExactly(pasta.foodId());
+        assertThat(afterSwap.otherOptions()).extracting(MealOption::name).containsExactly("Com feijão");
+
+        PlannedMeal single = new PlannedMeal("Almoço", null, List.of(byDefault), null);
+        repository().save(owner(), plan.withContent("Cutting", targets("2000"), List.of(single)));
+        PlannedMeal withoutOptions = repository().findById(owner(), plan.getId()).orElseThrow().getMeals().getFirst();
+        assertThat(withoutOptions.hasOptions()).isFalse();
+        assertThat(withoutOptions.itemsOfAllOptions()).hasSize(1);
     }
 }
