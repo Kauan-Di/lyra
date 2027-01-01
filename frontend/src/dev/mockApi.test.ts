@@ -138,6 +138,8 @@ describe('the mock plans', () => {
     expect(plan.meals[1].items[0].foodId).toBe('rice')
     expect(plan.meals[1].items[0].alternatives.map((alternative: { foodId: string }) => alternative.foodId)).toEqual(['potato', 'pasta'])
 
+    expect(plan.meals[1].otherOptions[0].items[0].quantity.amount).toBe(200)
+
     const unknown = { ...file, meals: [{ name: 'Lanche', time: null, items: [{ food: { name: 'Whey' }, quantity: { amount: 30, unit: 'GRAM' } }] }] }
     expect((await mockFetch('/api/plans/import', { method: 'POST', body: JSON.stringify(unknown) })).status).toBe(400)
     expect((await mockFetch('/api/plans/nope/export')).status).toBe(404)

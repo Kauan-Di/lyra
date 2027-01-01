@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, NotebookPen, Plus, Trash2 } from 'lucide-react'
+import { Copy, CopyPlus, NotebookPen, Plus, Trash2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +22,8 @@ import { defaultQuantity } from '../foods/measures.ts'
 import { formatKcal } from '../foods/formatNutrients.ts'
 import { AmountRow } from './AmountRow.tsx'
 import { MealHeader } from './MealHeader.tsx'
-import { newKey, type AlternativeDraft, type ItemDraft, type MealDraft } from './planDraft.ts'
+import { MealOptions } from './MealOptions.tsx'
+import { MAX_MEAL_OPTIONS, newKey, newOptionFrom, type AlternativeDraft, type ItemDraft, type MealDraft, type OptionDraft } from './planDraft.ts'
 import { mealTotals } from './planTotals.ts'
 import { TimeSelect } from './TimeSelect.tsx'
 import { AnimatePresence } from 'motion/react'
@@ -56,7 +57,11 @@ function draftOf(food: Food): AlternativeDraft {
 }
 
 export function MealEditor({ meal, position, count, onChange, onRemove, onDuplicate, onMove, sharedFoodsOnly }: Props) {
-  const [isOpen, setIsOpen] = useState(() => count === 1 || meal.items.length === 0)
+  const hasFood = meal.options.some((option) => option.items.length > 0)
+  const [isOpen, setIsOpen] = useState(() => count === 1 || !hasFood)
+  const [openedKey, setOpenedKey] = useState(meal.options[0].key)
+  const opened = meal.options.find((option) => option.key === openedKey) ?? meal.options[0]
+  const hasOptions = meal.options.length > 1
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false)
   const isWide = useIsWide()
   const [isRenaming, setIsRenaming] = useState(() => meal.name.trim() === '')
@@ -65,13 +70,15 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
   const showsNotes = !isWide || isNoting || meal.notes !== ''
   const label = meal.name.trim() || `Refeição ${position}`
   const totals = mealTotals(meal)
-  const summary = [meal.time, meal.items.length === 1 ? '1 alimento' : `${meal.items.length} alimentos`, totals && formatKcal(totals.kcal)]
+  const foodCount = meal.options[0].items.length
+  const size = hasOptions ? `${meal.options.length} opções` : foodCount === 1 ? '1 alimento' : `${foodCount} alimentos`
+  const summary = [meal.time, size, totals && formatKcal(totals.kcal)]
   const [pickingFor, setPickingFor] = useState<'item' | ItemDraft | null>(null)
 
   function addFood(food: Food) {
     if (pickingFor === 'item') {
       const item: ItemDraft = { ...draftOf(food), alternatives: [] }
-      onChange((current) => ({ ...current, items: [...current.items, item] }))
+      updateItems((items) => [...items, item])
     } else if (pickingFor) {
       const itemKey = pickingFor.key
       updateItem(itemKey, (item) => ({ ...item, alternatives: [...item.alternatives, draftOf(food)] }))
@@ -79,12 +86,31 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
     setPickingFor(null)
   }
 
+  function updateOptions(update: (options: OptionDraft[]) => OptionDraft[]) {
+    onChange((current) => ({ ...current, options: update(current.options) }))
+  }
+
+  function updateItems(update: (items: ItemDraft[]) => ItemDraft[]) {
+    updateOptions((options) => options.map((option) => (option.key === opened.key ? { ...option, items: update(option.items) } : option)))
+  }
+
+  function openOption(key: number) {
+    setOpenedKey(key)
+    setPickingFor(null)
+  }
+
+  function addOption() {
+    const added = newOptionFrom(opened)
+    updateOptions((options) => [...options, added])
+    openOption(added.key)
+  }
+
   function updateItem(key: number, update: (item: ItemDraft) => ItemDraft) {
-    onChange((current) => ({ ...current, items: current.items.map((item) => (item.key === key ? update(item) : item)) }))
+    updateItems((items) => items.map((item) => (item.key === key ? update(item) : item)))
   }
 
   function removeItem(key: number) {
-    onChange((current) => ({ ...current, items: current.items.filter((item) => item.key !== key) }))
+    updateItems((items) => items.filter((item) => item.key !== key))
   }
 
   function updateAlternative(itemKey: number, key: number, change: Partial<AlternativeDraft>) {
@@ -145,9 +171,10 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
               <TimeSelect id={`meal-time-${meal.key}`} value={meal.time} onChange={(time) => onChange((current) => ({ ...current, time }))} />
             </Field>
           </div>}
-          <ul className="flex flex-col divide-y rounded-lg border empty:hidden">
+          {hasOptions && <MealOptions mealLabel={label} options={meal.options} opened={opened} onOpen={openOption} onChange={updateOptions} />}
+          <ul key={opened.key} className="flex flex-col divide-y rounded-lg border empty:hidden">
             <AnimatePresence initial={false}>
-              {meal.items.map((item) => (
+              {opened.items.map((item) => (
                 <Collapse as="li" key={item.key} className="flex flex-col py-1.5 pr-1 pl-3">
                   <AmountRow
                     draft={item}
@@ -213,6 +240,12 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
                   Observação
                 </Button>
               )}
+              {meal.options.length < MAX_MEAL_OPTIONS && (
+                <Button type="button" variant="ghost" onClick={addOption}>
+                  <CopyPlus aria-hidden />
+                  Adicionar opção
+                </Button>
+              )}
               <Button type="button" variant="ghost" onClick={onDuplicate}>
                 <Copy aria-hidden />
                 Duplicar
@@ -222,7 +255,7 @@ export function MealEditor({ meal, position, count, onChange, onRemove, onDuplic
                   type="button"
                   variant="ghost"
                   className="ml-auto text-destructive"
-                  onClick={() => (meal.items.length > 0 ? setIsConfirmingRemoval(true) : onRemove())}
+                  onClick={() => (hasFood ? setIsConfirmingRemoval(true) : onRemove())}
                 >
                   <Trash2 aria-hidden />
                   Remover refeição

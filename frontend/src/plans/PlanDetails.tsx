@@ -6,8 +6,8 @@ import { Card } from '@/components/ui/card'
 import { formatFullDate } from '../diary/dates.ts'
 import { formatGrams, formatKcal, formatQuantity } from '../foods/formatNutrients.ts'
 import { useAsyncResource } from '../useAsyncResource.ts'
-import { fetchPlan, type Plan, type PlanMeal, type PlanSummary } from './planApi.ts'
-import { planDayTotals, planMealTotals } from './planTotals.ts'
+import { fetchPlan, type Plan, type PlanItem, type PlanMeal, type PlanSummary } from './planApi.ts'
+import { planDayTotals, planItemsTotals } from './planTotals.ts'
 
 type Props = {
   plan: PlanSummary
@@ -83,7 +83,8 @@ function DayTargets({ plan }: { plan: Plan }) {
 }
 
 function MealView({ meal }: { meal: PlanMeal }) {
-  const totals = planMealTotals(meal)
+  const totals = planItemsTotals(meal.items)
+  const otherOptions = meal.otherOptions ?? []
 
   return (
     <Card className="mb-4 break-inside-avoid gap-2 px-4">
@@ -94,22 +95,48 @@ function MealView({ meal }: { meal: PlanMeal }) {
         </span>
       </div>
       {meal.notes && <p className="whitespace-pre-line text-muted-foreground">{meal.notes}</p>}
-      <ul className="flex flex-col divide-y">
-        {meal.items.map((item, index) => (
-          <li key={index} className="flex flex-col gap-1 py-2">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="font-medium">{item.foodName}</span>
-              <span className="shrink-0 font-medium tabular-nums">{formatQuantity(item.quantity, item.measure)}</span>
-            </div>
-            {item.alternatives.map((alternative, position) => (
-              <div key={position} className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
-                <span>ou {alternative.foodName}</span>
-                <span className="shrink-0 tabular-nums">{formatQuantity(alternative.quantity, alternative.measure)}</span>
-              </div>
-            ))}
-          </li>
-        ))}
-      </ul>
+      {otherOptions.length === 0 ? (
+        <ItemList items={meal.items} />
+      ) : (
+        [{ name: `${meal.optionName} (padrão)`, items: meal.items }, ...otherOptions].map((option) => (
+          <section key={option.name} aria-label={option.name} className="flex flex-col border-t pt-3">
+            <OptionHeading {...option} />
+            <ItemList items={option.items} />
+          </section>
+        ))
+      )}
     </Card>
+  )
+}
+
+function OptionHeading({ name, items }: { name: string; items: PlanItem[] }) {
+  const totals = planItemsTotals(items)
+
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <h3 className="min-w-0 font-semibold">{name}</h3>
+      {totals && <span className="shrink-0 text-muted-foreground tabular-nums">{formatKcal(totals.kcal)}</span>}
+    </div>
+  )
+}
+
+function ItemList({ items }: { items: PlanItem[] }) {
+  return (
+    <ul className="flex flex-col divide-y">
+      {items.map((item, index) => (
+        <li key={index} className="flex flex-col gap-1 py-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-medium">{item.foodName}</span>
+            <span className="shrink-0 font-medium tabular-nums">{formatQuantity(item.quantity, item.measure)}</span>
+          </div>
+          {item.alternatives.map((alternative, position) => (
+            <div key={position} className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
+              <span>ou {alternative.foodName}</span>
+              <span className="shrink-0 tabular-nums">{formatQuantity(alternative.quantity, alternative.measure)}</span>
+            </div>
+          ))}
+        </li>
+      ))}
+    </ul>
   )
 }
