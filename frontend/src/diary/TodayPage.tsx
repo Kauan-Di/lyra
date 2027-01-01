@@ -14,7 +14,8 @@ import { DaySkeleton } from './DaySkeleton.tsx'
 import { DaySummary } from './DaySummary.tsx'
 import { TODAY_HASH } from './dayRoutes.ts'
 import { formatFullDate, shiftDay, todayIso } from './dates.ts'
-import type { DiaryEntry } from './diaryApi.ts'
+import { chooseMealOption, type DiaryEntry } from './diaryApi.ts'
+import { losesChangesOnSwitch } from './diaryFormat.ts'
 import { MealCard, type Marking } from './MealCard.tsx'
 import { mealForHour } from './meals.ts'
 import { EntrySheet } from './EntrySheet.tsx'
@@ -23,7 +24,7 @@ import { SwapPage } from './SwapPage.tsx'
 import { useDayPage } from './useDayPage.ts'
 import { revealKeyOf, useDiaryDay, type LoadedDay } from './useDiaryDay.ts'
 import { errorMessage } from '../http.ts'
-import { writeOrQueue, type PendingWrite } from '../offline/pendingWrites.ts'
+import { flushPendingWrites, writeOrQueue, type PendingWrite } from '../offline/pendingWrites.ts'
 import { ENTER_CLASS } from '../useDirection.ts'
 import { useIsDesktop, useIsWide } from '../useIsDesktop.ts'
 import { useShownResource } from '../useShownResource.ts'
@@ -33,7 +34,7 @@ export function TodayPage() {
   const [selected, setSelected] = useState<DiaryEntry | null>(null)
   const [isEditing, setIsEditing] = useState(false)
   const [swap, setSwap] = useState<PickedSwap | null>(null)
-  const { day, reload, fill, showMark } = useDiaryDay(date)
+  const { day, reload, fill, showMark, showDay } = useDiaryDay(date)
   const [markFailure, setMarkFailure] = useState<string | null>(null)
   const isWide = useIsWide()
   const isDesktop = useIsDesktop()
@@ -85,6 +86,12 @@ export function TodayPage() {
     void writeOrQueue(write)
       .catch((cause: unknown) => setMarkFailure(errorMessage(cause)))
       .finally(reload)
+  }
+
+  async function chooseOption(mealName: string, optionName: string) {
+    await flushPendingWrites()
+    showDay(await chooseMealOption(date, mealName, optionName))
+    reload()
   }
 
   const markingActions: Marking = {
@@ -162,6 +169,7 @@ export function TodayPage() {
                 onAdd={add}
                 onAddNow={addNow}
                 marking={markingActions}
+                onChooseOption={chooseOption}
               />
             </div>
           )}
@@ -201,9 +209,10 @@ type DayContentProps = {
   onAdd: (mealName: string) => void
   onAddNow: () => void
   marking: Marking
+  onChooseOption: (mealName: string, optionName: string) => Promise<void>
 }
 
-function DayContent({ loaded, isWide, onFill, onSelect, onAdd, onAddNow, marking }: DayContentProps) {
+function DayContent({ loaded, isWide, onFill, onSelect, onAdd, onAddNow, marking, onChooseOption }: DayContentProps) {
   const { day, hasNoPlan, fillFailure } = loaded
 
   if (day.meals.length === 0) {
@@ -248,6 +257,8 @@ function DayContent({ loaded, isWide, onFill, onSelect, onAdd, onAddNow, marking
           onSelect={onSelect}
           onAdd={() => onAdd(meal.name)}
           marking={marking}
+          losesChangesOnSwitch={losesChangesOnSwitch(day, meal.name)}
+          onChooseOption={onChooseOption}
         />
       ))}
     </>

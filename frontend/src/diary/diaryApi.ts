@@ -16,6 +16,7 @@ export type Planned = {
   quantity: Quantity
   measure?: Measure | null
   macros: Macros
+  mealName?: string
 }
 
 export type Alternative = {
@@ -49,6 +50,8 @@ export type Meal = {
   plannedTotal: Macros
   differenceFromPlan: Macros
   notes?: string | null
+  options?: string[]
+  selectedOption?: string | null
 }
 
 export type DiaryDay = {
@@ -158,6 +161,15 @@ export async function markMealEaten(date: string, mealName: string, eaten: boole
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ mealName, eaten }),
+  })
+  return readJson<DiaryDay>(response)
+}
+
+export async function chooseMealOption(date: string, mealName: string, optionName: string): Promise<DiaryDay> {
+  const response = await send(`/api/diary/${date}/meals/option`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mealName, optionName }),
   })
   return readJson<DiaryDay>(response)
 }
