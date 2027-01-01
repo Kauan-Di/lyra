@@ -64,7 +64,7 @@ class DiaryTools {
 
     private static MealView mealView(DiaryDay day, DiaryDay.Meal meal) {
         return new MealView(meal.name(), meal.notes(),
-                meal.entries().stream().map(entry -> entryView(day, entry)).toList());
+                meal.entries().stream().map(entry -> entryView(day, entry)).toList(), meal.options(), meal.selectedOption());
     }
 
     private static EntryView entryView(DiaryDay day, DiaryEntry entry) {
@@ -88,7 +88,7 @@ class DiaryTools {
                    Macros dailyTargets) {
     }
 
-    record MealView(String name, String notes, List<EntryView> entries) {
+    record MealView(String name, String notes, List<EntryView> entries, List<String> options, String selectedOption) {
     }
 
     record EntryView(UUID entryId, UUID foodId, String food, Quantity quantity, Measure measure, boolean eaten,

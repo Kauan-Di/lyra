@@ -125,9 +125,9 @@ class DiaryEntryPersistenceAdapterTest implements DiaryEntryRepositoryContract {
                         insert into diary_entry (id, user_id, entry_date, meal_name, food_id, food_name, reference_amount,
                             reference_unit, kcal, protein, carbohydrate, fat, quantity_amount, quantity_unit, planned_slot,
                             planned_food_id, planned_food_name, planned_quantity_amount, planned_quantity_unit, planned_kcal,
-                            planned_protein, planned_carbohydrate, planned_fat)
+                            planned_protein, planned_carbohydrate, planned_fat, planned_meal_name)
                         select :id, :user, date '2026-12-14', :meal, f.id, :name, 100, 'GRAM', 1, 1, 1, 1, 50, 'GRAM',
-                            :slot, f.id, :name, 50, 'GRAM', 1, 1, 1, 1 from food f where f.id = (%s)
+                            :slot, f.id, :name, 50, 'GRAM', 1, 1, 1, 1, :meal from food f where f.id = (%s)
                         """.formatted(foodIdQuery))
                 .param("id", UUID.randomUUID())
                 .param("user", owner.value())
@@ -157,14 +157,12 @@ class DiaryEntryPersistenceAdapterTest implements DiaryEntryRepositoryContract {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void rejectsTwoEntriesOfTheSameDateForTheSameSlot() {
+    void acceptsAnotherMealInASlotThatIsTakenBecauseThePlanMayHaveChanged() {
         UUID foodId = savedFoodId();
         adapter.save(owner, planEntry(DATE, "Almoço", foodId, foodId, 0, "150"));
         DiaryEntry again = planEntry(DATE, "Ceia", foodId, foodId, 0, "100");
 
-        assertThatThrownBy(() -> adapter.save(owner, again))
-                .isInstanceOf(DataIntegrityViolationException.class)
-                .hasMessageContaining("diary_entry_user_id_entry_date_planned_slot_idx");
+        assertThatCode(() -> adapter.save(owner, again)).doesNotThrowAnyException();
     }
 
     @Test

@@ -349,12 +349,12 @@ class DiaryApiTest {
                 .andExpect(jsonPath("$.origin").value("ADJUSTED"));
 
         perform(get(DAY))
-                .andExpect(jsonPath("$.meals[0].name").value("Pós-treino"))
+                .andExpect(jsonPath("$.meals[1].name").value("Pós-treino"))
                 .andExpect(jsonPath("$.total.kcal").value(450))
                 .andExpect(jsonPath("$.plannedTotal.kcal").value(350))
                 .andExpect(jsonPath("$.differenceFromPlan.kcal").value(100))
-                .andExpect(jsonPath("$.meals[1].plannedTotal.kcal").value(200))
-                .andExpect(jsonPath("$.meals[1].differenceFromPlan.kcal").value(0));
+                .andExpect(jsonPath("$.meals[0].plannedTotal.kcal").value(200))
+                .andExpect(jsonPath("$.meals[0].differenceFromPlan.kcal").value(0));
 
         perform(delete("/api/diary/entries/" + lunchRice))
                 .andExpect(status().isBadRequest())

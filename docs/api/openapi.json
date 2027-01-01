@@ -4030,6 +4030,9 @@
           "macros" : {
             "$ref" : "#/components/schemas/MacrosJson"
           },
+          "mealName" : {
+            "type" : "string"
+          },
           "measure" : {
             "$ref" : "#/components/schemas/MeasureJson"
           }
@@ -4097,6 +4100,15 @@
             "$ref" : "#/components/schemas/MacrosJson"
           },
           "notes" : {
+            "type" : "string"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "selectedOption" : {
             "type" : "string"
           }
         }
@@ -4551,6 +4563,12 @@
           },
           "measure" : {
             "$ref" : "#/components/schemas/ExportMeasureJson"
+          },
+          "mealName" : {
+            "type" : "string"
+          },
+          "optionName" : {
+            "type" : "string"
           }
         }
       },

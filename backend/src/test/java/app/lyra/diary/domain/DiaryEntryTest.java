@@ -195,6 +195,8 @@ class DiaryEntryTest {
         assertThat(planned.quantity()).isEqualTo(grams("150"));
         assertThat(planned.macros()).isEqualTo(entry.macros());
         assertThat(planned.slot()).isEqualTo(3);
+        assertThat(planned.mealName()).isEqualTo("Almoço");
+        assertThat(planned.optionName()).isNull();
         assertThat(entry.getMealName()).isEqualTo("Almoço");
         assertThat(entry.getFoodId()).isEqualTo(rice.getId());
         assertThat(entry.getQuantity()).isEqualTo(grams("150"));
@@ -354,7 +356,7 @@ class DiaryEntryTest {
         Food rice = Food.custom("Arroz", HUNDRED_GRAMS, RICE);
         Measure spoon = new Measure("colher", "colheres", new BigDecimal("25"));
         Measure cup = new Measure("xícara", "xícaras", new BigDecimal("120"));
-        DiaryEntry planned = DiaryEntry.fromPlan(rice, DATE, "Almoço", grams("100"), spoon, 0, false);
+        DiaryEntry planned = DiaryEntry.fromPlan(rice, DATE, "Almoço", null, grams("100"), spoon, 0, false);
         DiaryEntry swapped = planned.withFood(chicken(), grams("120"), cup);
 
         assertThat(planned.storedMeasuresOf(rice.getId())).containsExactly(spoon, spoon);
@@ -378,5 +380,15 @@ class DiaryEntryTest {
 
     private static Quantity grams(String amount) {
         return new Quantity(new BigDecimal(amount), MeasurementUnit.GRAM);
+    }
+
+    @Test
+    void remembersTheMealItCameFromAfterMovingToAnother() {
+        DiaryEntry moved = DiaryEntry.fromPlan(chicken(), DATE, "Almoço", "Com feijão", grams("100"), null, 0, false).withMealName("Jantar");
+
+        assertThat(moved.cameFromMeal("Almoço")).isTrue();
+        assertThat(moved.cameFromMeal("Jantar")).isFalse();
+        assertThat(moved.getPlanned().orElseThrow().optionName()).isEqualTo("Com feijão");
+        assertThat(DiaryEntry.log(chicken(), DATE, "Almoço", grams("100")).cameFromMeal("Almoço")).isFalse();
     }
 }

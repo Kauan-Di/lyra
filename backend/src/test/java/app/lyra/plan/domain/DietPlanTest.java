@@ -265,4 +265,23 @@ class DietPlanTest {
         return DietPlan.create("Cutting", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
                 List.of(lunch));
     }
+
+    @Test
+    void theSlotsOfTheOtherOptionsComeAfterEveryDefaultOne() {
+        PlannedItem rice = item("100");
+        PlannedItem moreRice = item("150");
+        PlannedItem dinnerRice = item("80");
+        PlannedMeal lunch = new PlannedMeal("Almoço", null, List.of(rice), null, "Com feijão",
+                List.of(new MealOption("Sem feijão", List.of(moreRice))));
+        DietPlan plan = DietPlan.create("Cutting", new DailyTargets(BigDecimal.TEN, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE),
+                List.of(lunch, new PlannedMeal("Jantar", null, List.of(dinnerRice), null)));
+        PlannedSlot first = new PlannedSlot(0, "Almoço", "Com feijão", rice);
+        PlannedSlot second = new PlannedSlot(1, "Jantar", null, dinnerRice);
+        PlannedSlot third = new PlannedSlot(2, "Almoço", "Sem feijão", moreRice);
+
+        assertThat(plan.defaultSlots()).containsExactly(first, second);
+        assertThat(plan.slots()).containsExactly(first, second, third);
+        assertThat(plan.slotsOf("Almoço", "Sem feijão")).containsExactly(third);
+        assertThat(plan.slotsOf("Jantar", "Sem feijão")).isEmpty();
+    }
 }

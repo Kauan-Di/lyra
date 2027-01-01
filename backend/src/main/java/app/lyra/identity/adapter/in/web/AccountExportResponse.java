@@ -179,12 +179,12 @@ record AccountExportResponse(
     }
 
     record ExportPlannedJson(UUID foodId, String foodName, BigDecimal quantityAmount, String quantityUnit,
-                       ExportMeasureJson measure, ExportMacrosJson macros, int slot) {
+                       ExportMeasureJson measure, ExportMacrosJson macros, int slot, String mealName, String optionName) {
 
         static ExportPlannedJson from(Planned planned) {
             return new ExportPlannedJson(planned.foodId(), planned.foodName(), planned.quantity().amount(),
                     planned.quantity().unit().name(), ExportMeasureJson.from(planned.measure()), ExportMacrosJson.from(planned.macros()),
-                    planned.slot());
+                    planned.slot(), planned.mealName(), planned.optionName());
         }
     }
 

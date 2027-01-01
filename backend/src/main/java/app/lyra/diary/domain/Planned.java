@@ -6,7 +6,8 @@ import app.lyra.shared.domain.InvalidInputException;
 
 import java.util.UUID;
 
-public record Planned(UUID foodId, String foodName, Quantity quantity, Measure measure, Macros macros, int slot) {
+public record Planned(UUID foodId, String foodName, Quantity quantity, Measure measure, Macros macros, int slot,
+                      String mealName, String optionName) {
 
     public Planned {
         if (foodId == null || foodName == null || foodName.isBlank() || quantity == null || macros == null) {
@@ -18,9 +19,12 @@ public record Planned(UUID foodId, String foodName, Quantity quantity, Measure m
         if (slot < 0) {
             throw new InvalidInputException("The planned slot must be zero or positive");
         }
+        if (mealName == null || mealName.isBlank()) {
+            throw new InvalidInputException("A planned item needs its meal");
+        }
     }
 
-    public Planned(UUID foodId, String foodName, Quantity quantity, Macros macros, int slot) {
-        this(foodId, foodName, quantity, null, macros, slot);
+    public Planned(UUID foodId, String foodName, Quantity quantity, Macros macros, int slot, String mealName) {
+        this(foodId, foodName, quantity, null, macros, slot, mealName, null);
     }
 }

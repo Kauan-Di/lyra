@@ -202,6 +202,8 @@ class DiaryEntryPersistenceAdapter implements DiaryEntryRepository {
         entity.setPlannedCarbohydrate(planned.macros().carbohydrate());
         entity.setPlannedFat(planned.macros().fat());
         entity.setPlannedSlot(planned.slot());
+        entity.setPlannedMealName(planned.mealName());
+        entity.setPlannedOptionName(planned.optionName());
     }
 
     private static DiaryEntry toDomain(DiaryEntryJpaEntity entity) {
@@ -231,7 +233,9 @@ class DiaryEntryPersistenceAdapter implements DiaryEntryRepository {
                 measureOf(entity.getPlannedMeasureName(), entity.getPlannedMeasurePluralName(), entity.getPlannedMeasureAmount()),
                 new Macros(entity.getPlannedKcal(), entity.getPlannedProtein(), entity.getPlannedCarbohydrate(),
                         entity.getPlannedFat()),
-                entity.getPlannedSlot());
+                entity.getPlannedSlot(),
+                entity.getPlannedMealName(),
+                entity.getPlannedOptionName());
     }
 
     private static Measure measureOf(String name, String pluralName, BigDecimal amount) {

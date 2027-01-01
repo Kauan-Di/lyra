@@ -63,6 +63,12 @@ public record PlannedMeal(String name, LocalTime time, List<PlannedItem> items, 
         return !otherOptions.isEmpty();
     }
 
+    public List<String> optionNames() {
+        return hasOptions()
+                ? Stream.concat(Stream.of(optionName), otherOptions.stream().map(MealOption::name)).toList()
+                : List.of();
+    }
+
     public List<PlannedItem> itemsOfAllOptions() {
         return Stream.concat(items.stream(), otherOptions.stream().flatMap(option -> option.items().stream())).toList();
     }

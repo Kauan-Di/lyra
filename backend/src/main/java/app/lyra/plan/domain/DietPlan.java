@@ -117,6 +117,36 @@ public class DietPlan {
         return period != null && period.covers(date);
     }
 
+    public List<PlannedSlot> defaultSlots() {
+        List<PlannedSlot> slots = new ArrayList<>();
+        for (PlannedMeal meal : meals) {
+            addSlots(slots, meal.name(), meal.optionName(), meal.items());
+        }
+        return slots;
+    }
+
+    public List<PlannedSlot> slots() {
+        List<PlannedSlot> slots = defaultSlots();
+        for (PlannedMeal meal : meals) {
+            for (MealOption option : meal.otherOptions()) {
+                addSlots(slots, meal.name(), option.name(), option.items());
+            }
+        }
+        return slots;
+    }
+
+    public List<PlannedSlot> slotsOf(String mealName, String optionName) {
+        return slots().stream()
+                .filter(slot -> slot.mealName().equals(mealName) && optionName.equals(slot.optionName()))
+                .toList();
+    }
+
+    private static void addSlots(List<PlannedSlot> slots, String mealName, String optionName, List<PlannedItem> items) {
+        for (PlannedItem item : items) {
+            slots.add(new PlannedSlot(slots.size(), mealName, optionName, item));
+        }
+    }
+
     public Set<UUID> foodIds() {
         return meals.stream()
                 .flatMap(meal -> meal.itemsOfAllOptions().stream())

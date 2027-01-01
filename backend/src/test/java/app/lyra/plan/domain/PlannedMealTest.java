@@ -77,6 +77,7 @@ class PlannedMealTest {
 
         assertThat(meal.hasOptions()).isFalse();
         assertThat(meal.optionName()).isNull();
+        assertThat(meal.optionNames()).isEmpty();
         assertThat(new PlannedMeal("Almoço", null, List.of(item("150")), null, null, null).otherOptions()).isEmpty();
     }
 
@@ -93,6 +94,7 @@ class PlannedMealTest {
         assertThat(meal.items()).containsExactly(withBeans);
         assertThat(meal.otherOptions()).containsExactly(new MealOption("Sem feijão", List.of(withoutBeans)));
         assertThat(meal.itemsOfAllOptions()).containsExactly(withBeans, withoutBeans);
+        assertThat(meal.optionNames()).containsExactly("Com feijão", "Sem feijão");
     }
 
     @Test
